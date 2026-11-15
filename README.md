@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/user1919191/todo-/releases/tag/v7">下载 Windows 发行包</a> ·
+  <a href="https://github.com/user1919191/todo-/releases/tag/v7">下载本项目 Windows 发行包</a> ·
   <a href="https://github.com/sanqixy-sudo/DoList">查看原项目仓库</a>
 </p>
 
