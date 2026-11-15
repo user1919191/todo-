@@ -79,7 +79,7 @@ DoList 是一个基于 Electron、React 和 TypeScript 的本地优先任务管�
 
 ### 直接使用发行包
 
-从  [[Releases](https://github.com/sanqixy-sudo/DoList/releases) ](https://github.com/user1919191/todo-/releases/tag/v7) 下载 Windows NSIS 安装包或 ZIP 免安装包。安装程序默认保留用户数据；ZIP 解压后运行 `DoList.exe` 即可。
+从  [win版本](https://github.com/user1919191/todo-/releases/tag/v7) 下载 Windows NSIS 安装包或 ZIP 免安装包。安装程序默认保留用户数据；ZIP 解压后运行 `DoList.exe` 即可。
 
 当前已验证的免安装包：`DoList-V7-win.zip`（作为 GitHub Release 附件发布）。
 
