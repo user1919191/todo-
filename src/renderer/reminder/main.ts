@@ -1,0 +1,24 @@
+import './style.css';
+import { playReminderSound, type ReminderAudioData } from './audio';
+
+type ReminderInfo = { title: string; estimatedMinutes: number | null; mode: 'default' | 'custom' | 'off'; audio: ReminderAudioData };
+declare global { interface Window { reminderAPI: { current: () => Promise<ReminderInfo>; acknowledge: () => Promise<void>; dismiss: () => Promise<void>; openTask: () => Promise<void> }; } }
+async function start() {
+  const { title, estimatedMinutes, mode, audio } = await window.reminderAPI.current();
+  const root = document.querySelector('#reminder')!;
+  const header = document.createElement('div'); header.className = 'reminder-header';
+  const label = document.createElement('span'); label.className = 'reminder-label'; label.textContent = '●  任务提醒';
+  const clock = document.createElement('time'); clock.className = 'reminder-clock'; clock.setAttribute('aria-label', '当前时间');
+  const showTime = () => { clock.textContent = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()); };
+  showTime(); const timer = window.setInterval(showTime, 1000);
+  header.append(label, clock);
+  const name = document.createElement('button'); name.className = 'reminder-title'; name.type = 'button'; name.textContent = title; name.title = title; name.setAttribute('aria-label', '打开并确认任务：' + title);
+  name.onclick = () => void window.reminderAPI.openTask();
+  const footer = document.createElement('div'); footer.className = 'reminder-footer';
+  const estimate = document.createElement('span'); estimate.className = 'reminder-estimate'; estimate.textContent = estimatedMinutes == null ? '预计耗时未设置' : `预计 ${estimatedMinutes} 分钟`;
+  const done = document.createElement('button'); done.className = 'reminder-confirm'; done.type = 'button'; done.textContent = '✓  确认'; done.setAttribute('aria-label', '确认提醒'); done.onclick = () => void window.reminderAPI.acknowledge();
+  footer.append(estimate, done); root.append(header, name, footer);
+  window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
+  void playReminderSound(mode, audio);
+}
+void start().catch(() => { document.querySelector('#reminder')!.textContent = '提醒暂时无法显示，请打开主窗口查看任务。'; });

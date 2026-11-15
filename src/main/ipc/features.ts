@@ -1,0 +1,32 @@
+import { safeIpc as ipcMain } from './validated-ipc';
+import { BrowserWindow } from 'electron';
+import { getReminderSoundData, getReminderSoundSettings, pickReminderSound, setLegacyReminderSound, setReminderSoundMode } from '../reminders/sound';
+import { IPC_CHANNELS } from '../../../types/ipc';
+import { queryStatistics } from '../services/statistics';
+import { claimReview, markReview } from '../services/review';
+import { focusCommand } from '../services/focus';
+import { moveOnBoard,taskFlow } from '../db/repositories/task-board';
+import { dependencyRisk } from '../db/repositories/task-planning';
+import { previewTaskExport,saveTaskExport,cancelTaskExport,openLastExportFolder } from '../data-export/coordinator';
+import type { StatisticsQuery,ExportRequest,FocusCommand } from '../../../types/features';
+import type { UpdateTaskDto } from '../../../types/models';
+import type { BoardColumn } from '../db/repositories/task-board';
+export function registerFeatureHandlers() {
+ ipcMain.handle(IPC_CHANNELS.FEATURE_STATISTICS,(_,query:StatisticsQuery)=>queryStatistics(query));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_FLOW,(_,scope)=>taskFlow(scope));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_BOARD_MOVE,(_,id:string,column:BoardColumn,beforeId:string|null,confirmation?:string)=>moveOnBoard(id,column,beforeId??null,confirmation));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_DEPENDENCY_RISK,(_,ids:string[],update:UpdateTaskDto)=>dependencyRisk(ids,update));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_REVIEW_CLAIM,(_,zone:string)=>claimReview(zone));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_REVIEW_MARK,(_,token:string,read:boolean)=>markReview(token,read));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_EXPORT_PREVIEW,(_,request:ExportRequest)=>previewTaskExport(request));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_EXPORT_SAVE,(_,token:string)=>saveTaskExport(token));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_EXPORT_CANCEL,()=>cancelTaskExport());
+ ipcMain.handle(IPC_CHANNELS.FEATURE_EXPORT_OPEN_FOLDER,()=>openLastExportFolder());
+ ipcMain.handle(IPC_CHANNELS.FEATURE_FOCUS,(_,command:FocusCommand)=>focusCommand(command));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_REMINDER_SOUND_GET,()=>getReminderSoundSettings().mode!=='off');
+ ipcMain.handle(IPC_CHANNELS.FEATURE_REMINDER_SOUND_SET,(_,enabled:boolean)=>setLegacyReminderSound(enabled));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_SETTINGS,()=>getReminderSoundSettings());
+ ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_MODE,(_,mode)=>setReminderSoundMode(mode));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_PICK,event=>pickReminderSound(BrowserWindow.fromWebContents(event.sender)));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_PREVIEW,()=>getReminderSoundData());
+}
