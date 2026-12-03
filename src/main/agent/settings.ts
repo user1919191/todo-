@@ -53,7 +53,14 @@ export function saveAgentSettings(input: AgentSettings) {
     text(p.id); text(p.name); if (ids.has(p.id)) throw new Error('供应商编号重复'); ids.add(p.id);
     if (!['openai-chat-completions','openai-responses','anthropic-messages'].includes(p.protocol) || !['bearer','api-key','none'].includes(p.auth) || typeof p.enabled !== 'boolean' || typeof p.allowHttp !== 'boolean') throw new Error('供应商协议或认证无效');
     if(p.authHeader!==undefined&&!['x-api-key','api-key'].includes(p.authHeader))throw new Error('认证请求头无效');
-    if (p.apiKey !== undefined) { if (typeof p.apiKey !== 'string' || p.apiKey.length > 8192) throw new Error('密钥无效'); if (p.apiKey) next.secrets['provider:'+p.id+':key'] = encrypt(p.apiKey); else delete next.secrets['provider:'+p.id+':key']; }
+    if (p.apiKey !== undefined) {
+      if (typeof p.apiKey !== 'string' || p.apiKey.length > 8192) throw new Error('密钥无效');
+      const key = p.apiKey.trim();
+      if (p.apiKey && !key) throw new Error('密钥不能为空白字符');
+      if (/^Bearer\s/i.test(key)) throw new Error('API Key 只需填写密钥本身，不要包含 Bearer 前缀');
+      if (/[\r\n]/.test(key)) throw new Error('API Key 不能包含换行，请重新复制完整密钥');
+      if (key) next.secrets['provider:'+p.id+':key'] = encrypt(key); else delete next.secrets['provider:'+p.id+':key'];
+    }
     if(p.headers!==undefined){
       if(!p.headers||typeof p.headers!=='object'||Array.isArray(p.headers)||Object.keys(p.headers).length>16)throw new Error('自定义请求头无效');
       for(const [key,value] of Object.entries(p.headers))if(!/^[a-zA-Z0-9_-]{1,80}$/.test(key)||['host','content-length','connection','transfer-encoding','content-type'].includes(key.toLowerCase())||typeof value!=='string'||value.length>8192||/[\r\n]/.test(value))throw new Error('自定义请求头包含禁止的名称或内容');

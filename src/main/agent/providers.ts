@@ -1,4 +1,8 @@
 import type { AgentModel, ProviderProfile } from '../../../types/agent';
+import { net } from 'electron';
+
+// Use Chromium's networking so model requests follow the system proxy settings.
+export const modelFetch: typeof fetch = (input, init) => net.fetch(input instanceof URL ? input.href : input, init);
 export interface ToolCall { id: string; name: string; arguments: string }
 export interface Message { role: 'system'|'user'|'assistant'|'tool'; content: string; calls?: ToolCall[]; callId?: string }
 export interface Tool { name: string; description: string; parameters: any }
@@ -29,7 +33,14 @@ export function parseReply(protocol: ProviderProfile['protocol'], data: any): Mo
   return {text:(data.content??[]).filter((x:any)=>x.type==='text').map((x:any)=>x.text).join(''),calls:(data.content??[]).filter((x:any)=>x.type==='tool_use').map((c:any)=>({id:c.id,name:c.name,arguments:JSON.stringify(c.input)})),usage:data.usage?{input:data.usage.input_tokens,output:data.usage.output_tokens}:undefined};
 }
 export async function readResponse(response: Response, protocol: ProviderProfile['protocol'], onText: (text:string)=>void): Promise<ModelReply> {
-  if (!response.ok) throw new Error(response.status===401||response.status===403?'模型认证失败，请检查凭据':`模型服务拒绝请求（${response.status}）`);
+  if (!response.ok) {
+    await response.body?.cancel().catch(()=>{});
+    if (response.status === 401) throw new Error('模型认证失败（HTTP 401）：请确认 API Key 属于当前接口供应商、完整且有效，并先保存设置；测试只使用当前已保存模型和凭据');
+    if (response.status === 403) throw new Error('模型访问被拒绝（HTTP 403）：请检查当前接口的账号、模型权限或地区/IP 访问限制');
+    if (response.status === 402) throw new Error('模型服务余额不足或需要开通付费权限（HTTP 402），请检查供应商控制台');
+    if (response.status === 429) throw new Error('模型服务限流或额度不足（HTTP 429），请稍后重试并检查供应商配额');
+    throw new Error(`模型服务拒绝请求（${response.status}）`);
+  }
   const reader=response.body?.getReader(); if(!reader)throw new Error('模型响应为空');
   const decoder=new TextDecoder(); let size=0,buffer='',all='',text=''; const calls=new Map<number,ToolCall>(); let usage:ModelReply['usage'];
   const sse=response.headers.get('content-type')?.includes('text/event-stream');
@@ -65,8 +76,21 @@ export async function readResponse(response: Response, protocol: ProviderProfile
   } finally { await reader.cancel().catch(()=>{}); }
 }
 export async function requestModel(provider:ProviderProfile,model:AgentModel,key:string,messages:Message[],tools:Tool[],signal:AbortSignal,onText:(text:string)=>void=()=>{}) {
+  const timeout = AbortSignal.timeout(model.timeoutSeconds*1000);
   try {
-    const response=await fetch(endpoint(provider),{method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(model.timeoutSeconds*1000)]),headers:authHeaders(provider,key),body:JSON.stringify(modelBody(provider,model,messages,tools,model.stream??true))});
+    const response=await modelFetch(endpoint(provider),{method:'POST',redirect:'error',signal:AbortSignal.any([signal,timeout]),headers:authHeaders(provider,key),body:JSON.stringify(modelBody(provider,model,messages,tools,model.stream??true))});
     return await readResponse(response,provider.protocol,onText);
-  } catch(error) { if(signal.aborted)throw new Error('已停止生成；已提交操作保留'); if(error instanceof Error && /^(模型|已停止)/.test(error.message))throw error;throw new Error('模型网络请求失败或超时，请检查端点和网络'); }
+  } catch(error) {
+    if(signal.aborted)throw new Error(signal.reason?.name==='TimeoutError'?'模型请求超过本轮时间限制；已提交操作保留':'已停止生成；已提交操作保留');
+    if(timeout.aborted)throw new Error(`模型请求超时（${model.timeoutSeconds} 秒），请检查网络或在模型设置中增加超时时间`);
+    if(error instanceof Error && /^(模型|已停止)/.test(error.message))throw error;
+    if(error instanceof SyntaxError)throw new Error('模型响应格式无效，请检查接口协议或关闭流式响应后重试');
+    const detail=error as {message?:string;cause?:{code?:string}};
+    const code=detail.cause?.code??detail.message??'';
+    if(/NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN/.test(code))throw new Error('模型地址无法解析，请检查 Base URL、DNS 和系统代理');
+    if(/CERT_|SSL_|TLS_/.test(code))throw new Error('模型 HTTPS 证书验证失败，请检查系统时间、证书和代理配置');
+    if(/CONNECTION_REFUSED|ECONNREFUSED|PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED/.test(code))throw new Error('模型连接被拒绝，请检查接口地址、系统代理及代理服务是否运行');
+    if(/TIMED_OUT|ETIMEDOUT|CONNECT_TIMEOUT/.test(code))throw new Error('模型网络连接超时，请检查系统代理和网络连通性');
+    throw new Error('模型网络连接失败或响应中断，请检查系统代理和网络后重试');
+  }
 }

@@ -1,4 +1,4 @@
-import {app,BrowserWindow,ipcMain} from 'electron';
+import {app,BrowserWindow,ipcMain,net} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -17,6 +17,7 @@ import {initPomodoro,pomodoroState,pomodoroCommand} from '../src/main/services/p
 import {tasksService} from '../src/main/application/tasks.service';
 import {beginHistoryEntry,updateHistoryEntry} from '../src/main/agent/history';
 const root=process.cwd();app.setPath('userData',fs.mkdtempSync(path.join(root,'.audit/agent-ui-data-')));app.commandLine.appendSwitch('disable-gpu');
+const originalNetFetch=net.fetch;
 const originalFetch=globalThis.fetch;let modelRequests=0,webhookRequests=0;let taskId='';
 globalThis.fetch=(async(url:any,options:any)=>{
   if(String(url).includes('open.feishu.cn')){webhookRequests++;return new Response('{"code":0}');}
@@ -32,6 +33,7 @@ globalThis.fetch=(async(url:any,options:any)=>{
   else message=call('tasks_create',{title:'Agent 界面任务',estimatedMinutes:120,plannedDate:'2026-12-04'});
   return new Response(JSON.stringify({choices:[{message}],usage:{prompt_tokens:120,completion_tokens:30}}),{headers:{'content-type':'application/json'}});
 }) as any;
+net.fetch=((input:any,init:any)=>globalThis.fetch(input,init)) as typeof net.fetch;
 const deadline=setTimeout(()=>app.exit(1),55000);
 const delay=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 async function until(check:()=>Promise<any>){for(let i=0;i<200;i++){if(await check())return;await delay(25);}throw new Error('Agent UI wait timed out');}
@@ -116,7 +118,7 @@ app.whenReady().then(async()=>{
     await main.webContents.executeJavaScript("document.querySelector('.history-title').click()");
     await until(()=>main!.webContents.executeJavaScript("document.querySelector('.history-entry .agent-markdown strong')?.textContent==='记录回复'"));
     await capture(main,'agent-history-detail');
-    pomodoroCommand('stop');stopAgentWindows();main.destroy();closeDatabase();globalThis.fetch=originalFetch;clearTimeout(deadline);
+    pomodoroCommand('stop');stopAgentWindows();main.destroy();closeDatabase();globalThis.fetch=originalFetch;net.fetch=originalNetFetch;clearTimeout(deadline);
     console.log('PASS: 沙箱preload、窗口权限、主窗隐藏后创建任务、同请求不重复、批量本机确认、关窗保留会话和计时、桌面转交、模型设置、实际safeStorage加密及Mock飞书测试');app.exit(0);
-  }catch(error){console.error('stage:',stage,error);fs.writeFileSync(path.join(root,'.audit/agent-ui-error.txt'),String(error));globalThis.fetch=originalFetch;stopAgentWindows();main?.destroy();closeDatabase();clearTimeout(deadline);app.exit(1);}
+  }catch(error){console.error('stage:',stage,error);fs.writeFileSync(path.join(root,'.audit/agent-ui-error.txt'),String(error));globalThis.fetch=originalFetch;net.fetch=originalNetFetch;stopAgentWindows();main?.destroy();closeDatabase();clearTimeout(deadline);app.exit(1);}
 });

@@ -1,0 +1,35 @@
+{
+  "release": "Domestic model network fix",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T14:26:17.655Z",
+  "artifact": "release/domestic-model-fix/DoList-Domestic-Model-Fix-win-x64.zip",
+  "bytes": 164437498,
+  "sha256": "f966f2c434df0d0f7d9cf52c9bf18a7fa4465a0681321e06d2abac3770169737",
+  "archive": {
+    "entries": 78,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "agentContractTests": 25,
+    "agentWindowRegressionPassed": true,
+    "typeCheckPassed": true,
+    "buildPassed": true,
+    "realProviderBillingRequests": false
+  },
+  "screenshot": ".audit/portable-v8-running.png",
+  "isolatedData": ".audit/portable-v8-OJlq2V/profile"
+}

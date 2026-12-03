@@ -1,0 +1,111 @@
+{
+  "checkedAt": "2026-12-03T14:21:00.546Z",
+  "transport": "Electron net.fetch",
+  "credentialsUsed": false,
+  "taskDataSent": false,
+  "note": "Unauthenticated probes only; HTTP response verifies reachability, not model availability or authenticated tool support.",
+  "results": [
+    {
+      "id": "deepseek",
+      "name": "DeepSeek",
+      "baseUrl": "https://api.deepseek.com",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 1281
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 1202
+        }
+      ]
+    },
+    {
+      "id": "qwen",
+      "name": "千问（百炼中国内地）",
+      "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 401
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 399
+        }
+      ]
+    },
+    {
+      "id": "hunyuan",
+      "name": "腾讯混元",
+      "baseUrl": "https://api.hunyuan.cloud.tencent.com/v1",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 1370
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 1369
+        }
+      ]
+    },
+    {
+      "id": "glm",
+      "name": "智谱 GLM",
+      "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 419
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 421
+        }
+      ]
+    },
+    {
+      "id": "kimi",
+      "name": "Kimi（月之暗面）",
+      "baseUrl": "https://api.moonshot.cn/v1",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 498
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 489
+        }
+      ]
+    },
+    {
+      "id": "xiaomi",
+      "name": "小米 MiMo",
+      "baseUrl": "https://api.xiaomimimo.com/v1",
+      "checks": [
+        {
+          "path": "models",
+          "status": 401,
+          "elapsedMs": 496
+        },
+        {
+          "path": "chat/completions",
+          "status": 401,
+          "elapsedMs": 498
+        }
+      ]
+    }
+  ]
+}

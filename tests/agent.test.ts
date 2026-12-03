@@ -7,8 +7,8 @@ import {tasksService} from '../src/main/application/tasks.service';
 import {executeOperation} from '../src/main/application/operation-receipts';
 import {executeTool,validateTool} from '../src/main/agent/tools';
 import {previewBatch,applyPending} from '../src/main/agent/policy';
-import {getAgentSettings,saveAgentSettings,getWebhook,saveWebhook} from '../src/main/agent/settings';
-import {parseReply,modelBody,readResponse} from '../src/main/agent/providers';
+import {getAgentSettings,saveAgentSettings,getWebhook,saveWebhook,secret} from '../src/main/agent/settings';
+import {parseReply,modelBody,readResponse,requestModel} from '../src/main/agent/providers';
 import {feishuSign,sendFeishu,truncateUtf8,validateWebhookUrl} from '../src/main/notifications/feishu-webhook';
 import {queueDeliveries,deliveryRecords,stopDispatcher,startDispatcher,invalidateDeliveries,dispatchDueDeliveries} from '../src/main/notifications/dispatcher';
 import {runAgent,getAgentState,clearAgent,stopAgent,retryHistorySave} from '../src/main/agent/runtime';
@@ -79,9 +79,13 @@ test('批量预览固定范围，修改冲突、过期、重复确认均不能�
 });
 test('模型档案默认 DeepSeek，掩码、删除当前模型和 HTTP 显式许可',()=>{
   const config=getAgentSettings();assert.equal(config.providers[0].baseUrl,'https://api.deepseek.com');
-  config.providers[0].apiKey='sensitive-test-key';const saved=saveAgentSettings(config);
+  config.providers[0].apiKey='  sensitive-test-key\r\n';const saved=saveAgentSettings(config);
   assert.equal(saved.providers[0].apiKey,undefined);assert.equal(saved.providers[0].configured,true);
+  assert.equal(secret('provider:'+saved.providers[0].id+':key'),'sensitive-test-key');
   assert.ok(!fs.readFileSync(path.join(directory,'agent-settings.json'),'utf8').includes('sensitive-test-key'));
+  assert.throws(()=>saveAgentSettings({...saved,providers:saved.providers.map(p=>({...p,apiKey:'Bearer example-key'}))}),/Bearer/);
+  assert.throws(()=>saveAgentSettings({...saved,providers:saved.providers.map(p=>({...p,apiKey:'  '}))}),/空白/);
+  assert.throws(()=>saveAgentSettings({...saved,providers:saved.providers.map(p=>({...p,apiKey:'example\nkey'}))}),/换行/);
   assert.throws(()=>saveAgentSettings({...saved,activeModelId:'missing'}));
   assert.throws(()=>saveAgentSettings({...saved,providers:saved.providers.map(p=>({...p,baseUrl:'http://localhost:11434/v1'}))}));
   assert.throws(()=>saveAgentSettings({...saved,providers:saved.providers.map(p=>({...p,baseUrl:'https://example.com?key=oops'}))}));
@@ -101,7 +105,21 @@ test('三协议流式读取跨数据块、完整性与错误解析',async()=>{
   await assert.rejects(()=>readResponse(sse([{choices:[{delta:{content:'partial'}}]}]),'openai-chat-completions',()=>{}));
   const res=await readResponse(sse([{type:'response.output_text.delta',delta:'你好'},{type:'response.completed',response:{output:[],usage:{input_tokens:2,output_tokens:1}}}]),'openai-responses',()=>{});assert.equal(res.text,'你好');assert.equal(res.usage?.input,2);
   const ant=await readResponse(sse([{type:'content_block_start',index:0,content_block:{type:'tool_use',id:'c',name:'tasks_query'}},{type:'content_block_delta',index:0,delta:{type:'input_json_delta',partial_json:'{}'}},{type:'message_stop'}]),'anthropic-messages',()=>{});assert.equal(ant.calls[0].arguments,'{}');
-  await assert.rejects(()=>readResponse(response({},401),'openai-chat-completions',()=>{}));
+  await assert.rejects(()=>readResponse(response({},401),'openai-chat-completions',()=>{}),/HTTP 401.*先保存设置/);
+  await assert.rejects(()=>readResponse(response({},403),'openai-chat-completions',()=>{}),/HTTP 403.*权限/);
+});
+test('模型网络错误区分 DNS、代理、证书和超时且不回显凭据',async()=>{
+  const originalFetch=globalThis.fetch;
+  const config=getAgentSettings(),provider=config.providers[0],model=config.models[0];
+  try {
+    for(const [code,expected] of [['net::ERR_NAME_NOT_RESOLVED','无法解析'],['net::ERR_PROXY_CONNECTION_FAILED','连接被拒绝'],['net::ERR_CERT_AUTHORITY_INVALID','证书验证失败'],['UND_ERR_CONNECT_TIMEOUT','连接超时']]){
+      globalThis.fetch=(async()=>{throw new Error(code+' private-key');}) as any;
+      await assert.rejects(()=>requestModel(provider,model,'private-key',[],[],new AbortController().signal),e=>e instanceof Error&&e.message.includes(expected)&&!e.message.includes('private-key'));
+    }
+    const canceled=new AbortController();canceled.abort();
+    await assert.rejects(()=>requestModel(provider,model,'private-key',[],[],canceled.signal),/已停止/);
+    await assert.rejects(()=>requestModel(provider,model,'private-key',[],[],AbortSignal.abort(new DOMException('timeout','TimeoutError'))),/本轮时间限制/);
+  } finally {globalThis.fetch=originalFetch;}
 });
 test('飞书签名固定向量、HTTPS 白名单、Unicode 与消息大小',()=>{
   assert.equal(feishuSign('1599360473','secret'),'q4jswNiMy51J5JuQV566yJat0/lQ/c+22kINzUgKsGU=');
@@ -256,6 +274,43 @@ test('六家国产模型预设仅需密钥，正确认证与工具协议；不�
   for(const preset of MODEL_PRESETS){const {provider,model}=presetProfile(preset.id);const headers=authHeaders(provider,'test-key');assert.ok(model.model);assert.ok(endpoint(provider).endsWith('/chat/completions'));assert.equal(provider.protocol,'openai-chat-completions');assert.equal(headers[preset.id==='xiaomi'?'api-key':'Authorization'],preset.id==='xiaomi'?'test-key':'Bearer test-key');
     const body=modelBody(provider,model,[{role:'user',content:'test'}],[{name:'tasks_query',description:'test',parameters:{type:'object'}}]);assert.equal(body.tools[0].function.name,'tasks_query');}
   const before=getAgentSettings();const custom={...before.providers[0]};const newConfig=getAgentSettings();assert.deepEqual(newConfig.providers[0],custom);
+});
+test('六家国产模型请求：认证、完整工具往返、流式与非流式、HTTP 错误分类',async()=>{
+  const originalFetch=globalThis.fetch;
+  try {
+    for(const preset of MODEL_PRESETS){
+      const {provider,model}=presetProfile(preset.id);
+      for(const stream of [false,true]){
+        let requests=0;
+        globalThis.fetch=(async(url:any,options:any)=>{
+          assert.equal(url,preset.baseUrl+'/chat/completions');
+          assert.equal(options.redirect,'error');
+          assert.ok(options.signal instanceof AbortSignal);
+          assert.equal(options.headers[preset.id==='xiaomi'?'api-key':'Authorization'],preset.id==='xiaomi'?'mock-key':'Bearer mock-key');
+          const body=JSON.parse(options.body);assert.equal(body.stream,stream);assert.equal(body.model,preset.model);
+          const toolResponse=++requests===1;
+          if(!toolResponse){assert.equal(body.messages.at(-1).tool_call_id,'check-call');assert.equal(body.messages.at(-2).tool_calls[0].id,'check-call');}
+          const message=toolResponse?{content:null,tool_calls:[{id:'check-call',type:'function',function:{name:'connection_check',arguments:'{"value":"ok"}'}}]}:{content:'连接正常'};
+          if(!stream)return response({choices:[{message}]});
+          const events=[{choices:[{delta:toolResponse?{tool_calls:message.tool_calls!.map(c=>({...c,index:0}))}:{content:message.content},finish_reason:toolResponse?'tool_calls':'stop'}]}];
+          return new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+        }) as any;
+        const messages:any[]=[{role:'user',content:'connection check'}],tools=[{name:'connection_check',description:'test',parameters:{type:'object'}}];
+        const first=await requestModel(provider,{...model,stream},'mock-key',messages,tools,new AbortController().signal);
+        assert.equal(first.calls[0].name,'connection_check');
+        messages.push({role:'assistant',content:first.text,calls:first.calls},{role:'tool',callId:first.calls[0].id,content:'{"value":"ok"}'});
+        const last=await requestModel(provider,{...model,stream},'mock-key',messages,tools,new AbortController().signal);
+        assert.equal(last.text,'连接正常');assert.equal(requests,2);
+      }
+    }
+    const {provider,model}=presetProfile('qwen');
+    for(const [status,expected] of [[401,'认证失败'],[402,'余额不足'],[403,'访问被拒绝'],[429,'限流'],[500,'服务拒绝']] as const){
+      globalThis.fetch=(async()=>response({},status)) as any;
+      await assert.rejects(()=>requestModel(provider,model,'mock-key',[],[],new AbortController().signal),new RegExp(expected));
+    }
+    globalThis.fetch=(async()=>response('invalid-json')) as any;
+    await assert.rejects(()=>requestModel(provider,model,'mock-key',[],[],new AbortController().signal),/响应格式无效/);
+  }finally{globalThis.fetch=originalFetch;}
 });
 test('今日查询涵盖计划、截止、今日完成，未完成过滤独立',()=>{
   const known=new Set<string>(),undo=new Set<string>(),day='2026-12-03';
