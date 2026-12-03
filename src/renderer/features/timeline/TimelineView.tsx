@@ -33,6 +33,7 @@ import { TaskContextMenu } from '@/features/tasks/components/TaskContextMenu';
 import { useTaskStore } from '@/features/tasks/store';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../types/models';
+import { TaskTags } from '../tasks/components/TaskTags';
 
 type TimelineViewType = 'week' | 'month' | 'custom';
 export type TimelineEventType = 'completed' | 'planned' | 'due' | 'start';
@@ -122,28 +123,6 @@ export function getTimelineEntry(task: Task): TimelineEntry | null {
     };
   }
 
-  const planned = toTimelineDate(task.plannedDate);
-  if (planned) return { task, date: startOfDay(planned), type: 'planned', sortTime: planned.getTime() };
-  const dueDate = toTimelineDate(task.dueDate);
-  if (dueDate) {
-    return {
-      task,
-      date: startOfDay(dueDate),
-      type: 'due',
-      sortTime: dueDate.getTime(),
-    };
-  }
-
-  const startDate = toTimelineDate(task.startDate);
-  if (startDate) {
-    return {
-      task,
-      date: startOfDay(startDate),
-      type: 'start',
-      sortTime: startDate.getTime(),
-    };
-  }
-
   return null;
 }
 
@@ -181,10 +160,7 @@ export function TimelineView() {
 
     map.forEach((entries, key) => {
       entries.sort((left, right) => {
-        const weightDiff = getEventWeight(left.type) - getEventWeight(right.type);
-        if (weightDiff !== 0) return weightDiff;
-
-        if (left.sortTime !== right.sortTime) return right.sortTime - left.sortTime;
+        if (left.sortTime !== right.sortTime) return left.sortTime - right.sortTime;
         if (left.task.priority !== right.task.priority) return right.task.priority - left.task.priority;
 
         return right.task.updatedAt.localeCompare(left.task.updatedAt);
@@ -291,7 +267,7 @@ export function TimelineView() {
         <div>
           <h2 className="text-lg font-semibold">时间线</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            已完成任务按完成日期显示，其余按计划日期、截止日期或开始日期显示。自定义范围最多一年。
+            按完成时间从早到晚串联任务。未完成的任务不显示；自定义范围最多一年。
           </p>
         </div>
 
@@ -348,10 +324,12 @@ export function TimelineView() {
 
       <PagedCollection key={dateRange.from.toISOString() + dateRange.to.toISOString()} label="时间线" items={days.flatMap(day => entriesByDate.get(format(day, 'yyyy-MM-dd')) ?? [])} renderItem={entry => (
         <TaskContextMenu task={entry.task}>
-          <button className="timeline-entry flex w-full min-w-0 items-start gap-3 rounded-lg border bg-card p-3 text-left hover:border-primary/40" onClick={() => selectTask(entry.task.id)}>
-            <span className="w-16 shrink-0 text-xs text-muted-foreground">{formatDateLabel(entry.date)}<br />{entry.type === 'completed' && entry.task.completedAt ? format(toTimelineDate(entry.task.completedAt)!, 'HH:mm') : format(entry.date, 'EEE', { locale: zhCN })}</span>
-            <span className="min-w-0 flex-1"><span className={cn('block break-words text-sm font-medium', entry.task.status === 'done' && 'line-through text-muted-foreground')}>{entry.task.title}</span>
+          <button className="timeline-entry completion-entry" onClick={() => selectTask(entry.task.id)}>
+            <time className="completion-time" dateTime={entry.task.completedAt!}>{format(new Date(entry.sortTime), 'yyyy/MM/dd HH:mm')}</time>
+            <span className="completion-node" aria-hidden="true"/>
+            <span className="completion-content"><span className="block break-words text-sm font-medium">{entry.task.title}</span>
               {entry.task.notes && <span className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">{entry.task.notes}</span>}
+              <TaskTags tags={entry.task.tags}/>
             </span>
             <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-xs', getEventBadgeClasses(entry.type))}>{getEventLabel(entry.type)}</span>
           </button>

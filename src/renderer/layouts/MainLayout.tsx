@@ -49,6 +49,7 @@ export function MainLayout() {
   const fetchLists = useListStore(s => s.fetchLists);
   const today = useLocalDay();
   const quickSaving = useRef(false);
+  const quickTriggerRef = useRef<HTMLButtonElement>(null);
   const settingsOpen = useUIStore(s => s.isSettingsOpen);
   const searchOpen = useUIStore(s => s.isSearchOpen);
   const pomodoroOpen = useUIStore(s => s.isPomodoroOpen);
@@ -74,7 +75,7 @@ export function MainLayout() {
   useEffect(() => window.electronAPI.app.onQuickAdd(useUIStore.getState().openGlobalQuickAdd), []);
   useEffect(() => window.electronAPI.app.onOpenTask(id => { useUIStore.getState().selectTask(id); void fetchTasks(); }), [fetchTasks]);
   useEffect(() => { let canceled=false; const zone=Intl.DateTimeFormat().resolvedOptions().timeZone; void window.electronAPI.features.reviewClaim(zone).then(claim=>{if(!claim||canceled)return;sessionStorage.setItem('dolist-review-token',claim.token);useUIStore.getState().setCurrentView('daily-review');}).catch(()=>{});return ()=>{canceled=true;}; }, []);
-  useHotkeys('n', openQuick, { preventDefault: true, enabled: !settingsOpen && !searchOpen && !helpOpen });
+  useHotkeys('n', openQuick, { preventDefault: true, enabled: !quickOpen && !settingsOpen && !searchOpen && !helpOpen });
   useHotkeys('ctrl+f,meta+f', () => useUIStore.getState().toggleSearch(), { preventDefault: true, enabled: !settingsOpen && !quickOpen && !helpOpen });
   useHotkeys('p', () => useUIStore.getState().togglePomodoro(), { preventDefault: true, enabled: !settingsOpen && !quickOpen && !searchOpen && !helpOpen });
   useHotkeys('shift+/', toggleHelp, { preventDefault: true });
@@ -122,7 +123,7 @@ export function MainLayout() {
                     <h1 className="workspace-title">{title}</h1>
                     <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
                   </div>
-                  {view !== 'trash' && <Button onClick={openQuick} className="mt-1 shrink-0 gap-2"><Plus size={16} />添加任务</Button>}
+                  {view !== 'trash' && <Button ref={quickTriggerRef} aria-label="添加任务" onClick={openQuick} className="workspace-add mt-1 shrink-0 gap-2"><Plus size={16} />添加任务<kbd aria-hidden="true">N</kbd></Button>}
                 </div>
                 {showModes && <div className="view-tabs" role="group" aria-label="任务展示方式">
                   {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={mode === tab.id} onClick={() => setMode(tab.id)} className={cn('view-tab', mode === tab.id && 'is-active')}><tab.icon size={15} />{tab.label}</button>)}
@@ -139,9 +140,9 @@ export function MainLayout() {
         <Dialog open={detailOpen && compact} onOpenChange={open => { if (!open) useUIStore.getState().closeDetailPanel(); }}>
           <DialogContent className="detail-dialog" aria-describedby={undefined}><DialogTitle className="sr-only">任务详情</DialogTitle><Suspense fallback={<p role="status" className="p-6 text-sm">正在打开任务详情…</p>}><TaskDetail key={activeTaskId} mode="inline" /></Suspense></DialogContent>
         </Dialog>
-        <Dialog open={quickOpen} onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }}>
-          <DialogContent className="quick-dialog" onPointerDownOutside={event => event.preventDefault()}><DialogTitle>添加任务</DialogTitle><DialogDescription>记下这件事，安排好自己的节奏。</DialogDescription><Suspense fallback={<p role="status">正在打开任务输入…</p>}><QuickAdd onSavingChange={saving => { quickSaving.current = saving; }} isOpen={true} onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }} /></Suspense></DialogContent>
-        </Dialog>
+        {quickOpen && <Dialog open onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }}>
+          <DialogContent className="quick-dialog" onPointerDownOutside={event => event.preventDefault()} onCloseAutoFocus={event => { event.preventDefault(); quickTriggerRef.current?.focus(); }}><div className="quick-dialog-heading"><span className="quick-dialog-icon" aria-hidden="true"><Plus size={22} /></span><div><DialogTitle>添加任务</DialogTitle><DialogDescription className="mt-2">先记下来，再一步步完成。</DialogDescription></div></div><Suspense fallback={<p role="status">正在打开任务输入…</p>}><QuickAdd onSavingChange={saving => { quickSaving.current = saving; }} isOpen={true} onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }} /></Suspense></DialogContent>
+        </Dialog>}
         <Suspense fallback={<div role="status" className="lazy-status">正在打开…</div>}>
           {searchOpen && <SearchPanel />}{pomodoroLoaded.current && <PomodoroTimer />}{settingsOpen && <SettingsDialog />}
           {helpOpen && <KeyboardShortcuts isOpen={helpOpen} onClose={toggleHelp} />}

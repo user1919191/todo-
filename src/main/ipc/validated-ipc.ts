@@ -23,7 +23,7 @@ const minutes: Rule = value => { if (!Number.isSafeInteger(value) || value < 1 |
 const taskFields = { estimatedMinutes:optional(nullable(minutes)), workflowStage:optional(oneOf(['todo','doing','review'])), boardOrder:optional(integer), predecessorId:optional(nullable(id)), dependencyConfirmation:optional(string(100)), title:optional(string(10000,true)), notes:optional(nullable(string(1000000))), status:optional(oneOf(['todo','done','canceled'])), priority:optional(oneOf([0,1,2,3])), listId:optional(id), startDate:optional(nullable(timestamp)), dueDate:optional(nullable(timestamp)), plannedDate:optional(nullable(planned)), sortOrder:optional(integer), restoreCompletedAt:optional(timestamp) };
 const projectFields = { name:optional(string(1000,true)),color:optional(nullable(string(100))),sortOrder:optional(integer) };
 const featureQuery = object({mode:oneOf(['day','week','month']),date:planned,timeZone:string(100,true),listId:optional(id),tagId:optional(id),priority:optional(oneOf([0,1,2,3]))});
-const featureUpdate = object(taskFields);
+const featureUpdate = object({...taskFields,tags:optional(array(id))});
 const rules: Record<string, Rule[]> = {
  'feature:statistics':[featureQuery],
  'feature:flow':[object({rootId:optional(id),listId:optional(id),groupId:optional(id)})],
@@ -35,7 +35,7 @@ const rules: Record<string, Rule[]> = {
  'feature:reminderSoundSet':[bool], 'feature:soundMode':[oneOf(['default','custom','off'])],
  'tasks:list':[optional(object({listId:optional(id),status:optional(oneOf(['todo','done','all'])),priority:optional(oneOf([0,1,2,3])),tagId:optional(id),dueDate:optional(oneOf(['today','week','month','overdue'])),search:optional(string(10000))}))],
  'tasks:create':[object({...taskFields,title:string(10000,true),listId:id,tags:optional(array(id)),attachments:optional(array(attachment))})],
- 'tasks:update':[id,object(taskFields)], 'tasks:bulkUpdate':[array(id),object({plannedDate:taskFields.plannedDate,dueDate:taskFields.dueDate,listId:taskFields.listId,status:taskFields.status,priority:taskFields.priority,workflowStage:taskFields.workflowStage,estimatedMinutes:taskFields.estimatedMinutes,dependencyConfirmation:taskFields.dependencyConfirmation})],
+ 'tasks:update':[id,object({...taskFields,tags:optional(array(id))})], 'tasks:bulkUpdate':[array(id),object({plannedDate:taskFields.plannedDate,dueDate:taskFields.dueDate,listId:taskFields.listId,status:taskFields.status,priority:taskFields.priority,workflowStage:taskFields.workflowStage,estimatedMinutes:taskFields.estimatedMinutes,dependencyConfirmation:taskFields.dependencyConfirmation})],
  'tasks:search':[string(10000)],'tasks:reorder':[array(id)],'tasks:trash':[array(id)],'tasks:restore':[array(id)],'tasks:purge':[array(id)],
  'tasks:get':[id],'tasks:copyId':[id],'tasks:delete':[id],'tasks:undo':[id],'tasks:addAttachment':[id,attachment],'tasks:removeAttachment':[id],
  'tasks:getAttachmentPreviewUrl':[string(32767,true)],'tasks:openAttachment':[string(32767,true)],

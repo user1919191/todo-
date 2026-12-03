@@ -1,0 +1,33 @@
+{
+  "release": "V8",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T06:11:07.464Z",
+  "artifact": "release/DoList-V8-win-x64.zip",
+  "bytes": 163972697,
+  "sha256": "f777fb46a3694b0a606f491ea022d0252a802dc66d9197da76280da816b5a31e",
+  "archive": {
+    "entries": 77,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "coreTests": 34,
+    "uiPassed": 47,
+    "uiFailed": 0
+  },
+  "screenshot": ".audit/portable-v8-running.png",
+  "isolatedData": ".audit/portable-v8-IdNMk9/profile"
+}

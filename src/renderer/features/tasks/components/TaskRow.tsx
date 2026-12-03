@@ -8,6 +8,7 @@ import { useUIStore } from '@/features/settings/uiStore';
 import { useListStore } from '@/features/navigation/listStore';
 import { dateDay } from '../task-selectors';
 import { TaskContextMenu } from './TaskContextMenu';
+import { TaskTags } from './TaskTags';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../../types/models';
 
@@ -43,6 +44,7 @@ export const TaskRow = memo(function TaskRow({ task, today, canReorder = true }:
           {!!task.estimatedMinutes && <span className="inline-flex items-center gap-1"><Timer size={12} />{task.estimatedMinutes} 分钟</span>}
           {task.priority > 0 && <span className={cn('inline-flex items-center gap-1', 'priority-' + task.priority)}><Flag size={12} />{['', '低', '中', '高'][task.priority]}优先级</span>}
           {!!task.subtasks?.length && <span>{task.subtasks.filter(s => s.isDone).length}/{task.subtasks.length} 子任务</span>}
+          <TaskTags tags={task.tags}/>
         </span>
       </button>
     </TaskContextMenu>

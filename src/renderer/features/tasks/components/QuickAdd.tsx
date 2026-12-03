@@ -51,6 +51,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
   const [attachments, setAttachments] = useState<CreateTaskAttachmentDto[]>([]);
   const [isDatePopoverOpen, setIsDatePopoverOpen] = useState(false);
   const [isProjectPopoverOpen, setIsProjectPopoverOpen] = useState(false);
+  const [isPriorityPopoverOpen, setIsPriorityPopoverOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { createTask } = useTaskStore();
@@ -116,6 +117,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
     setAttachments([]);
     setIsDatePopoverOpen(false);
     setIsProjectPopoverOpen(false);
+    setIsPriorityPopoverOpen(false);
     setSelectedListId(defaultListId);
   };
 
@@ -159,6 +161,8 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
       });
 
       resetForm();
+      // Release the guard before requesting close; the parent checks it synchronously.
+      savingRef.current = false;
       onSavingChange?.(false);
       setExpanded(false);
     } catch (error) {
@@ -252,9 +256,9 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
 
   const priorityColors: Record<Priority, string> = {
     0: 'text-muted-foreground',
-    1: 'text-priority-low',
-    2: 'text-priority-medium',
-    3: 'text-priority-high',
+    1: 'text-emerald-700 dark:text-emerald-400',
+    2: 'text-amber-700 dark:text-amber-400',
+    3: 'text-red-700 dark:text-red-400',
   };
 
   if (!expanded) {
@@ -280,7 +284,9 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
       className={cn('rounded-lg border bg-background p-3 shadow-sm', className)}
     >
       <fieldset disabled={saving} className="min-w-0">
+      <label htmlFor="quick-task-title" className="quick-field-label">任务名称</label>
       <Input
+        id="quick-task-title"
         aria-label="新任务标题"
         ref={inputRef}
         value={title}
@@ -292,15 +298,15 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
           }
         }}
         placeholder="输入任务标题..."
-        className="h-auto border-0 p-0 text-base focus-visible:ring-0"
+        className="quick-title-input"
       />
 
-      <label className="mt-4 flex items-center gap-3 text-xs text-muted-foreground">计划日期<input aria-label="新任务计划日期" type="date" className="detail-small-input" value={plannedDate} onChange={event => setPlannedDate(event.target.value)} /><span>不改变截止日期</span></label>
-      <div className="mt-3 flex flex-wrap gap-3">
-        <label className="text-xs text-muted-foreground">预计分钟 <input type="number" min="1" max="525600" step="1" className="detail-small-input w-24" value={estimatedMinutes} onChange={event=>setEstimatedMinutes(event.target.value)} /></label>
-        <label className="text-xs text-muted-foreground">前置任务 <select className="detail-small-input max-w-48" value={predecessorId} onChange={event=>setPredecessorId(event.target.value)}><option value="">无</option>{useTaskStore.getState().tasks.filter(t=>t.status!=='canceled').map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+      <div className="quick-schedule-grid">
+        <label className="quick-field-label">计划日期<input aria-label="新任务计划日期" type="date" className="detail-small-input" value={plannedDate} onChange={event => setPlannedDate(event.target.value)} /><span className="quick-field-hint">安排在哪一天处理</span></label>
+        <label className="quick-field-label">预计分钟<input type="number" aria-label="预计分钟" placeholder="例如 30" min="1" max="525600" step="1" className="detail-small-input" value={estimatedMinutes} onChange={event=>setEstimatedMinutes(event.target.value)} /><span className="quick-field-hint">可选，帮助安排时间</span></label>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <label className="quick-field-label quick-predecessor">前置任务<select aria-label="新任务前置任务" className="detail-small-input" value={predecessorId} onChange={event=>setPredecessorId(event.target.value)}><option value="">无，随时可以开始</option>{useTaskStore.getState().tasks.filter(t=>t.status!=='canceled').map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+      <div className="quick-options">
         <Popover open={isProjectPopoverOpen} onOpenChange={setIsProjectPopoverOpen}>
           <PopoverTrigger asChild>
             <Button type="button" variant="ghost" size="sm" className="h-8">
@@ -404,10 +410,11 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
           </PopoverContent>
         </Popover>
 
-        <Popover>
+        <Popover open={isPriorityPopoverOpen} onOpenChange={setIsPriorityPopoverOpen}>
           <PopoverTrigger asChild>
             <Button type="button" variant="ghost" size="sm" aria-label="设置优先级" className={cn('h-8', priorityColors[priority])}>
               <Flag className="h-4 w-4" />
+              <span className="ml-1">{['优先级', '低优先级', '中优先级', '高优先级'][priority]}</span>
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-2" align="start">
@@ -429,7 +436,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
                     variant="ghost"
                     size="sm"
                     className={cn('w-full justify-start', priorityColors[value])}
-                    onClick={() => setPriority(value)}
+                    onClick={() => { setPriority(value); setIsPriorityPopoverOpen(false); }}
                   >
                     <Flag className="mr-2 h-4 w-4" />
                     {priorityLabel}
@@ -440,7 +447,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
           </PopoverContent>
         </Popover>
 
-        <TagSelector selectedTagIds={selectedTags} onChange={setSelectedTags} />
+        <TagSelector selectedTagIds={selectedTags} onChange={setSelectedTags} showSelected />
         <Button type="button" variant="ghost" size="sm" className="h-8" onClick={() => void handlePickAttachments()}>
           <Paperclip className="mr-1 h-4 w-4" />
           附件
@@ -485,6 +492,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7 shrink-0"
+                  aria-label={'移除附件：' + attachment.name}
                   onClick={() => handleRemoveAttachment(attachment.sourcePath)}
                 >
                   <X className="h-3.5 w-3.5" />
@@ -497,7 +505,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
 
       <div className="mt-2 text-[11px] text-muted-foreground">支持添加文件，也可以按 Ctrl+V 粘贴图片。</div>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
+      <div className="quick-form-footer">
         <div className="text-xs text-muted-foreground">
           {selectedList?.id === 'inbox'
             ? '无项目 · 出现在任务总览'

@@ -12,6 +12,7 @@ interface TagSelectorProps {
   selectedTagIds: string[];
   onChange: (tagIds: string[]) => void;
   className?: string;
+  showSelected?: boolean;
 }
 
 const TAG_COLORS = [
@@ -25,12 +26,13 @@ const TAG_COLORS = [
   '#F7DC6F', // Gold
 ];
 
-export function TagSelector({ selectedTagIds, onChange, className }: TagSelectorProps) {
+export function TagSelector({ selectedTagIds, onChange, className, showSelected = false }: TagSelectorProps) {
   const { tags, fetchTags, createTag, deleteTag, error, isLoading } = useTagStore();
   const [isOpen, setIsOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [color,setColor] = useState(TAG_COLORS[0]);
 
   useEffect(() => {
     if (isOpen && tags.length === 0) {
@@ -58,8 +60,7 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
     if (!searchValue.trim() || isCreating) return;
     setIsCreating(true);
     try {
-      const randomColor = TAG_COLORS[Math.floor(Math.random() * TAG_COLORS.length)];
-      const newTag = await createTag(searchValue.trim(), randomColor);
+      const newTag = await createTag(searchValue.trim(), color);
       onChange([...selectedTagIds, newTag.id]);
       setSearchValue('');
     } catch (error) {
@@ -77,7 +78,7 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
   const selectedTags = tags.filter((tag) => selectedTagIds.includes(tag.id));
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <><Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -98,6 +99,8 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
         {/* Search / Create Input */}
         <div className="mb-2">
           <Input
+            aria-label="搜索或创建标签"
+            maxLength={1000}
             value={searchValue}
             onChange={(e) => setSearchValue(e.target.value)}
             placeholder="搜索或创建标签..."
@@ -110,6 +113,7 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
             }}
           />
         </div>
+        {showCreateOption && <fieldset className="tag-color-picker"><legend>新标签颜色</legend>{TAG_COLORS.map(value=><button type="button" key={value} aria-label={'标签颜色 ' + value} aria-pressed={color===value} style={{backgroundColor:value}} onClick={()=>setColor(value)}/>)}<label>自选<input aria-label="自定义标签颜色" type="color" value={color} onChange={event=>setColor(event.target.value)}/></label></fieldset>}
 
         {/* Selected Tags */}
         {selectedTags.length > 0 && (
@@ -120,7 +124,7 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
                 style={{
                   backgroundColor: tag.color ? `${tag.color}20` : 'hsl(var(--accent))',
-                  color: tag.color || 'inherit',
+                  color: 'hsl(var(--foreground))',
                 }}
               >
                 {tag.name}
@@ -158,6 +162,7 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
                 />
                 <span className="text-sm flex-1 truncate">{tag.name}</span>
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
@@ -205,6 +210,6 @@ export function TagSelector({ selectedTagIds, onChange, className }: TagSelector
           </div>
         </ScrollArea>
       </PopoverContent>
-    </Popover>
+    </Popover>{showSelected&&selectedTags.length>0&&<span className="quick-selected-tags task-tags">{selectedTags.map(tag=><span className="task-tag" key={tag.id}><i aria-hidden="true" style={{backgroundColor:tag.color??'hsl(var(--primary))'}}/>{tag.name}<button type="button" aria-label={'移除标签 '+tag.name} onClick={event=>handleRemoveTag(tag.id,event)}><X size={12}/></button></span>)}</span>}</>
   );
 }

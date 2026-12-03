@@ -7,7 +7,7 @@ import type { BulkTaskUpdateDto, Task } from '../../../../../types/models';
 const SelectionContext = createContext<{ enabled: boolean; selected: Set<string>; busy: boolean; toggle: (id: string) => void }>({ enabled: false, selected: new Set(), busy: false, toggle: () => {} });
 export const useBatchSelection = () => useContext(SelectionContext);
 
-export function BatchSelection({ tasks, today, children }: { tasks: Task[]; today: string; children: ReactNode }) {
+export function BatchSelection({ tasks, today, children, toolbar }: { tasks: Task[]; today: string; children: ReactNode; toolbar?: ReactNode }) {
   const [enabled, setEnabled] = useState(false);
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -46,7 +46,7 @@ export function BatchSelection({ tasks, today, children }: { tasks: Task[]; toda
   };
   return <SelectionContext.Provider value={{ enabled, selected, toggle, busy }}>
     <div className={'batch-toolbar ' + (enabled ? 'is-selecting' : 'is-idle')}>
-      {!enabled ? <button type="button" disabled={!tasks.length} onClick={() => { useUIStore.getState().closeDetailPanel(); setEnabled(true); }}>批量整理</button> : <>
+      {!enabled ? <>{toolbar}<button type="button" disabled={!tasks.length} onClick={() => { useUIStore.getState().closeDetailPanel(); setEnabled(true); }}>批量整理</button></> : <>
         <div className="batch-heading"><strong role="status">已选 {selected.size} 项</strong><span>当前页面共 {tasks.length} 项（含已完成和折叠分组）</span>
           <button disabled={busy} onClick={() => setSelection(new Set(tasks.map(t => t.id)))}>全选当前页面</button>
           <button disabled={busy || !selected.size} onClick={() => setSelection(new Set())}>清空选择</button><button disabled={busy || !selected.size} onClick={() => void exportSelected()}>导出所选任务</button>

@@ -171,6 +171,10 @@ export const taskRepo = {
     dbTransaction(() => {
       dbRun(`UPDATE tasks SET ${updates.join(', ')} WHERE id = ?`, params);
       if (data.predecessorId !== undefined) setPredecessor(id, data.predecessorId);
+      if (data.tags !== undefined) {
+        dbRun('DELETE FROM task_tags WHERE task_id = ?', [id]);
+        for (const tagId of new Set(data.tags)) dbRun('INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)', [id, tagId]);
+      }
     });
 
     return this.findById(id)!;
@@ -206,6 +210,7 @@ export const taskRepo = {
 
 
 function validateTaskFields(data: CreateTaskDto | UpdateTaskDto) {
+  if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 1000 || data.tags.some(tagId => typeof tagId !== 'string' || !dbGet('SELECT id FROM tags WHERE id = ?', [tagId])))) throw new Error('标签不存在或参数无效');
   validatePlanning(data);
   validatePlannedDate(data.plannedDate);
   if (data.title !== undefined && (typeof data.title !== 'string' || !data.title.trim())) throw new Error('任务标题不能为空');

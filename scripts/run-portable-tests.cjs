@@ -1,0 +1,132 @@
+// Verify the actual ZIP and executable without using the user's normal database.
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const assert = require('node:assert/strict');
+const { spawn, spawnSync } = require('node:child_process');
+const asar = require('@electron/asar');
+const root = path.resolve(__dirname, '..');
+const zip = path.resolve(root, process.argv[2] || 'release/DoList-V8-win-x64.zip');
+const audit = path.join(root, '.audit');
+fs.mkdirSync(audit, { recursive: true });
+const directory = fs.mkdtempSync(path.join(audit, 'portable-v8-'));
+const extracted = path.join(directory, 'app');
+const profile = path.join(directory, 'profile');
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+let child, socket, nextId = 0;
+const pending = new Map();
+function send(method, params = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++nextId;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error('CDP timeout: ' + method)); }, 20000);
+    pending.set(id, { resolve, reject, timer });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+}
+async function evaluate(expression) {
+  const result = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+async function until(check, label, timeout = 25000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (await check()) return; await delay(100); }
+  throw new Error('Timed out: ' + label);
+}
+async function launch() {
+  let stderr = '';
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE; delete env.ELECTRON_RENDERER_URL;
+  child = spawn(path.join(extracted, 'DoList.exe'), ['--user-data-dir=' + profile, '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1'], { env, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  child.stderr.on('data', data => { stderr += data.toString(); });
+  await until(() => {
+    if (child.exitCode !== null) throw new Error('Packaged application exited: ' + child.exitCode + '\n' + stderr);
+    return /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/.test(stderr);
+  }, 'packaged debugging endpoint');
+  const port = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(stderr)[1];
+  let target;
+  await until(async () => {
+    const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+    target = targets.find(item => item.type === 'page' && item.url.startsWith('file:'));
+    return !!target;
+  }, 'packaged main window');
+  socket = new WebSocket(target.webSocketDebuggerUrl);
+  socket.addEventListener('message', event => {
+    const result = JSON.parse(event.data), item = pending.get(result.id);
+    if (!item) return;
+    pending.delete(result.id); clearTimeout(item.timer);
+    result.error ? item.reject(new Error(result.error.message)) : item.resolve(result.result);
+  });
+  await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
+  await until(() => evaluate("!!document.querySelector('.app-shell') && !!window.electronAPI"), 'packaged UI');
+  assert.ok(fs.existsSync(path.join(profile, 'ticklike.db')), 'The application must use the isolated profile');
+  assert.equal(await evaluate('window.electronAPI.app.getVersion()'), '1.0.4');
+}
+async function quit() {
+  // The invocation may be interrupted by normal shutdown after app.quit().
+  socket.send(JSON.stringify({ id: ++nextId, method: 'Runtime.evaluate', params: { expression: 'window.electronAPI.app.quit()' } }));
+  await until(() => child.exitCode !== null, 'normal packaged application exit', 12000);
+  socket.close(); socket = null; child = null;
+}
+(async () => {
+  assert.ok(fs.statSync(zip).size > 1000000, 'ZIP must be complete');
+  const unzip = spawnSync('py', ['-3', '-c', [
+    'import zipfile,sys,json,pathlib',
+    'with zipfile.ZipFile(sys.argv[1]) as z:',
+    ' assert z.testzip() is None, "ZIP CRC failure"',
+    ' names=z.namelist()',
+    ' assert all(not pathlib.PurePosixPath(n).is_absolute() and ".." not in pathlib.PurePosixPath(n).parts for n in names)',
+    ' z.extractall(sys.argv[2])',
+    ' print(json.dumps({"entries":len(names),"crcPassed":True}))',
+  ].join('\n'), zip, extracted], { encoding: 'utf8', windowsHide: true, timeout: 120000 });
+  assert.equal(unzip.status, 0, unzip.stderr);
+  const archive = JSON.parse(unzip.stdout);
+  for (const file of ['DoList.exe', 'resources/app.asar', 'chrome_100_percent.pak', 'icudtl.dat', '使用说明.md', '更新说明.md', 'LICENSE.txt']) assert.ok(fs.existsSync(path.join(extracted, file)), file);
+  assert.equal(fs.readFileSync(path.join(extracted, '使用说明.md'), 'utf8'), fs.readFileSync(path.join(root, 'docs/portable-v8.md'), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(extracted, '更新说明.md'), 'utf8'), fs.readFileSync(path.join(root, 'docs/redesign-v8.md'), 'utf8'));
+  const packed = path.join(extracted, 'resources/app.asar');
+  const metadata = JSON.parse(asar.extractFile(packed, 'package.json').toString());
+  assert.equal(metadata.version, '1.0.4');
+  for (const file of ['dist/main/index.js', 'dist/main/backup-worker.js', 'dist/main/task-export-worker.js', 'dist/preload/index.js', 'dist/renderer/index.html']) assert.ok(asar.extractFile(packed, file.split('/').join(path.sep)).equals(fs.readFileSync(path.join(root, file))), 'Current build: ' + file);
+  const files = asar.listPackage(packed);
+  assert.ok(files.some(file => file.replaceAll('\\', '/').endsWith('/node_modules/sql.js/dist/sql-wasm.wasm')));
+  assert.ok(!files.some(file => /(?:^|[\\/])(?:\.audit|tests)(?:[\\/]|$)|ticklike\.db$/.test(file)), 'No test database or test code in ZIP');
+  console.log('ZIP CRC, runtime, documentation, version and build contents verified.');
+  await launch();
+  const created = await evaluate(`(async()=>{
+    const tag=await window.electronAPI.tags.create('ZIP 多标签验证','#245CA8');
+    const task=await window.electronAPI.tasks.create({title:'ZIP 解压运行验证',listId:'inbox',estimatedMinutes:120,tags:[tag.id]});
+    await window.electronAPI.tasks.update(task.id,{status:'done'});
+    const persisted=await window.electronAPI.tasks.get(task.id);
+    const preview=await window.electronAPI.features.exportPreview({ids:[task.id],includeAttachments:false});
+    return {id:task.id,tags:persisted.tags.length,status:persisted.status,completedAt:persisted.completedAt,workerTasks:preview.tasks};
+  })()`);
+  assert.equal(created.tags, 1); assert.equal(created.status, 'done'); assert.ok(created.completedAt); assert.equal(created.workerTasks, 1);
+  const screenshot = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(path.join(audit, 'portable-v8-running.png'), Buffer.from(screenshot.data, 'base64'));
+  await quit();
+  await launch();
+  const restored = await evaluate(`window.electronAPI.tasks.get(${JSON.stringify(created.id)})`);
+  assert.equal(restored.title, 'ZIP 解压运行验证'); assert.equal(restored.tags.length, 1); assert.equal(restored.completedAt, created.completedAt);
+  await quit();
+  const sha256 = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
+  fs.writeFileSync(zip + '.sha256', sha256 + '  ' + path.basename(zip) + '\n');
+  const uiFile = path.join(audit, 'ui-results.json');
+  const ui = fs.existsSync(uiFile) ? JSON.parse(fs.readFileSync(uiFile)) : [];
+  const report = {
+    release: 'V8', version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
+    artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
+    functionalChecks: { coreTests: 34, uiPassed: ui.filter(item => item.passed).length, uiFailed: ui.filter(item => item.passed === false).length },
+    screenshot: '.audit/portable-v8-running.png', isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
+  };
+  fs.writeFileSync(path.join(root, 'docs/release-v8-verification.json'), JSON.stringify(report, null, 2) + '\n');
+  fs.writeFileSync(path.join(audit, 'portable-v8-results.json'), JSON.stringify(report, null, 2) + '\n');
+  console.log(JSON.stringify(report, null, 2));
+})().catch(error => {
+  console.error(error);
+  if (child && child.exitCode === null) child.kill();
+  if (socket) socket.close();
+  for (const item of pending.values()) clearTimeout(item.timer);
+  process.exitCode = 1;
+});

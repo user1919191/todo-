@@ -11,7 +11,8 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const events=dbAll("SELECT * FROM task_events WHERE occurred_at < ? OR kind='baseline' ORDER BY occurred_at,seq",[new Date(Math.max(cutoff,start)).toISOString()]);
  const states=new Map<string,State>();
  for(const event of events) if(event.kind==='baseline') states.set(event.task_id,{snapshot:JSON.parse(event.snapshot_json),completion:event.completion_snapshot_json?JSON.parse(event.completion_snapshot_json):null});
- const current = new Map(dbAll('SELECT id,status,deleted_at,is_archived FROM tasks').map(row=>[row.id,row.deleted_at?'回收站':row.is_archived?'已归档':row.status]));
+ const currentRows = new Map(dbAll('SELECT id,title,status,estimated_minutes,deleted_at,is_archived FROM tasks').map(row=>[row.id,row]));
+ const current = new Map([...currentRows].map(([id,row])=>[id,row.deleted_at?'回收站':row.is_archived?'已归档':row.status]));
  let cursor=0;
  function selected(s:HistorySnapshot) { return (!query.listId||s.listId===query.listId) && (query.priority===undefined||s.priority===query.priority) && (!query.tagId || (query.tagId==='__none__'?!s.tags.length:s.tags.some(t=>t.id===query.tagId))); }
  function at(instant:number, from:number) {
@@ -40,7 +41,23 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
   trends.push({key:bucket.key,label:bucket.label,created:data.created.length,completed:data.completed.length,overdue:bucket.start<Date.parse(coverage)?null:data.overdue.length});
  }
  const final=at(Math.max(cutoff,start),start), partial=start<Date.parse(coverage);
- const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,completedAt:s.completedAt,dueDate:s.dueDate,currentStatus:current.get(s.id)??'已删除'}));
+ const estimate=(s:HistorySnapshot)=>s.estimatedMinutes === undefined ? currentRows.get(s.id)?.estimated_minutes ?? null : s.estimatedMinutes;
+ const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? (s.groupId ? dbGet('SELECT name FROM project_groups WHERE id=?',[s.groupId])?.name ?? '未分组' : '未分组'),plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,currentStatus:current.get(s.id)??'已删除'}));
+ const finalDay=dayInZone(Math.max(cutoff,start+1)-1,query.timeZone);
+ const unfinished=[...states.values()].map(v=>v.snapshot).filter(s=>Date.parse(s.createdAt)<cutoff && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
+   (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay) || (!s.plannedDate && !s.dueDate)
+ ));
+ const activities:StatisticsResult['daily']['activities']=[];
+ const addActivity=(id:string,taskId:string|null,title:string,kind:'task'|'focus',from:number,to:number,estimated:boolean)=>{
+  const left=Math.max(start,from),right=Math.min(cutoff,to);
+  if(Number.isFinite(left)&&Number.isFinite(right)&&right>left) activities.push({id,taskId,title,kind,start:new Date(left).toISOString(),end:new Date(right).toISOString(),estimated});
+ };
+ if(query.mode==='day') for(const s of final.completed) {
+  const minutes=estimate(s),completed=Date.parse(s.completedAt!);
+  // Missing estimates are shown as completion markers, never invented as work time.
+  if(minutes) addActivity('task:'+s.id,s.id,s.title,'task',completed-minutes*60000,completed,true);
+  else activities.push({id:'task:'+s.id,taskId:s.id,title:s.title,kind:'task',start:s.completedAt!,end:s.completedAt!,estimated:false});
+ }
  function distribution(kind:'lists'|'tags'|'priorities'):MetricBucket[] {
   const groups=new Map<string,MetricBucket>();
   for(const s of final.completed) {
@@ -52,14 +69,17 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const heatmap:StatisticsResult['heatmap']=[];
  for(const s of final.completed) {const p=zonedParts(s.completedAt!,query.timeZone);let cell=heatmap.find(c=>c.day===p.day&&c.hour===p.hour);if(!cell){cell={day:p.day,hour:p.hour,count:0,taskIds:[]};heatmap.push(cell);}cell.count++;cell.taskIds.push(s.id);}
  let focusSeconds:number|null=start<Date.parse(focusFrom)?null:0;
- if(focusSeconds!==null) for(const i of dbAll('SELECT i.*,s.task_id FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE i.started_at < ?',[new Date(Math.max(cutoff,start)).toISOString()])) {
+ for(const i of dbAll('SELECT i.*,s.task_id FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE i.started_at < ?',[new Date(Math.max(cutoff,start)).toISOString()])) {
   if(query.listId||query.tagId||query.priority!==undefined) {const s=states.get(i.task_id)?.snapshot;if(!s||!selected(s))continue;}
-  focusSeconds+=Math.max(0,Math.min(cutoff,Date.parse(i.ended_at??i.checkpoint_at))-Math.max(start,Date.parse(i.started_at)))/1000;
+  const intervalEnd=Date.parse(i.ended_at??i.checkpoint_at);
+  if(focusSeconds!==null) focusSeconds+=Math.max(0,Math.min(cutoff,intervalEnd)-Math.max(start,Date.parse(i.started_at)))/1000;
+  if(query.mode==='day') addActivity('focus:'+i.id,i.task_id,states.get(i.task_id)?.snapshot.title ?? currentRows.get(i.task_id)?.title ?? '自由专注','focus',Date.parse(i.started_at),intervalEnd,false);
  }
  const overdue=partial?null:final.overdue.length;
  return {query,from:range.from,to:range.to,asOf:new Date(Math.max(cutoff,start)).toISOString(),version:dbGet('PRAGMA user_version').user_version,coverageFrom:coverage,partial,
  created:final.created.length,completed:final.completed.length,dueOpen:partial?null:final.dueOpen.length,overdue,
  rate:overdue===null||final.completed.length+overdue===0?null:final.completed.length/(final.completed.length+overdue),focusSeconds,
  trends,lists:distribution('lists'),tags:distribution('tags'),priorities:distribution('priorities'),heatmap,
- tasks:{created:metric(final.created),completed:metric(final.completed),dueOpen:partial?[]:metric(final.dueOpen),overdue:partial?[]:metric(final.overdue)}};
+ tasks:{created:metric(final.created),completed:metric(final.completed),dueOpen:partial?[]:metric(final.dueOpen),overdue:partial?[]:metric(final.overdue)},
+ daily:{unfinished:metric(unfinished),rate:final.completed.length+unfinished.length ? final.completed.length/(final.completed.length+unfinished.length) : null,activities:activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id))}};
 }

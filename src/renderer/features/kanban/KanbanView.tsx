@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { GripVertical, Plus, Search, X } from 'lucide-react';
 import { useWorkspaceTasks } from '@/features/tasks/use-workspace-tasks';
@@ -8,14 +8,16 @@ import { TaskContextMenu } from '@/features/tasks/components/TaskContextMenu';
 import { TaskCard } from '@/features/tasks/components/TaskCard';
 import { VirtualCardList } from '@/features/tasks/components/VirtualCardList';
 import { TaskViewFeedback } from '@/features/tasks/components/TaskViewFeedback';
-import { groupBoardTasks } from './kanban-model';
+import { boardColumn, groupBoardTasks } from './kanban-model';
+import { DayMetrics } from '../daily-review/DayMetrics';
 import { isTodayBoardTask } from '../tasks/task-selectors';
 import { useLocalDay } from '../tasks/use-workspace-tasks';
+import { useListStore } from '../navigation/listStore';
 import type { Task } from '../../../../types/models';
 
-const statuses = ['todo','doing','review','done','canceled'] as const;
+const statuses = ['doing','done','todo','canceled'] as const;
 type BoardColumn=typeof statuses[number];
-const statusNames:Record<BoardColumn,string>={todo:'待办',doing:'进行中',review:'待验收',done:'已完成',canceled:'已取消'};
+const statusNames:Record<BoardColumn,string>={todo:'未完成',doing:'进行中',done:'已完成',canceled:'已取消'};
 
 
 function BoardCard({ task, busy, onMove }: { task: Task; busy: boolean; onMove: (id: string, status: BoardColumn) => void }) {
@@ -24,7 +26,7 @@ function BoardCard({ task, busy, onMove }: { task: Task; busy: boolean; onMove: 
   return <div ref={setNodeRef} className={isDragging ? 'board-card-dragging' : undefined}>
     <TaskContextMenu task={task}><div>
       <TaskCard task={task} onOpen={() => select(task.id)} actions={<>
-        <select aria-label={'更改状态：' + task.title} value={task.status === 'todo' ? task.workflowStage ?? 'todo' : task.status} disabled={busy}
+        <select aria-label={'更改状态：' + task.title} value={boardColumn(task)} disabled={busy}
           onChange={event => onMove(task.id, event.target.value as BoardColumn)}>
           {statuses.map(status => <option key={status} value={status}>{statusNames[status]}</option>)}
         </select>
@@ -52,6 +54,16 @@ export function KanbanView() {
   const scoped = useWorkspaceTasks();
   const view=useUIStore(s=>s.currentView);
   const today = useLocalDay();
+  const listId=useListStore(s=>s.activeListId);
+  const [focusSeconds,setFocusSeconds] = useState<number|null>(null);
+  const [focusError,setFocusError] = useState(false);
+  const [refresh,setRefresh] = useState(0);
+  useEffect(()=>{const timer=setInterval(()=>setRefresh(n=>n+1),15000);const update=()=>setRefresh(n=>n+1);window.addEventListener('focus',update);return()=>{clearInterval(timer);window.removeEventListener('focus',update);};},[]);
+  useEffect(()=>{
+    let active=true;
+    void window.electronAPI.features.statistics({mode:'day',date:today,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(view==='list'&&listId?{listId}:{})}).then(result=>{if(active){setFocusSeconds(result.focusSeconds);setFocusError(false);}}).catch(()=>{if(active)setFocusError(true);});
+    return()=>{active=false;};
+  },[today,refresh,scoped,view,listId]);
   const tasks=useMemo(()=>view==='today'||view==='kanban'?scoped.filter(t=>isTodayBoardTask(t,today)):scoped,[scoped,view,today]);
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -63,18 +75,20 @@ export function KanbanView() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const move = useCallback(async (id: string, status: BoardColumn, restoreCompletedAt?: string) => {
     const task = useTaskStore.getState().tasks.find(task => task.id === id);
-    if (!task || (task.status === status && status !== 'todo') || (task.status === 'todo' && (task.workflowStage ?? 'todo') === status) || pendingRef.current.has(id)) return;
+    if (!task || boardColumn(task) === status || pendingRef.current.has(id)) return;
     pendingRef.current.add(id); setPending(new Set(pendingRef.current)); setMessage('');
     try {
-      if(window.electronAPI.features){const patch={status:status==='done'||status==='canceled'?status:'todo',...(status==='doing'||status==='review'||status==='todo'?{workflowStage:status}:{})} as const;const risk=await window.electronAPI.features.dependencyRisk([id],patch);let confirmation:string|undefined;if(risk.warnings.length){if(!window.confirm(risk.warnings.join('\n')+'\n仍要继续吗？'))return;confirmation=risk.token;}const result=await window.electronAPI.features.boardMove(id,status,null,confirmation);useTaskStore.getState().applyBoardTasks(result.tasks,result.undo);return;}
-      await useTaskStore.getState().updateTask(id, { status: status==='done'||status==='canceled'?status:'todo', workflowStage:status==='doing'||status==='review'||status==='todo'?status:undefined, restoreCompletedAt });
+      if(window.electronAPI.features){const patch={status:status==='done'||status==='canceled'?status:'todo',...(status==='doing'||status==='todo'?{workflowStage:status}:{})} as const;const risk=await window.electronAPI.features.dependencyRisk([id],patch);let confirmation:string|undefined;if(risk.warnings.length){if(!window.confirm(risk.warnings.join('\n')+'\n仍要继续吗？'))return;confirmation=risk.token;}const result=await window.electronAPI.features.boardMove(id,status,null,confirmation);useTaskStore.getState().applyBoardTasks(result.tasks,result.undo);return;}
+      await useTaskStore.getState().updateTask(id, { status: status==='done'||status==='canceled'?status:'todo', workflowStage:status==='doing'||status==='todo'?status:undefined, restoreCompletedAt });
 
 
     } catch { setMessage('状态未能更新，任务已保留，请重试。'); }
     finally { pendingRef.current.delete(id); setPending(new Set(pendingRef.current)); }
   }, []);
   const activeTask = tasks.find(task => task.id === activeId);
+  const dailyTasks=tasks.filter(t=>isTodayBoardTask(t,today));
   return <div className="board-view">
+    <div className="board-metrics"><DayMetrics prefix="今日" completed={dailyTasks.filter(t=>t.status==='done').length} unfinished={dailyTasks.filter(t=>t.status==='todo').length} focusSeconds={focusSeconds}/>{focusError&&<p role="status">专注时间暂时无法刷新，<button onClick={()=>setRefresh(n=>n+1)}>重试</button></p>}</div>
     <div className="view-toolbar"><p>按状态整理，一步步推进。</p><label className="view-search"><Search size={15} /><input aria-label="筛选当前看板任务" placeholder="筛选当前看板…" value={query} onChange={event => setQuery(event.target.value)} />{query && <button aria-label="清除看板筛选" onClick={() => setQuery('')}><X size={14} /></button>}</label></div>
     <TaskViewFeedback />
     {message && <div role="status" className="board-feedback"><span>{message}</span><button aria-label="关闭状态提示" onClick={() => { setMessage(''); }}><X size={14} /></button></div>}

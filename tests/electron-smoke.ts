@@ -1,4 +1,5 @@
 import { runFollowupUI } from './followup-ui';
+import { runDayWorkspaceUI } from './day-workspace-ui';
 import { runFullAuditUI } from './full-audit-ui';
 import { registerPersistenceHandlers } from '../src/main/ipc/persistence';
 import { registerBackupHandlers } from '../src/main/ipc/backup';
@@ -33,12 +34,33 @@ async function until(code: string) {
   throw new Error('Condition not reached: ' + code + '\n' + await evaluate("document.body.innerText") + '\n' + JSON.stringify(outputs));
 }
 async function click(text: string) {
+  await until(`(() => { const button=[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)} || b.getAttribute('aria-label') === ${JSON.stringify(text)}); return button && !button.disabled; })()`);
   await evaluate(`(() => { const button = [...document.querySelectorAll('button')].find(b => (b.textContent.trim() === ${JSON.stringify(text)} || b.getAttribute('aria-label') === ${JSON.stringify(text)})); if (!button) throw new Error('Button missing: ' + ${JSON.stringify(text)}); button.click(); })()`);
 }
 async function screenshot(name: string) {
   await new Promise(r => setTimeout(r, 450));
   await evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
   fs.writeFileSync(path.join(root, '.audit/' + name + '.png'), (await window.webContents.capturePage()).toPNG());
+}
+async function pointerClick(selector: string) {
+  await until(`(() => {
+    const button=document.querySelector(${JSON.stringify(selector)});
+    if (!button) return false;
+    button.scrollIntoView({block:'nearest'});
+    const rect=button.getBoundingClientRect();
+    return rect.width > 0 && button.contains(document.elementFromPoint(Math.round(rect.x+rect.width/2),Math.round(rect.y+rect.height/2)));
+  })()`);
+  const point = await evaluate(`(() => {
+    const button = document.querySelector(${JSON.stringify(selector)});
+    if (!button) throw new Error('Missing pointer target');
+    button.scrollIntoView({block:'nearest'});
+    const rect = button.getBoundingClientRect();
+    const x = Math.round(rect.x + rect.width / 2), y = Math.round(rect.y + rect.height / 2);
+    if (!button.contains(document.elementFromPoint(x,y))) throw new Error('Pointer target blocked: ' + document.body.style.pointerEvents);
+    return {x,y};
+  })()`);
+  window.webContents.sendInputEvent({type:'mouseDown',...point,button:'left',clickCount:1});
+  window.webContents.sendInputEvent({type:'mouseUp',...point,button:'left',clickCount:1});
 }
 app.whenReady().then(async () => {
   try {
@@ -107,6 +129,49 @@ app.whenReady().then(async () => {
     await until("document.body.textContent.includes('测试快速创建')");
     const created = taskRepo.search('测试快速创建')[0]; assert.equal(created.plannedDate,today); assert.equal(created.dueDate,null);
     outputs.push({ test:'quick-create-and-plan', passed:true });
+    // Real pointer events catch stale modal locks that HTMLElement.click() bypasses.
+    for (let index = 0; index < 12; index++) {
+      await pointerClick('.workspace-header button');
+      await until("!!document.querySelector('[aria-label=新任务标题]')");
+      await evaluate(`(() => { const input=document.querySelector('[aria-label=新任务标题]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'连续创建回归 ${index}'); input.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+      if (index % 2 === 0) {
+        await pointerClick('.quick-dialog form button[aria-label=设置优先级]');
+        await until("!!document.querySelector('[data-radix-popper-content-wrapper]')");
+        await pointerClick('[data-radix-popper-content-wrapper] button:nth-child(2)');
+        await until("!document.querySelector('[data-radix-popper-content-wrapper]')");
+      }
+      if (index === 0) await screenshot('quick-add-layout');
+      await pointerClick('.quick-dialog button[type=submit]');
+      await until("!document.querySelector('.quick-dialog')");
+      assert.notEqual(await evaluate("getComputedStyle(document.body).pointerEvents"),'none');
+      assert.equal(taskRepo.search('连续创建回归 ' + index).filter(t=>t.title === '连续创建回归 ' + index).length,1);
+    }
+    outputs.push({test:'repeat-create-12-with-real-pointer-and-nested-popover',passed:true});
+    await pointerClick('.workspace-add');
+    await until("!!document.querySelector('[aria-label=新任务标题]')");
+    await evaluate(`(() => { const input=document.querySelector('[aria-label=新任务标题]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'创建失败后重试'); input.dispatchEvent(new Event('input',{bubbles:true})); })()`);
+    const originalCreate = taskRepo.create;
+    taskRepo.create = () => { throw new Error('Injected create failure'); };
+    try {
+      await pointerClick('.quick-dialog button[type=submit]');
+      await until("document.querySelector('.quick-dialog [role=alert]')?.textContent.includes('输入已保留') && !document.querySelector('.quick-dialog button[type=submit]').disabled");
+      assert.equal(await evaluate("document.querySelector('[aria-label=新任务标题]').value"),'创建失败后重试');
+    } finally { taskRepo.create = originalCreate; }
+    await pointerClick('.quick-dialog button[type=submit]');
+    await until("!document.querySelector('.quick-dialog')");
+    assert.equal(taskRepo.search('创建失败后重试').length,1);
+    for (let index = 0; index < 3; index++) {
+      await pointerClick(index === 0 ? '.inline-add' : '.workspace-add');
+      await until("!!document.querySelector('[aria-label=新任务标题]')");
+      if (index === 0) {
+        window.webContents.sendInputEvent({type:'keyDown',keyCode:'Escape'});
+        window.webContents.sendInputEvent({type:'keyUp',keyCode:'Escape'});
+      } else if (index === 1) await pointerClick('.quick-dialog > button:last-child');
+      else await click('取消');
+      await until("!document.querySelector('.quick-dialog')");
+      await until("document.activeElement === document.querySelector('.workspace-add') && getComputedStyle(document.body).pointerEvents !== 'none'");
+    }
+    outputs.push({test:'create-failure-retry-and-cancel-escape-close-restore-pointer-and-focus',passed:true});
     const formattedPath = path.join(data,'todo-scope.dolist.json');
     const originalFormattedDialog = dialog.showSaveDialog;
     try {
@@ -202,7 +267,7 @@ app.whenReady().then(async () => {
     const statusSelector = '[data-card-id="' + planned.id + '"] select';
     await evaluate("window.__nativeConfirm = window.confirm; window.confirm = () => true; void 0");
     const dragTo = async (targetColumn: string) => {
-      await revealInColumn('todo'); await revealInColumn('doing'); await revealInColumn('review'); await revealInColumn('done'); await revealInColumn('canceled');
+      await revealInColumn('todo'); await revealInColumn('doing'); await revealInColumn('done'); await revealInColumn('canceled');
       await new Promise(r=>setTimeout(r,80));
       const origin = await evaluate(`(() => {const a=document.querySelector('[data-card-id="${planned.id}"] .board-drag-handle').getBoundingClientRect();return {x:Math.round(a.x+a.width/2),y:Math.round(a.y+a.height/2)};})()`);
       window.webContents.sendInputEvent({type:'mouseMove',x:origin.x,y:origin.y});
@@ -546,6 +611,7 @@ app.whenReady().then(async () => {
 
     await runFullAuditUI({ window, evaluate, until, click, screenshot, outputs });
     await runFollowupUI({ window, evaluate, until, click, screenshot, outputs });
+    await runDayWorkspaceUI({ window, evaluate, until, click, screenshot, outputs });
     assert.equal(outputs.filter(item => item.type === 'console').length, 0, JSON.stringify(outputs));
     fs.writeFileSync(path.join(root,'.audit/ui-results.json'),JSON.stringify(outputs,null,2));
     console.log(JSON.stringify(outputs,null,2)); clearTimeout(deadline); closeDatabase(); window.destroy(); app.exit(0);

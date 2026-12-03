@@ -112,7 +112,8 @@ export async function runFullAuditUI({ window, evaluate, until, click, screensho
   outputs.push({test:'statistics-period-filter-heatmap-themes',passed:true});
   await click('统计审计项目'); await click('时间线');
   await until("document.body.textContent.includes('上一时间段') || !!document.querySelector('[aria-label=上一时间段]')");
-  assert.ok(await evaluate("document.body.textContent.includes('本期未完成')"));
+  assert.equal(await evaluate("document.body.textContent.includes('本期未完成')"),false);
+  assert.ok(await evaluate("[...document.querySelectorAll('.completion-time')].every(x=>/^\\d{4}\\/\\d{2}\\/\\d{2} \\d{2}:\\d{2}$/.test(x.textContent))"));
   await screenshot('audit-timeline-compact');
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
   const before = await evaluate("document.querySelector('[aria-label=下一时间段]').previousElementSibling.textContent");

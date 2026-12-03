@@ -8,7 +8,7 @@ export function moveOnBoard(id:string,column:BoardColumn,beforeId:string|null,co
  const all=taskRepo.findAll(),task=all.find(t=>t.id===id);if(!task)throw new Error('任务已不存在');
  const patch:UpdateTaskDto=column==='done'||column==='canceled'?{status:column}:{status:'todo',workflowStage:column};
  patch.dependencyConfirmation=confirmation;assertDependencyConfirmation([id],patch);
- const col=(t:Task)=>t.status==='todo'?t.workflowStage:t.status;
+ const col=(t:Task)=>t.status==='todo'?(t.workflowStage==='review'&&column==='doing'?'doing':t.workflowStage):t.status;
  const targets=all.filter(t=>t.id!==id&&col(t)===column).sort((a,b)=>a.boardOrder-b.boardOrder||a.id.localeCompare(b.id));
  const index=beforeId?targets.findIndex(t=>t.id===beforeId):-1;if(beforeId&&index<0)throw new Error('目标卡片已移动，请重试');
  targets.splice(index<0?targets.length:index,0,task);

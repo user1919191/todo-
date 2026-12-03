@@ -1,6 +1,7 @@
 import type { Task } from './models';
 export interface StatisticsQuery { mode: 'day' | 'week' | 'month'; date: string; timeZone: string; listId?: string; tagId?: string; priority?: number; }
-export interface MetricTask { id: string; title: string; status: string; listId: string; completedAt: string | null; dueDate: string | null; currentStatus: string; }
+export interface MetricTask { id: string; title: string; status: string; listId: string; listName: string; groupName: string; plannedDate: string | null; estimatedMinutes: number | null; completedAt: string | null; dueDate: string | null; currentStatus: string; }
+export interface DayActivity { id: string; taskId: string | null; title: string; kind: 'task' | 'focus'; start: string; end: string; estimated: boolean; }
 export interface MetricBucket { key: string; label: string; count: number; taskIds: string[]; }
 export interface TrendPoint { key: string; label: string; created: number | null; completed: number | null; overdue: number | null; }
 export interface StatisticsResult {
@@ -9,6 +10,7 @@ export interface StatisticsResult {
  trends: TrendPoint[]; lists: MetricBucket[]; tags: MetricBucket[]; priorities: MetricBucket[];
  heatmap: { day: string; hour: number; count: number; taskIds: string[] }[];
  tasks: Record<'created' | 'completed' | 'dueOpen' | 'overdue', MetricTask[]>;
+ daily: { unfinished: MetricTask[]; rate: number | null; activities: DayActivity[] };
 }
 export interface FlowResult { tasks: Task[]; externalIds: string[]; }
 export interface ExportRequest { ids?: string[]; includeAttachments: boolean; }

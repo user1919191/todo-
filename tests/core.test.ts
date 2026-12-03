@@ -2,6 +2,7 @@ import { buildTaskExport } from '../src/main/data-export/service';
 import { moveOnBoard, taskFlow } from '../src/main/db/repositories/task-board';
 import { dependencyRisk } from '../src/main/db/repositories/task-planning';
 import { queryStatistics } from '../src/main/services/statistics';
+import { snapshotTask } from '../src/main/db/history';
 import { dayStart, periodDays } from '../src/main/services/local-time';
 import { createDraftMap } from '../src/renderer/features/tasks/draft-storage';
 import { normalizeTimestamp } from '../types/validation';
@@ -14,6 +15,7 @@ import { gzipSync, gunzipSync } from 'node:zlib';
 import { exportBackup, inspectBackup, restoreBackup } from '../src/main/backup/service';
 import { recordUndo, undoTaskChange, clearUndo } from '../src/main/db/repositories/task-undo';
 import { groupBoardTasks } from '../src/renderer/features/kanban/kanban-model';
+import { getTimelineEntry } from '../src/renderer/features/timeline/TimelineView';
 import { groupPlannedTasks } from '../src/renderer/features/tasks/plan-groups';
 import { getMatrixQuadrantUpdates } from '../src/renderer/features/matrix/matrix-utils';
 import { test, after } from 'node:test';
@@ -576,4 +578,65 @@ test('恢复没有历史元数据的旧快照后立即建立基线', async () =>
   closeDatabase(); await initDatabase(dataPath);
   assert.ok(dbGet("SELECT seq FROM task_events WHERE task_id=? AND kind='baseline'",[original.id])?.seq);
   closeDatabase();
+});
+
+test('昨日小结保留日终状态、13至15点预计区间、跨午夜裁剪与真实专注暂停', async () => {
+  await initDatabase(dataPath);
+  const project=listRepo.create({name:'昨日区间测试',groupId:'default-group'});
+  const complete=taskRepo.create({title:'两小时任务',listId:project.id,estimatedMinutes:120,plannedDate:'2026-09-08'});
+  const pending=taskRepo.create({title:'昨天未完成今天才完成',listId:project.id,plannedDate:'2026-09-08'});
+  const midnight=taskRepo.create({title:'跨午夜任务',listId:project.id,estimatedMinutes:120,plannedDate:'2026-09-08'});
+  const future=taskRepo.create({title:'明天的任务',listId:project.id,plannedDate:'2026-09-10'});
+  for(const item of [complete,pending,midnight,future]) {
+    dbRun('DELETE FROM task_events WHERE task_id=?',[item.id]);
+    const snapshot={...snapshotTask(item.id)!,createdAt:'2026-09-07T01:00:00.000Z'};
+    dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json) VALUES (?,?,?,?)',[item.id,'2026-09-07T01:00:00.000Z','created',JSON.stringify(snapshot)]);
+    if(item.id===complete.id||item.id===midnight.id) {
+      const end=item.id===complete.id?'2026-09-08T07:00:00.000Z':'2026-09-07T16:30:00.000Z';
+      const done={...snapshot,status:'done',completedAt:end};
+      dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)',[item.id,end,'done',JSON.stringify(done),JSON.stringify(done)]);
+    }
+    if(item.id===pending.id) {
+      const done={...snapshot,status:'done',completedAt:'2026-09-09T01:00:00.000Z'};
+      dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)',[item.id,done.completedAt,'done',JSON.stringify(done),JSON.stringify(done)]);
+    }
+  }
+  dbRun("INSERT INTO focus_sessions(id,task_id,started_at,target_seconds,status) VALUES (?,?,?,?,'finished')",['review-focus',complete.id,'2026-09-08T04:00:00.000Z',1500]);
+  for(const [index,from,to] of [[0,'2026-09-08T04:00:00.000Z','2026-09-08T04:25:00.000Z'],[1,'2026-09-08T06:00:00.000Z','2026-09-08T06:25:00.000Z'],[2,'2026-09-08T15:50:00.000Z','2026-09-08T16:10:00.000Z']] as const)
+    dbRun('INSERT INTO focus_intervals(id,session_id,started_at,ended_at,checkpoint_at) VALUES (?,?,?,?,?)',['review-focus-'+index,'review-focus',from,to,to]);
+  dbRun("UPDATE app_metadata SET value='2026-09-01T00:00:00Z' WHERE key IN ('historyAvailableFrom','focusAvailableFrom')");
+  const result=queryStatistics({mode:'day',date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id},new Date('2026-09-09T04:00:00Z'));
+  assert.equal(result.completed,2);assert.equal(result.daily.unfinished.length,1);assert.equal(result.daily.unfinished[0].id,pending.id);assert.equal(result.daily.rate,2/3);
+  const block=result.daily.activities.find(a=>a.id==='task:'+complete.id)!;
+  assert.equal(block.start,'2026-09-08T05:00:00.000Z');assert.equal(block.end,'2026-09-08T07:00:00.000Z');
+  assert.equal(result.daily.activities.find(a=>a.id==='task:'+midnight.id)?.start,'2026-09-07T16:00:00.000Z');
+  assert.equal(result.focusSeconds,3600);assert.equal(result.daily.activities.filter(a=>a.kind==='focus').length,3);
+  assert.ok(result.daily.activities.every(a=>a.start>='2026-09-07T16:00:00.000Z'&&a.end<='2026-09-08T16:00:00.000Z'));
+  assert.equal(result.tasks.completed[0].listName,'昨日区间测试');assert.ok(result.tasks.completed[0].groupName);
+  closeDatabase();
+});
+
+test('任务标签支持多选、去重、原子失败、清空及重启保留',async()=>{
+  await initDatabase(dataPath);
+  const one=tagRepo.create('学习类别','#245CA8'),two=tagRepo.create('文档类别','#168575');
+  const item=taskRepo.create({title:'多标签任务',listId:'inbox',tags:[one.id,two.id]});
+  assert.equal(item.tags?.length,2);
+  validateIpcArgs('tasks:update',[item.id,{tags:[two.id]}]);
+  validateIpcArgs('feature:dependencyRisk',[[item.id],{status:'done',tags:[two.id]}]);
+  assert.throws(()=>taskRepo.update(item.id,{title:'不能保存',tags:['missing']}));
+  assert.equal(taskRepo.findById(item.id)?.title,'多标签任务');
+  taskRepo.update(item.id,{tags:[two.id,two.id]});
+  closeDatabase();await initDatabase(dataPath);
+  assert.deepEqual(taskRepo.findById(item.id)?.tags?.map(t=>t.id),[two.id]);
+  taskRepo.update(item.id,{tags:[]});assert.equal(taskRepo.findById(item.id)?.tags?.length,0);
+  closeDatabase();
+});
+
+test('四列看板兼容旧待验收；时间线仅使用已完成任务的完整完成时间',()=>{
+  const groups=groupBoardTasks([task({id:'doing',workflowStage:'doing'}),task({id:'legacy',workflowStage:'review'}),task({id:'pending'}),task({id:'done',status:'done'}),task({id:'cancel',status:'canceled'})],'');
+  assert.equal(Object.keys(groups).length,4);assert.deepEqual(groups.doing.map(t=>t.id),['doing','legacy']);
+  assert.equal(groups.todo.length,1);assert.equal(groups.done.length,1);assert.equal(groups.canceled.length,1);
+  assert.equal(getTimelineEntry(task({plannedDate:'2026-09-08',dueDate:'2026-09-08T15:00:00Z'})),null);
+  assert.equal(getTimelineEntry(task({status:'done',completedAt:'2026-09-08T07:00:00Z'}))?.sortTime,Date.parse('2026-09-08T07:00:00Z'));
+  assert.equal(getTimelineEntry(task({status:'canceled',completedAt:'2026-09-08T07:00:00Z'})),null);
 });

@@ -7,7 +7,7 @@
 <p align="center"><strong>本地优先的 Windows 桌面任务管理应用</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.3-111827?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.4-111827?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/platform-Windows-2563eb?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Electron-React-TypeScript-f59e0b?style=flat-square" alt="Tech stack" />
   <img src="https://img.shields.io/badge/license-MIT-059669?style=flat-square" alt="License" />
@@ -35,7 +35,8 @@ DoList 是一个基于 Electron、React 和 TypeScript 的本地优先任务管�
 - 任务支持优先级、标签、子任务、附件、重复规则、计划日期、截止日期和预计耗时。
 - 任务使用全局唯一 UUID；详情和流程总览可查看、复制完整 ID。
 - 前置任务使用完整 ID 精确查询和确认，支持跨项目关联，并校验不存在任务、自引用和依赖环路。
-- 看板提供待办、进行中、待验收、已完成和已取消等状态；执行阶段与任务生命周期分开保存。
+- 看板提供进行中、已完成、未完成和已取消四列；旧待验收任务显示在进行中，执行阶段与任务生命周期仍分开保存。
+- 标签支持自定义名称与颜色、一个任务选择多个标签；可在创建时选择，也可在任务详情中增减，列表、看板和时间线同步显示。
 - 删除操作提供撤销提示，批量操作、回收站、草稿保存和失败重试保持可用。
 
 ### 视图与回顾
@@ -43,10 +44,11 @@ DoList 是一个基于 Electron、React 和 TypeScript 的本地优先任务管�
 - 列表、日历、多日、多周、看板、时间线和四象限视图。
 - 今天页面内置日历条和时间线：日历默认显示三条任务并可展开，时间线显示预计耗时和完成时刻。
 - 月历格子超过三条任务时折叠为“更多”，点击可查看当天完整任务。
-- 时间线按计划、开始、截止和完成时间排序；完成任务记录当前有效的 `completedAt`。
+- 时间线仅展示已完成任务，按 `completedAt` 从早到晚串联，使用 `yyyy/MM/dd HH:mm` 显示完整完成时间。
 - 四象限只显示今天及未来的未完成任务，逾期任务仍保留在任务列表中供重新安排。
 - 流程总览将前置任务链与子任务卡片分开显示，不同任务链纵向排列，并支持复制节点 ID。
-- 昨日小结提供新增、完成、逾期未完成和专注时长等指标；事件统计提供趋势、分布、完成率和专注历史。
+- 昨日小结仅保留昨日完成、昨日未完成、昨日完成率和昨日专注时间；24 小时图展示按预计耗时回推的任务区间与番茄钟实际区间，下面列出完成和未完成任务及项目集、项目与日期。
+- 今日看板显示今日完成、未完成、完成率及专注时间；完成率按完成数除以完成与未完成之和计算，取消任务不计入。事件统计继续提供趋势、分布和专注历史。
 
 ### 提醒与专注
 
@@ -81,7 +83,9 @@ DoList 是一个基于 Electron、React 和 TypeScript 的本地优先任务管�
 
 从  [win版本](https://github.com/user1919191/todo-/releases/tag/v7) 下载 Windows NSIS 安装包或 ZIP 免安装包。安装程序默认保留用户数据；ZIP 解压后运行 `DoList.exe` 即可。
 
-当前已验证的免安装包：`DoList-V7-win.zip`（作为 GitHub Release 附件发布）。
+当前本地免安装包：`release/DoList-V8-win-x64.zip`（V8 / 1.0.4）。完整解压后运行 `DoList.exe`，无需安装 Node.js 或 Electron。
+
+使用与升级步骤见 [V8 免安装版说明](docs/portable-v8.md)，本次变更见 [V8 更新记录](docs/redesign-v8.md)，实际 ZIP 校验结果见 [打包验证报告](docs/release-v8-verification.json)。此前的 V7 下载链接保留为历史发行版；本地构建不会自动上传 GitHub。
 
 ### 从源码运行
 
@@ -99,6 +103,7 @@ npm run lint       # TypeScript 类型检查
 npm run build      # 构建应用
 npm run package    # 生成目录形式的桌面应用
 npm run make       # 生成 Windows NSIS 安装包和 ZIP
+npm run make:zip   # 仅生成 Windows x64 免安装 ZIP，不自动发布
 ```
 
 ## 项目结构

@@ -14,7 +14,7 @@ export async function runFollowupUI({ window, evaluate, until, click, screenshot
  assert.ok(path.basename(directory).startsWith('ui-data-'));
  const today=new Date().toLocaleDateString('sv-SE');
  const project=listRepo.create({name:'一万项验证',groupId:'default-group'});
- dbRunMany('INSERT INTO tasks(id,list_id,title,planned_date,sort_order) VALUES(?,?,?,?,?)',Array.from({length:10000},(_,i)=>['audit-large-'+i,project.id,'大数据任务 '+String(i).padStart(5,'0'),today,i]));
+ dbRunMany('INSERT INTO tasks(id,list_id,title,planned_date,sort_order,status,completed_at) VALUES(?,?,?,?,?,?,?)',Array.from({length:10000},(_,i)=>['audit-large-'+i,project.id,'大数据任务 '+String(i).padStart(5,'0'),today,i,'done',new Date().toISOString()]));
  window.setSize(1280,850);window.webContents.reload();
  await until("document.body.textContent.includes('一万项验证')");
  await click('一万项验证');await click('时间线');
@@ -26,6 +26,8 @@ export async function runFollowupUI({ window, evaluate, until, click, screenshot
  await until("!!document.querySelector('.statistics-grid .chart-section')");
  await screenshot('followup-statistics-large');
  outputs.push({test:'10000-timeline-pagination-and-statistics-render',passed:true});
+ dbRunMany('UPDATE tasks SET status=?,completed_at=NULL WHERE id=?',Array.from({length:10000},(_,i)=>['todo','audit-large-'+i]));
+ window.webContents.reload();await until("document.body.textContent.includes('一万项验证')");
  await click('一万项验证');await click('列表');await until("!!document.querySelector('[data-task-id=audit-large-0]')");
  await evaluate("document.querySelector('[data-task-id=audit-large-0] .task-body').click()");
  await until("!!document.querySelector('[aria-label=任务标题]')");

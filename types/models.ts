@@ -143,6 +143,7 @@ export interface CreateTaskDto {
 }
 
 export interface UpdateTaskDto {
+  tags?: string[];
   /** Restore the original completion time when undoing a status change. */
   restoreCompletedAt?: string;
   estimatedMinutes?: number | null;
