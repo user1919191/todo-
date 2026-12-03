@@ -1,0 +1,39 @@
+{
+  "release": "TodoAgent preview",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T11:31:26.223Z",
+  "artifact": "release/agent-preview/DoList-Agent-preview-win-x64.zip",
+  "bytes": 164008911,
+  "sha256": "115ddac2f6b15cacd2ffa621321879f8d0f32fee8c200fffcd6f63afb9972a96",
+  "archive": {
+    "entries": 78,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "coreTests": 37,
+    "uiPassed": 47,
+    "uiFailed": 0,
+    "agentContractTests": 16,
+    "agentWindowSmoke": true,
+    "reminderSmoke": true,
+    "typeCheck": true,
+    "productionBuild": true,
+    "modelAndWebhookTransport": "Mock HTTP only; no real model credentials or Feishu group messages"
+  },
+  "screenshot": ".audit/agent-preview-running.png",
+  "isolatedData": ".audit/portable-v8-th4Su6/profile"
+}

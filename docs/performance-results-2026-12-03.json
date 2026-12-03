@@ -1,0 +1,1272 @@
+{
+  "measuredAt": "2026-12-03T08:11:49.403Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13700H",
+    "logicalProcessors": 20,
+    "ramGiB": 31.73131561279297,
+    "os": "Windows_NT 10.0.22631",
+    "electron": "44.3.0"
+  },
+  "method": {
+    "baseline": "6c9b717",
+    "tasks": 3000,
+    "futureReminders": 3000,
+    "seconds": 65,
+    "trials": 2,
+    "conditions": "AB then BA; sequential isolated processes; production builds; OS caches not cleared; main window hidden, renderer background throttling disabled equally"
+  },
+  "scenarios": {
+    "idle": {
+      "before": {
+        "elapsedMs": 65020.71519999999,
+        "cpuMs": 1510.3305000000003,
+        "cpuOneCorePercent": 2.3228593984134847,
+        "privateMiB": 316.51646205357144,
+        "workingSetMiB": 358.55650111607144,
+        "privatePeakMiB": 340.853515625,
+        "counts": {
+          "databaseWriteBytes": 19824640,
+          "journalWriteBytes": 891,
+          "databaseWrites": 4,
+          "journalWrites": 8,
+          "fsyncCalls": 12,
+          "reminderQueries": 2,
+          "focusUpdates": 4
+        },
+        "renderer": {
+          "getItem": 0,
+          "setItem": 0,
+          "seconds": 0
+        }
+      },
+      "after": {
+        "elapsedMs": 65014.29195,
+        "cpuMs": 1237.0005,
+        "cpuOneCorePercent": 1.9027706059908285,
+        "privateMiB": 318.43498883928567,
+        "workingSetMiB": 361.2223772321429,
+        "privatePeakMiB": 343.205078125,
+        "counts": {
+          "databaseWriteBytes": 0,
+          "journalWriteBytes": 0,
+          "databaseWrites": 0,
+          "journalWrites": 0,
+          "fsyncCalls": 0,
+          "reminderQueries": 0,
+          "focusUpdates": 0
+        },
+        "renderer": {
+          "getItem": 0,
+          "setItem": 0,
+          "seconds": 0
+        }
+      },
+      "reductionPercent": {
+        "cpuMs": 18.09736345786569,
+        "privateMiB": -0.6061380735986832,
+        "workingSetMiB": -0.7435023790597572,
+        "databaseWriteBytes": 100,
+        "journalWriteBytes": 100,
+        "databaseWrites": 100,
+        "journalWrites": 100,
+        "fsyncCalls": 100,
+        "reminderQueries": 100,
+        "focusUpdates": 100
+      }
+    },
+    "collapsedFocus": {
+      "before": {
+        "elapsedMs": 65015.26315,
+        "cpuMs": 754.2474999999997,
+        "cpuOneCorePercent": 1.160130859306598,
+        "privateMiB": 314.60588727678567,
+        "workingSetMiB": 351.9377790178571,
+        "privatePeakMiB": 322.57421875,
+        "counts": {
+          "databaseWriteBytes": 19824640,
+          "journalWriteBytes": 1115,
+          "databaseWrites": 4,
+          "journalWrites": 9,
+          "fsyncCalls": 13,
+          "reminderQueries": 2,
+          "focusUpdates": 5
+        },
+        "renderer": {
+          "getItem": 65,
+          "setItem": 0,
+          "seconds": 65
+        }
+      },
+      "after": {
+        "elapsedMs": 65010.08245,
+        "cpuMs": 703.2130000000001,
+        "cpuOneCorePercent": 1.081660518743616,
+        "privateMiB": 309.5669642857143,
+        "workingSetMiB": 348.0563616071429,
+        "privatePeakMiB": 316.083984375,
+        "counts": {
+          "databaseWriteBytes": 4956160,
+          "journalWriteBytes": 223,
+          "databaseWrites": 1,
+          "journalWrites": 2,
+          "fsyncCalls": 3,
+          "reminderQueries": 0,
+          "focusUpdates": 1
+        },
+        "renderer": {
+          "getItem": 0,
+          "setItem": 0,
+          "seconds": 0
+        }
+      },
+      "reductionPercent": {
+        "cpuMs": 6.766280299238603,
+        "privateMiB": 1.6016620142388582,
+        "workingSetMiB": 1.102870348715046,
+        "databaseWriteBytes": 75,
+        "journalWriteBytes": 80,
+        "databaseWrites": 75,
+        "journalWrites": 77.77777777777779,
+        "fsyncCalls": 76.92307692307692,
+        "reminderQueries": 100,
+        "focusUpdates": 80
+      }
+    }
+  },
+  "startup": {
+    "baseline": "6c9b717",
+    "tasks": 3000,
+    "futureReminders": 3000,
+    "results": [
+      {
+        "version": "before",
+        "trial": 1,
+        "readyMs": 434,
+        "search": [
+          {
+            "ms": 5.099999964237213,
+            "count": 50
+          },
+          {
+            "ms": 4.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.699999988079071,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.600000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.400000035762787,
+            "count": 50
+          },
+          {
+            "ms": 3.599999964237213,
+            "count": 50
+          },
+          {
+            "ms": 3.600000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.399999976158142,
+            "count": 50
+          },
+          {
+            "ms": 3.199999988079071,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 103,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 81
+          },
+          {
+            "view": "日历",
+            "ms": 17
+          },
+          {
+            "view": "列表",
+            "ms": 12
+          }
+        ],
+        "modules": []
+      },
+      {
+        "version": "after",
+        "trial": 1,
+        "readyMs": 458,
+        "search": [
+          {
+            "ms": 4.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.399999976158142,
+            "count": 50
+          },
+          {
+            "ms": 4.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.899999976158142,
+            "count": 50
+          },
+          {
+            "ms": 3.699999988079071,
+            "count": 50
+          },
+          {
+            "ms": 3.600000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.600000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.099999964237213,
+            "count": 50
+          },
+          {
+            "ms": 3.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.100000023841858,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 100,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 79
+          },
+          {
+            "view": "日历",
+            "ms": 22
+          },
+          {
+            "view": "列表",
+            "ms": 10
+          }
+        ],
+        "modules": []
+      },
+      {
+        "version": "after",
+        "trial": 2,
+        "readyMs": 447,
+        "search": [
+          {
+            "ms": 4.599999964237213,
+            "count": 50
+          },
+          {
+            "ms": 3.5,
+            "count": 50
+          },
+          {
+            "ms": 3.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.699999988079071,
+            "count": 50
+          },
+          {
+            "ms": 4,
+            "count": 50
+          },
+          {
+            "ms": 3.699999988079071,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 109,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 89
+          },
+          {
+            "view": "日历",
+            "ms": 28
+          },
+          {
+            "view": "列表",
+            "ms": 10
+          }
+        ],
+        "modules": []
+      },
+      {
+        "version": "before",
+        "trial": 2,
+        "readyMs": 486,
+        "search": [
+          {
+            "ms": 4.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.5,
+            "count": 50
+          },
+          {
+            "ms": 3.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3,
+            "count": 50
+          },
+          {
+            "ms": 3.899999976158142,
+            "count": 50
+          },
+          {
+            "ms": 4.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.799999952316284,
+            "count": 50
+          },
+          {
+            "ms": 4.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.399999976158142,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 108,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 81
+          },
+          {
+            "view": "日历",
+            "ms": 15
+          },
+          {
+            "view": "列表",
+            "ms": 10
+          }
+        ],
+        "modules": []
+      },
+      {
+        "version": "before",
+        "trial": 3,
+        "readyMs": 465,
+        "search": [
+          {
+            "ms": 5.700000047683716,
+            "count": 50
+          },
+          {
+            "ms": 4.799999952316284,
+            "count": 50
+          },
+          {
+            "ms": 4.600000023841858,
+            "count": 50
+          },
+          {
+            "ms": 4.199999988079071,
+            "count": 50
+          },
+          {
+            "ms": 4.300000011920929,
+            "count": 50
+          },
+          {
+            "ms": 4.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 4,
+            "count": 50
+          },
+          {
+            "ms": 3.899999976158142,
+            "count": 50
+          },
+          {
+            "ms": 4,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 108,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 76
+          },
+          {
+            "view": "日历",
+            "ms": 23
+          },
+          {
+            "view": "列表",
+            "ms": 20
+          }
+        ],
+        "modules": []
+      },
+      {
+        "version": "after",
+        "trial": 3,
+        "readyMs": 450,
+        "search": [
+          {
+            "ms": 5.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 3.800000011920929,
+            "count": 50
+          },
+          {
+            "ms": 4.199999988079071,
+            "count": 50
+          },
+          {
+            "ms": 4.199999988079071,
+            "count": 50
+          },
+          {
+            "ms": 4.199999988079071,
+            "count": 50
+          },
+          {
+            "ms": 4.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 4.100000023841858,
+            "count": 50
+          },
+          {
+            "ms": 4,
+            "count": 50
+          },
+          {
+            "ms": 4.199999988079071,
+            "count": 50
+          },
+          {
+            "ms": 3.599999964237213,
+            "count": 50
+          }
+        ],
+        "searchUiMs": 111,
+        "switches": [
+          {
+            "view": "看板",
+            "ms": 93
+          },
+          {
+            "view": "日历",
+            "ms": 23
+          },
+          {
+            "view": "列表",
+            "ms": 11
+          }
+        ],
+        "modules": []
+      }
+    ]
+  },
+  "fixtureSha256": "767be2fa54c7aaac962a0d1e07a2144d9f241f6a609bbc8a2579caba1f0908f2",
+  "runtime": {
+    "baseline": "6c9b717",
+    "tasks": 3000,
+    "futureReminders": 3000,
+    "durationSeconds": 65,
+    "trials": 2,
+    "order": "AB then BA; sequential isolated processes; production builds; OS caches not cleared; main window hidden, renderer background throttling disabled equally",
+    "results": [
+      {
+        "version": "before",
+        "trial": 1,
+        "root": "E:\\Personal Data\\todo-\\.audit\\perf-before",
+        "durationSeconds": 65,
+        "results": [
+          {
+            "scenario": "idle",
+            "elapsedMs": 65020.069299999996,
+            "cpuMs": 2445.907,
+            "cpuOneCorePercent": 3.7617723671051215,
+            "privateMiB": 316.67494419642856,
+            "workingSetMiB": 358.35379464285717,
+            "privatePeakMiB": 340.421875,
+            "counts": {
+              "databaseWriteBytes": 19824640,
+              "journalWriteBytes": 891,
+              "databaseWrites": 4,
+              "journalWrites": 8,
+              "fsyncCalls": 12,
+              "reminderQueries": 2,
+              "focusUpdates": 4
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 63320,
+                "type": "Browser"
+              },
+              {
+                "pid": 40024,
+                "type": "GPU"
+              },
+              {
+                "pid": 64748,
+                "type": "Utility"
+              },
+              {
+                "pid": 42688,
+                "type": "Tab"
+              }
+            ]
+          },
+          {
+            "scenario": "collapsedFocus",
+            "elapsedMs": 65009.321800000005,
+            "cpuMs": 914.2839999999994,
+            "cpuOneCorePercent": 1.4063890757279047,
+            "privateMiB": 314.46400669642856,
+            "workingSetMiB": 351.55943080357144,
+            "privatePeakMiB": 322.37890625,
+            "counts": {
+              "databaseWriteBytes": 19824640,
+              "journalWriteBytes": 1115,
+              "databaseWrites": 4,
+              "journalWrites": 9,
+              "fsyncCalls": 13,
+              "reminderQueries": 2,
+              "focusUpdates": 5
+            },
+            "renderer": {
+              "getItem": 65,
+              "setItem": 0,
+              "seconds": 65
+            },
+            "processes": [
+              {
+                "pid": 63320,
+                "type": "Browser"
+              },
+              {
+                "pid": 40024,
+                "type": "GPU"
+              },
+              {
+                "pid": 64748,
+                "type": "Utility"
+              },
+              {
+                "pid": 42688,
+                "type": "Tab"
+              }
+            ]
+          }
+        ],
+        "node": "24.20.0",
+        "electron": "44.3.0"
+      },
+      {
+        "version": "after",
+        "trial": 1,
+        "root": "E:\\Personal Data\\todo-",
+        "durationSeconds": 65,
+        "results": [
+          {
+            "scenario": "idle",
+            "elapsedMs": 65007.08180000001,
+            "cpuMs": 1889.129,
+            "cpuOneCorePercent": 2.906035692868157,
+            "privateMiB": 316.96261160714283,
+            "workingSetMiB": 360.572265625,
+            "privatePeakMiB": 342.2734375,
+            "counts": {
+              "databaseWriteBytes": 0,
+              "journalWriteBytes": 0,
+              "databaseWrites": 0,
+              "journalWrites": 0,
+              "fsyncCalls": 0,
+              "reminderQueries": 0,
+              "focusUpdates": 0
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 34396,
+                "type": "Browser"
+              },
+              {
+                "pid": 62192,
+                "type": "GPU"
+              },
+              {
+                "pid": 63100,
+                "type": "Utility"
+              },
+              {
+                "pid": 59296,
+                "type": "Tab"
+              }
+            ]
+          },
+          {
+            "scenario": "collapsedFocus",
+            "elapsedMs": 65015.231199999995,
+            "cpuMs": 1013.9399999999998,
+            "cpuOneCorePercent": 1.5595422507703087,
+            "privateMiB": 308.36328125,
+            "workingSetMiB": 347.81277901785717,
+            "privatePeakMiB": 315.109375,
+            "counts": {
+              "databaseWriteBytes": 4956160,
+              "journalWriteBytes": 223,
+              "databaseWrites": 1,
+              "journalWrites": 2,
+              "fsyncCalls": 3,
+              "reminderQueries": 0,
+              "focusUpdates": 1
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 34396,
+                "type": "Browser"
+              },
+              {
+                "pid": 62192,
+                "type": "GPU"
+              },
+              {
+                "pid": 63100,
+                "type": "Utility"
+              },
+              {
+                "pid": 59296,
+                "type": "Tab"
+              }
+            ]
+          }
+        ],
+        "node": "24.20.0",
+        "electron": "44.3.0"
+      },
+      {
+        "version": "after",
+        "trial": 2,
+        "root": "E:\\Personal Data\\todo-",
+        "durationSeconds": 65,
+        "results": [
+          {
+            "scenario": "idle",
+            "elapsedMs": 65021.50209999999,
+            "cpuMs": 584.8720000000001,
+            "cpuOneCorePercent": 0.8995055191134996,
+            "privateMiB": 319.90736607142856,
+            "workingSetMiB": 361.8724888392857,
+            "privatePeakMiB": 344.13671875,
+            "counts": {
+              "databaseWriteBytes": 0,
+              "journalWriteBytes": 0,
+              "databaseWrites": 0,
+              "journalWrites": 0,
+              "fsyncCalls": 0,
+              "reminderQueries": 0,
+              "focusUpdates": 0
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 51400,
+                "type": "Browser"
+              },
+              {
+                "pid": 57732,
+                "type": "GPU"
+              },
+              {
+                "pid": 43012,
+                "type": "Utility"
+              },
+              {
+                "pid": 28996,
+                "type": "Tab"
+              }
+            ]
+          },
+          {
+            "scenario": "collapsedFocus",
+            "elapsedMs": 65004.93370000001,
+            "cpuMs": 392.48600000000033,
+            "cpuOneCorePercent": 0.6037787867169232,
+            "privateMiB": 310.77064732142856,
+            "workingSetMiB": 348.29994419642856,
+            "privatePeakMiB": 317.05859375,
+            "counts": {
+              "databaseWriteBytes": 4956160,
+              "journalWriteBytes": 223,
+              "databaseWrites": 1,
+              "journalWrites": 2,
+              "fsyncCalls": 3,
+              "reminderQueries": 0,
+              "focusUpdates": 1
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 51400,
+                "type": "Browser"
+              },
+              {
+                "pid": 57732,
+                "type": "GPU"
+              },
+              {
+                "pid": 43012,
+                "type": "Utility"
+              },
+              {
+                "pid": 28996,
+                "type": "Tab"
+              }
+            ]
+          }
+        ],
+        "node": "24.20.0",
+        "electron": "44.3.0"
+      },
+      {
+        "version": "before",
+        "trial": 2,
+        "root": "E:\\Personal Data\\todo-\\.audit\\perf-before",
+        "durationSeconds": 65,
+        "results": [
+          {
+            "scenario": "idle",
+            "elapsedMs": 65021.361099999995,
+            "cpuMs": 574.7540000000005,
+            "cpuOneCorePercent": 0.8839464297218479,
+            "privateMiB": 316.3579799107143,
+            "workingSetMiB": 358.7592075892857,
+            "privatePeakMiB": 341.28515625,
+            "counts": {
+              "databaseWriteBytes": 19824640,
+              "journalWriteBytes": 891,
+              "databaseWrites": 4,
+              "journalWrites": 8,
+              "fsyncCalls": 12,
+              "reminderQueries": 2,
+              "focusUpdates": 4
+            },
+            "renderer": {
+              "getItem": 0,
+              "setItem": 0,
+              "seconds": 0
+            },
+            "processes": [
+              {
+                "pid": 66400,
+                "type": "Browser"
+              },
+              {
+                "pid": 35300,
+                "type": "GPU"
+              },
+              {
+                "pid": 64928,
+                "type": "Utility"
+              },
+              {
+                "pid": 44636,
+                "type": "Tab"
+              }
+            ]
+          },
+          {
+            "scenario": "collapsedFocus",
+            "elapsedMs": 65021.20449999999,
+            "cpuMs": 594.211,
+            "cpuOneCorePercent": 0.9138726428852915,
+            "privateMiB": 314.74776785714283,
+            "workingSetMiB": 352.31612723214283,
+            "privatePeakMiB": 322.76953125,
+            "counts": {
+              "databaseWriteBytes": 19824640,
+              "journalWriteBytes": 1115,
+              "databaseWrites": 4,
+              "journalWrites": 9,
+              "fsyncCalls": 13,
+              "reminderQueries": 2,
+              "focusUpdates": 5
+            },
+            "renderer": {
+              "getItem": 65,
+              "setItem": 0,
+              "seconds": 65
+            },
+            "processes": [
+              {
+                "pid": 66400,
+                "type": "Browser"
+              },
+              {
+                "pid": 35300,
+                "type": "GPU"
+              },
+              {
+                "pid": 64928,
+                "type": "Utility"
+              },
+              {
+                "pid": 44636,
+                "type": "Tab"
+              }
+            ]
+          }
+        ],
+        "node": "24.20.0",
+        "electron": "44.3.0"
+      }
+    ]
+  },
+  "functional": {
+    "verifiedAt": "2026-12-03T08:02:57.607Z",
+    "baseline": "6c9b717",
+    "build": true,
+    "typecheck": true,
+    "core": {
+      "passed": 37,
+      "failed": 0
+    },
+    "ui": {
+      "passed": 47,
+      "failed": 0,
+      "consoleErrors": 0,
+      "cases": [
+        {
+          "test": "task-id-copy-and-exact-predecessor-lookup",
+          "passed": true
+        },
+        {
+          "test": "detail-save-and-independent-plan",
+          "passed": true
+        },
+        {
+          "test": "quick-create-and-plan",
+          "passed": true
+        },
+        {
+          "test": "repeat-create-12-with-real-pointer-and-nested-popover",
+          "passed": true
+        },
+        {
+          "test": "create-failure-retry-and-cancel-escape-close-restore-pointer-and-focus",
+          "passed": true
+        },
+        {
+          "test": "formatted-json-export-worker-and-file",
+          "passed": true
+        },
+        {
+          "test": "complete-task",
+          "passed": true
+        },
+        {
+          "test": "project-scope-preserved-in-kanban",
+          "passed": true
+        },
+        {
+          "test": "custom-reminder-audio-import-size-validation-and-preview",
+          "passed": true
+        },
+        {
+          "test": "reminder-window-content-layout-and-local-clock",
+          "passed": true,
+          "bounds": {
+            "width": 340,
+            "height": 132,
+            "x": 1572,
+            "y": 900
+          }
+        },
+        {
+          "test": "compact-detail-layout",
+          "passed": true,
+          "bounds": {
+            "viewport": 800,
+            "scroll": 800,
+            "dialog": {
+              "x": 160,
+              "y": 24,
+              "width": 480,
+              "height": 552,
+              "top": 24,
+              "right": 640,
+              "bottom": 576,
+              "left": 160
+            }
+          }
+        },
+        {
+          "test": "compact-detail-close",
+          "passed": true
+        },
+        {
+          "test": "board-status-drag-and-undo",
+          "passed": true
+        },
+        {
+          "test": "board-failure-and-retry",
+          "passed": true
+        },
+        {
+          "test": "board-filter-and-empty-state",
+          "passed": true
+        },
+        {
+          "test": "calendar-overflow-opens-all-and-common-detail",
+          "passed": true
+        },
+        {
+          "test": "calendar-five-ranges-and-all-day-deduplication",
+          "passed": true
+        },
+        {
+          "test": "calendar-add-preserves-chosen-date-and-project",
+          "passed": true
+        },
+        {
+          "test": "calendar-and-board-compact-overflow-contained",
+          "passed": true
+        },
+        {
+          "test": "virtual-list-pointer-drag",
+          "passed": true
+        },
+        {
+          "test": "virtual-list-scroll-keyboard-reorder-complete",
+          "passed": true,
+          "totalTasks": 1500,
+          "initialMounted": 16
+        },
+        {
+          "test": "large-board-card-virtualization",
+          "passed": true
+        },
+        {
+          "test": "large-calendar-agenda-keyboard-navigation",
+          "passed": true
+        },
+        {
+          "test": "plan-date-groups-and-collapse-offset",
+          "passed": true
+        },
+        {
+          "test": "batch-single-checkbox-pointer-keyboard-does-not-complete",
+          "passed": true
+        },
+        {
+          "test": "large-bulk-scope-trash-restore-and-virtual-keyboard",
+          "passed": true,
+          "totalTasks": 1601
+        },
+        {
+          "test": "bulk-retry-plan-move-complete-undo-single-trash-search-purge",
+          "passed": true
+        },
+        {
+          "test": "backup-export-preview-cancel-confirm-and-safety-backup",
+          "passed": true
+        },
+        {
+          "test": "failed-field-draft-retry-and-unified-undo",
+          "passed": true
+        },
+        {
+          "test": "search-keyboard-scroll-and-open",
+          "passed": true
+        },
+        {
+          "test": "tag-pointer-space-delete-failure-and-retry",
+          "passed": true
+        },
+        {
+          "test": "detail-title-normalized-save-reflects-input",
+          "passed": true
+        },
+        {
+          "test": "focus-continue-resumes-and-completion-failure-retries",
+          "passed": true
+        },
+        {
+          "test": "disk-save-failure-banner-and-retry",
+          "passed": true
+        },
+        {
+          "test": "matrix-large-list-virtualization-end-key-compact-layout",
+          "passed": true,
+          "mountedCards": 8
+        },
+        {
+          "test": "statistics-period-filter-heatmap-themes",
+          "passed": true
+        },
+        {
+          "test": "timeline-compact-and-navigated-period-label",
+          "passed": true
+        },
+        {
+          "test": "10000-timeline-pagination-and-statistics-render",
+          "passed": true
+        },
+        {
+          "test": "unsubmitted-draft-survives-renderer-reload-and-saves",
+          "passed": true
+        },
+        {
+          "test": "draft-quota-failure-keeps-input-and-shows-recovery",
+          "passed": true
+        },
+        {
+          "test": "100-to-200-percent-zoom-and-accessibility-tree",
+          "passed": true,
+          "buttons": 68
+        },
+        {
+          "test": "64MiB-restore-cancel-keeps-new-data-and-removes-staging",
+          "passed": true
+        },
+        {
+          "test": "64MiB-backup-responsive-cancel-retry-lock-and-cleanup",
+          "passed": true,
+          "frames": 291,
+          "roundTripMs": 0.47409999999945285
+        },
+        {
+          "test": "yesterday-four-metrics-hour-estimate-focus-task-lists-light-dark-compact",
+          "passed": true
+        },
+        {
+          "test": "today-board-four-statistics-and-four-columns",
+          "passed": true
+        },
+        {
+          "test": "create-custom-colored-multiple-tags-and-edit-existing-task",
+          "passed": true
+        },
+        {
+          "test": "completion-only-timeline-full-date-and-time",
+          "passed": true
+        }
+      ]
+    },
+    "reminderSpecial": {
+      "passed": true,
+      "coverage": [
+        "120/150分钟",
+        "无效输入",
+        "运行期间禁改",
+        "重置取消",
+        "面板收起",
+        "共用弹窗",
+        "静音",
+        "同槽队列",
+        "唤醒不重复"
+      ]
+    },
+    "timezones": [
+      {
+        "zone": "UTC",
+        "dateOnly": "2026-09-09T00:00:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "Asia/Shanghai",
+        "dateOnly": "2026-09-08T16:00:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "America/New_York",
+        "dateOnly": "2026-09-09T04:00:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "America/Los_Angeles",
+        "dateOnly": "2026-09-09T07:00:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "Europe/Berlin",
+        "dateOnly": "2026-09-08T22:00:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "Australia/Lord_Howe",
+        "dateOnly": "2026-09-08T13:30:00.000Z",
+        "passed": true
+      },
+      {
+        "zone": "Pacific/Apia",
+        "dateOnly": "2026-09-08T11:00:00.000Z",
+        "passed": true
+      }
+    ],
+    "crash": {
+      "realForceTermination": true,
+      "recoveredAcknowledgedTaskAndAttachment": true,
+      "partialTailRecovered": true,
+      "corruptJournalRejected": true
+    },
+    "system": {
+      "clipboardImageRoundtrip": true,
+      "clipboardRestored": true,
+      "trayCreated": true,
+      "trayDoubleClickCallback": true,
+      "closeHidesWindow": true,
+      "trayQuickAdd": true,
+      "simulatedResumeDelivered": true,
+      "notification": "show-event",
+      "displays": [
+        {
+          "bounds": {
+            "x": 0,
+            "y": 0,
+            "width": 2560,
+            "height": 1440
+          },
+          "scaleFactor": 1
+        },
+        {
+          "bounds": {
+            "x": -1440,
+            "y": -562,
+            "width": 1440,
+            "height": 2560
+          },
+          "scaleFactor": 1
+        }
+      ]
+    },
+    "installer": {
+      "isolatedAppId": "com.dolist.audit.0733d1bc",
+      "installDirectory": "E:\\Personal Data\\todo-\\.audit\\installed-39aff958-4ad0-4623-85cc-2dd7d8f10ad1",
+      "versions": [
+        {
+          "version": "0.0.1",
+          "taskId": "e2f86abb-c99a-4d85-81d9-ddf547b20e75",
+          "notes": "卸载仍保留数据",
+          "packagedWorker": true
+        },
+        {
+          "version": "0.0.2",
+          "taskId": "e2f86abb-c99a-4d85-81d9-ddf547b20e75",
+          "notes": "卸载仍保留数据",
+          "packagedWorker": true
+        }
+      ],
+      "uninstalled": true,
+      "userDataRetained": true
+    },
+    "portable": {
+      "release": "V8",
+      "version": "1.0.4",
+      "platform": "win32",
+      "arch": "x64",
+      "verifiedAt": "2026-12-03T08:02:00.151Z",
+      "artifact": "release/DoList-V8-win-x64.zip",
+      "bytes": 163974554,
+      "sha256": "5c17f28f10aeab1629ca587708eb34d3c4ff8b36d034ea824a0b2179152a5a78",
+      "archive": {
+        "entries": 77,
+        "crcPassed": true
+      },
+      "checks": {
+        "bundledRuntime": true,
+        "bundledDocsMatch": true,
+        "currentBuildMatches": true,
+        "noTestData": true,
+        "extractedExeStarted": true,
+        "versionMatches": true,
+        "taskAndTagSaved": true,
+        "packagedExportWorker": true,
+        "cleanExit": true,
+        "restartPersistence": true
+      },
+      "functionalChecks": {
+        "coreTests": 37,
+        "uiPassed": 47,
+        "uiFailed": 0
+      },
+      "screenshot": ".audit/portable-v8-running.png",
+      "isolatedData": ".audit/portable-v8-E2qVY0/profile"
+    }
+  }
+}

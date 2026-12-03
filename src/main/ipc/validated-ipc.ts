@@ -1,4 +1,12 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type BrowserWindow } from 'electron';
+const desktopWindows = new Map<number,string>();
+export function allowDesktopWindow(window: BrowserWindow) {
+ const id=window.webContents.id;
+ desktopWindows.set(id,window.webContents.getURL());
+ window.webContents.once('did-finish-load',()=>desktopWindows.set(id,window.webContents.getURL()));
+ window.on('closed',()=>desktopWindows.delete(id));
+}
+
 import { normalizeTimestamp, validDay } from '../../../types/validation';
 type Rule = (value: any) => void;
 const string = (max: number, nonempty = false): Rule => value => {
@@ -47,6 +55,7 @@ const rules: Record<string, Rule[]> = {
  'subtasks:update':[id,object({title:optional(string(10000,true)),isDone:optional(bool),sortOrder:optional(integer)})],
  'subtasks:reorder':[id,array(id)],
  'reminders:create':[object({taskId:id,remindAt:timestamp,method:optional(oneOf(['local']))})],
+ 'reminders:pomodoro':[nullable(object({id,dueAt:value=>{if(!Number.isSafeInteger(value)||value<0)throw new Error('提醒时间无效');},taskId:nullable(id),phase:oneOf(['work','shortBreak','longBreak']),durationMinutes:integer})),optional(id)],
  'backup:restore':[id], 'app:setTheme':[oneOf(['light','dark','system'])], 'app:openExternal':[string(4096,true)], 'app:setAutoLaunch':[bool],
 };
 for (const prefix of ['lists','projectGroups','tags','subtasks','reminders']) {
@@ -61,6 +70,6 @@ export function validateIpcArgs(channel: string, args: any[]) {
 }
 export const safeIpc = {
  handle(channel: string, listener: (event: Electron.IpcMainInvokeEvent, ...args: any[]) => any) {
-   ipcMain.handle(channel, (event, ...args) => { validateIpcArgs(channel, args); return listener(event, ...args); });
+   ipcMain.handle(channel, (event, ...args) => { if (!desktopWindows.has(event.sender.id) || event.senderFrame !== event.sender.mainFrame || event.senderFrame.url !== desktopWindows.get(event.sender.id)) throw new Error('此窗口无权调用桌面接口'); validateIpcArgs(channel, args); return listener(event, ...args); });
  },
 };

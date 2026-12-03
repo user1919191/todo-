@@ -11,12 +11,14 @@ import { PauseConfirmDialog } from './components/PauseConfirmDialog';
 export function PomodoroTimer() {
   const {
     status,
+    lastError,
     phase,
     timeRemaining,
     sessionDuration,
     currentTaskId,
     todayPomodoros,
     settings,
+    updateSettings,
     showPauseConfirm,
     start,
     pause,
@@ -33,6 +35,7 @@ export function PomodoroTimer() {
   const { tasks, updateTask } = useTaskStore();
   const [completionError, setCompletionError] = useState('');
   const [completing, setCompleting] = useState(false);
+  const [durationError, setDurationError] = useState('');
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -43,7 +46,7 @@ export function PomodoroTimer() {
   }, [pomodoroTaskId, setTaskId]);
 
   useEffect(() => {
-    if (status === 'running') {
+    if (status === 'running' && isPomodoroOpen) {
       intervalRef.current = setInterval(tick, 1000);
     } else if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -55,13 +58,9 @@ export function PomodoroTimer() {
         clearInterval(intervalRef.current);
       }
     };
-  }, [status, tick]);
+  }, [status, tick, isPomodoroOpen]);
 
-  useEffect(() => {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
-      void Notification.requestPermission().catch(() => {});
-    }
-  }, []);
+  useEffect(() => window.electronAPI.reminders.onPomodoroDue(tick), [tick]);
 
   useEffect(() => {
     const refresh = () => tick();
@@ -125,6 +124,30 @@ export function PomodoroTimer() {
             </div>
           )}
 
+          <fieldset className="mb-4" disabled={status !== 'idle'}>
+            <legend className="text-xs text-muted-foreground mb-2">时长（分钟，1–150）</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                ['workDuration', '专注'], ['shortBreakDuration', '短休息'], ['longBreakDuration', '长休息'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="text-xs">
+                  {label}
+                  <input type="number" min={1} max={150} step={1} defaultValue={settings[key]}
+                    key={`${key}-${settings[key]}`} aria-label={`${label}时长（分钟）`}
+                    className="mt-1 h-9 w-full rounded-md border bg-background px-2 disabled:opacity-50"
+                    onBlur={event => {
+                      const value = event.currentTarget.valueAsNumber;
+                      if (Number.isInteger(value) && value >= 1 && value <= 150) { setDurationError(''); updateSettings({ [key]: value }); }
+                      else { event.currentTarget.value = String(settings[key]); setDurationError('请输入 1–150 之间的整数，已恢复原时长。'); }
+                    }}
+                    onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+                </label>
+              ))}
+            </div>
+            {durationError && <p role="alert" className="mt-1 text-xs text-destructive">{durationError}</p>}
+            {status !== 'idle' && <p className="mt-1 text-xs text-muted-foreground">重置后可调整时长</p>}
+          </fieldset>
+
           <div className={cn('text-center text-sm font-medium mb-2', phaseColors[phase])}>
             {phaseLabels[phase]}
           </div>
@@ -177,6 +200,7 @@ export function PomodoroTimer() {
             </div>
           )}
 
+          {lastError && <p role="alert" className="text-xs text-red-600 mb-3">{lastError}</p>}
           <div className="flex items-center justify-center gap-2">
             <Button variant="outline" size="icon" onClick={reset} title="重置">
               <RotateCcw className="h-4 w-4" />

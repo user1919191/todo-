@@ -24,7 +24,6 @@ interface UIState {
     | 'task-flow'
     | 'project-management'
     | 'today'
-    | 'upcoming'
     | 'calendar'
     | 'list'
     | 'tag'
@@ -59,6 +58,7 @@ interface UIState {
 
   // Settings
   isSettingsOpen: boolean;
+  requestedSettingsPage: string | null;
 
   // Actions
   toggleSidebar: () => void;
@@ -103,6 +103,7 @@ export const useUIStore = create<UIState>()(
       pomodoroTaskId: null,
       isShortcutsHelpOpen: false,
       isSettingsOpen: false,
+      requestedSettingsPage: null,
 
       // Actions
       toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),

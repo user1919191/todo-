@@ -1,3 +1,4 @@
+import { tasksService } from '../application/tasks.service';
 import { safeIpc as ipcMain } from './validated-ipc';
 import { recordUndo, undoTaskChange } from '../db/repositories/task-undo';
 import { dbAll, dbGet } from '../db/client';
@@ -22,7 +23,7 @@ export function registerTaskHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.TASKS_TRASH, (_, ids) => taskRepo.trash(ids));
   ipcMain.handle(IPC_CHANNELS.TASKS_RESTORE, (_, ids) => taskRepo.restore(ids));
   ipcMain.handle(IPC_CHANNELS.TASKS_PURGE, (_, ids) => taskRepo.purge(ids));
-  ipcMain.handle(IPC_CHANNELS.TASKS_UNDO, (_, token) => undoTaskChange(token));
+  ipcMain.handle(IPC_CHANNELS.TASKS_UNDO, (_, token) => tasksService.undo(token));
   ipcMain.handle(IPC_CHANNELS.TASKS_BULK_UPDATE, (_, ids: string[], data) => {
     // Validate in the repository before exposing any undo record.
     const before = Array.isArray(ids) && ids.length ? dbAll('SELECT * FROM tasks WHERE id IN (' + buildPlaceholders(ids.length) + ')', ids).map(mapRowToTask) : [];
@@ -44,13 +45,11 @@ export function registerTaskHandlers(): void {
 
   ipcMain.handle(IPC_CHANNELS.TASKS_CREATE, (_, data: CreateTaskDto) => {
     data.attachments?.forEach(file => requireAttachmentPath(file.sourcePath));
-    return taskRepo.create(data);
+    return tasksService.create(data);
   });
 
   ipcMain.handle(IPC_CHANNELS.TASKS_UPDATE, (_, id: string, data: UpdateTaskDto) => {
-    const before = taskRepo.findById(id);
-    const task = taskRepo.update(id, data);
-    return { task, undo: recordUndo(before ? [before] : [], [task]) };
+    return tasksService.update(id, data);
   });
 
   ipcMain.handle(IPC_CHANNELS.TASKS_DELETE, (_, id: string) => {

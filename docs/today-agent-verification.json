@@ -1,0 +1,41 @@
+{
+  "release": "Today board and domestic model presets",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T12:45:11.760Z",
+  "artifact": "release/DoList-Today-Agent-win-x64-20261203.zip",
+  "bytes": 173952631,
+  "sha256": "379a268f4e9a986c1f680c601bbf5ce5d8cbb710de49f13f2d1153436340f804",
+  "archive": {
+    "entries": 83,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "coreTests": 39,
+    "uiPassed": 47,
+    "uiFailed": 0,
+    "agentContractTests": 23,
+    "domesticModelPresets": 6,
+    "quickPromptInput": true,
+    "todayNavigationAndTimeline": true,
+    "todayBoardMetricsChartAndTaskLists": true,
+    "pomodoroEstimateClearingAndCompletionAccounting": true,
+    "standaloneTasksHiddenFromFlow": true,
+    "realProviderBillingRequests": false
+  },
+  "screenshot": ".audit/today-agent-running.png",
+  "isolatedData": ".audit/portable-v8-qMA4xg/profile"
+}

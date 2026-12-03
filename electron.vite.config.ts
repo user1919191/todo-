@@ -15,7 +15,7 @@ export default defineConfig({
   preload: {
     build: {
       outDir: 'dist/preload',
-      rollupOptions: { input: { index: path.resolve('src/preload/index.ts'), reminder: path.resolve('src/preload/reminder.ts') } },
+      rollupOptions: { input: { index: path.resolve('src/preload/index.ts'), reminder: path.resolve('src/preload/reminder.ts'), agent: path.resolve('src/preload/agent.ts') } },
     },
   },
   renderer: {
@@ -23,7 +23,7 @@ export default defineConfig({
     build: {
       outDir: 'dist/renderer',
       minify: 'esbuild',
-      rollupOptions: { input: { index: path.resolve('src/renderer/index.html'), reminder: path.resolve('src/renderer/reminder.html') } },
+      rollupOptions: { input: { index: path.resolve('src/renderer/index.html'), reminder: path.resolve('src/renderer/reminder.html'), agent: path.resolve('src/renderer/agent.html') } },
     },
     plugins: [react()],
     resolve: {

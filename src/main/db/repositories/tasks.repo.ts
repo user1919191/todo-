@@ -1,4 +1,5 @@
 import { validatePlanning, setPredecessor, validatePredecessor, assertDependencyConfirmation } from './task-planning';
+import { settleTaskFocus } from './task-focus';
 import { normalizeTimestamp } from '../../../../types/validation';
 import { taskBulkRepo } from './task-bulk.repo';
 import { taskAttachmentRepo, importAttachment, removeAttachmentFile, cleanupImportedSourcePath } from './task-attachments.repo';
@@ -99,10 +100,11 @@ export const taskRepo = {
     }
     data = { ...data, dueDate: normalizeTimestamp(data.dueDate, true), startDate: normalizeTimestamp(data.startDate) };
     validateTaskFields(data);
-    const existingTask = dbGet('SELECT list_id, status, completed_at FROM tasks WHERE id = ? AND deleted_at IS NULL', [id]);
+    const existingTask = dbGet('SELECT list_id, status, completed_at,time_source FROM tasks WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!existingTask) {
       throw new Error(`Task not found: ${id}`);
     }
+    if(data.estimatedMinutes!==undefined&&data.status!=='done'&&existingTask.time_source==='pomodoro'&&dbGet("SELECT id FROM focus_sessions WHERE task_id=? AND status IN ('running','paused','suspended') LIMIT 1",[id]))throw new Error('任务正在使用番茄钟，结束专注后才能手动修改预估时间');
 
     assertDependencyConfirmation([id], data);
     if (data.predecessorId !== undefined) validatePredecessor(id, data.predecessorId);
@@ -117,6 +119,9 @@ export const taskRepo = {
     if (data.notes !== undefined) {
       updates.push('notes = ?');
       params.push(data.notes);
+    }
+    if(data.estimatedMinutes!==undefined&&data.status!=='done'){
+      updates.push("time_source = 'estimate'",'focus_seconds = 0');
     }
     if (data.status !== undefined) {
       updates.push('status = ?');
@@ -175,6 +180,7 @@ export const taskRepo = {
         dbRun('DELETE FROM task_tags WHERE task_id = ?', [id]);
         for (const tagId of new Set(data.tags)) dbRun('INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)', [id, tagId]);
       }
+      if(data.status==='done')settleTaskFocus([id]);
     });
 
     return this.findById(id)!;

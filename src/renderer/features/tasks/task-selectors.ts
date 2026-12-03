@@ -23,7 +23,7 @@ export function selectScope(tasks: Task[], view: string, listId: string | null, 
   if (view === 'inbox') return tasks.filter(t => t.listId === 'inbox');
   if (view === 'kanban') return tasks.filter(t => isTodayBoardTask(t,today));
   if (view === 'list') return tasks.filter(t => t.listId === listId);
-  if (view === 'upcoming') return tasks.filter(t => t.plannedDate || t.dueDate);
+  if (view === 'upcoming') return tasks;
   return tasks;
 }
 export function isTodayBoardTask(t: Task, today: string): boolean {

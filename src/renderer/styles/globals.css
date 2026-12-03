@@ -662,3 +662,4 @@ kbd { font-family: inherit; font-size: 10px; color: hsl(var(--muted-foreground))
   .quick-schedule-grid { gap:12px; }
   .workspace-tools > div { gap:6px; }
 }
+.today-board-view{overflow-y:auto;display:block!important}.today-board-view .board-columns{height:480px;min-height:360px;flex:none}.today-board-review{padding:0 24px 24px}.focus-breakdown-control{display:block;margin-top:8px;font-size:11px}.focus-breakdown-control select{width:100%;max-width:180px;background:hsl(var(--background));color:inherit;border:1px solid hsl(var(--border));border-radius:5px;padding:4px}.focus-breakdown-control select:focus-visible{outline:2px solid hsl(var(--ring))}@media(max-width:900px){.today-board-review{padding:0 16px 16px}}

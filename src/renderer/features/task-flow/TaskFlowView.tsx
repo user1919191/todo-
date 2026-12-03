@@ -3,8 +3,10 @@ import { Copy } from 'lucide-react';
 import { useListStore } from '../navigation/listStore';
 import { useUIStore } from '../settings/uiStore';
 import type { Task } from '../../../../types/models';
+import { useTaskStore } from '../tasks/store';
 export default function TaskFlowView() {
   const root = useUIStore(s => s.flowRootId);
+  const tasksRevision=useTaskStore(s=>s.tasks);
   const lists = useListStore(s => s.lists);
   const groups = useListStore(s => s.projectGroups);
   const [listId, setListId] = useState('');
@@ -19,7 +21,7 @@ export default function TaskFlowView() {
     const scope = root ? { rootId: root } : listId ? { listId } : groupId ? { groupId } : {};
     void window.electronAPI.features.flow(scope).then(result => { if (live) setItems(result.tasks); }).catch(e => { if (live) setError(String((e as Error).message ?? e)); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [root, listId, groupId]);
+  }, [root, listId, groupId,tasksRevision]);
   const tree = useMemo(() => {
     const ids = new Set(items.map(task => task.id));
     const children = new Map<string, Task[]>();

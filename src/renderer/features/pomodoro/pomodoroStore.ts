@@ -8,6 +8,7 @@ interface PomodoroSettings {
   longBreakInterval: number; autoStartBreaks: boolean; autoStartWork: boolean;
 }
 interface PomodoroState {
+  lastError: string | null;
   status: PomodoroStatus; phase: PomodoroPhase; timeRemaining: number;
   deadline: number | null; sessionDuration: number; currentTaskId: string | null;
   showPauseConfirm: boolean; completedPomodoros: number; totalWorkTime: number;
@@ -29,7 +30,7 @@ function normalizeSettings(settings: Partial<PomodoroSettings>) {
   const result = { ...DEFAULT_SETTINGS, ...settings };
   for (const key of ['workDuration', 'shortBreakDuration', 'longBreakDuration', 'longBreakInterval'] as const) {
     const value = result[key];
-    result[key] = Number.isFinite(value) ? Math.max(1, Math.min(key === 'longBreakInterval' ? 12 : 180, Math.round(value))) : DEFAULT_SETTINGS[key];
+    result[key] = Number.isFinite(value) ? Math.max(1, Math.min(key === 'longBreakInterval' ? 12 : 150, Math.round(value))) : DEFAULT_SETTINGS[key];
   }
   return result;
 }
@@ -37,12 +38,9 @@ function dailyStats(state: PomodoroState) {
   const today = new Date().toDateString();
   return state.lastResetDate === today ? {} : { todayPomodoros: 0, todayWorkTime: 0, lastResetDate: today };
 }
-function notify(message: string) {
-  try {
-    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('DoList 番茄钟', { body: message });
-  } catch { /* Notification availability must not interrupt the timer. */ }
-}
+const persistedValues = new Map<string, string | null>();
 export const usePomodoroStore = create<PomodoroState>()(persist((set, get) => ({
+  lastError: null,
   status: 'idle', phase: 'work', timeRemaining: 1500, sessionDuration: 1500, deadline: null,
   currentTaskId: null, showPauseConfirm: false, completedPomodoros: 0, totalWorkTime: 0,
   todayPomodoros: 0, todayWorkTime: 0, lastResetDate: new Date().toDateString(), settings: DEFAULT_SETTINGS,
@@ -90,7 +88,6 @@ export const usePomodoroStore = create<PomodoroState>()(persist((set, get) => ({
       todayPomodoros: state.todayPomodoros + (completedWork ? 1 : 0),
       todayWorkTime: state.todayWorkTime + (completedWork ? state.sessionDuration : 0),
     });
-    notify(completedWork ? '工作时间结束！休息一下吧。' : '休息结束！开始新的工作吧。');
   },
   setTaskId: currentTaskId => set({ currentTaskId }),
   updateSettings: input => {
@@ -101,9 +98,9 @@ export const usePomodoroStore = create<PomodoroState>()(persist((set, get) => ({
 }), {
   name: 'dolist-pomodoro-storage',
   storage: createJSONStorage(() => ({
-    getItem: key => localStorage.getItem(key),
-    setItem: (key, value) => { if (localStorage.getItem(key) !== value) localStorage.setItem(key, value); },
-    removeItem: key => localStorage.removeItem(key),
+    getItem: key => { const value = localStorage.getItem(key); persistedValues.set(key, value); return value; },
+    setItem: (key, value) => { if (persistedValues.get(key) !== value) { localStorage.setItem(key, value); persistedValues.set(key, value); } },
+    removeItem: key => { localStorage.removeItem(key); persistedValues.delete(key); },
   })),
   partialize: state => ({
     completedPomodoros: state.completedPomodoros, totalWorkTime: state.totalWorkTime,
@@ -120,7 +117,22 @@ export const usePomodoroStore = create<PomodoroState>()(persist((set, get) => ({
 
 let activeFocusSession: string | null = null;
 let focusWrite = Promise.resolve();
+let scheduledId: string | undefined;
+let reminderWrite = Promise.resolve();
 usePomodoroStore.subscribe((next,previous) => {
+  if (typeof window !== 'undefined' && window.agentAPI) return;
+  if (typeof window !== 'undefined' && window.electronAPI?.reminders?.pomodoro &&
+      (next.deadline !== previous.deadline || next.status !== previous.status)) {
+    // Elapsed jobs remain in the main-process wheel until its minute tick delivers them.
+    const cancelId = previous.deadline !== null && previous.deadline > Date.now() ? scheduledId : undefined;
+    const job = next.status === 'running' && next.deadline !== null ? {
+      id: `pomodoro:${crypto.randomUUID()}`, dueAt: next.deadline, taskId: next.currentTaskId,
+      phase: next.phase, durationMinutes: Math.ceil(next.sessionDuration / 60),
+    } : null;
+    scheduledId = job?.id;
+    reminderWrite = reminderWrite.then(() => window.electronAPI.reminders.pomodoro(job, cancelId))
+      .catch(error => console.error('番茄钟提醒调度失败', error));
+  }
   if (typeof window === 'undefined' || !window.electronAPI?.features) return;
   const wasWorking = previous.status === 'running' && previous.phase === 'work';
   const isWorking = next.status === 'running' && next.phase === 'work';
@@ -132,3 +144,18 @@ usePomodoroStore.subscribe((next,previous) => {
     focusWrite = focusWrite.then(() => window.electronAPI.features.focus({ action: 'finish', sessionId: id })).catch(error => console.error('专注结束记录失败', error));
   }
 });
+
+// Desktop rendering is a projection of the main-process clock. The standalone reducer
+// above remains useful for deterministic tests and migration of old saved preferences.
+if (typeof window !== 'undefined' && window.agentAPI) {
+  const api = window.agentAPI;
+  const apply = (state: any) => usePomodoroStore.setState(state);
+  const command = (action: string, input?: any) => { usePomodoroStore.setState({lastError:null});void api.pomodoro(action,input).then(apply).catch(error => usePomodoroStore.setState({lastError:error.message})); };
+  api.onPomodoro(apply);
+  const previous=usePomodoroStore.getState();
+  void api.pomodoro('migrate',{settings:previous.settings,completedPomodoros:previous.completedPomodoros,totalWorkTime:previous.totalWorkTime,todayPomodoros:previous.todayPomodoros,todayWorkTime:previous.todayWorkTime,lastResetDate:previous.lastResetDate}).then(apply).catch(error=>usePomodoroStore.setState({lastError:error.message}));
+  const methods: any = {};
+  for (const action of ['start','pause','resume','reset','skip','setTaskId','updateSettings','confirmPause','dismissPauseConfirm']) methods[action] = (input: any) => command(action, action === 'setTaskId' || action === 'updateSettings' ? input : undefined);
+  methods.tick = () => { const state=usePomodoroStore.getState(); if(state.status==='running' && state.deadline!==null) usePomodoroStore.setState({timeRemaining:Math.max(0,Math.ceil((state.deadline-Date.now())/1000))}); };
+  usePomodoroStore.setState(methods);
+}

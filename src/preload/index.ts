@@ -1,3 +1,4 @@
+import { agentAPI } from './agent-api';
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS, ElectronAPI } from '../../types/ipc';
 import type {
@@ -106,6 +107,12 @@ const electronAPI: ElectronAPI = {
   },
 
   reminders: {
+    pomodoro: (job, cancelId) => ipcRenderer.invoke('reminders:pomodoro', job, cancelId),
+    onPomodoroDue: callback => {
+      const listener = () => callback();
+      ipcRenderer.on('app:pomodoroDue', listener);
+      return () => ipcRenderer.removeListener('app:pomodoroDue', listener);
+    },
     create: (data: CreateReminderDto) => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_CREATE, data),
     delete: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.REMINDERS_DELETE, id),
   },
@@ -146,3 +153,5 @@ const electronAPI: ElectronAPI = {
 };
 
 contextBridge.exposeInMainWorld('electronAPI', electronAPI);
+
+contextBridge.exposeInMainWorld('agentAPI', agentAPI);

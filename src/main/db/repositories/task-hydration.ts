@@ -65,6 +65,7 @@ export function mapRowToTask(row: any): Task {
     status: row.status,
     priority: row.priority,
     estimatedMinutes: row.estimated_minutes ?? null,
+    timeSource:row.time_source??'estimate',focusSeconds:row.focus_seconds??0,
     workflowStage: row.workflow_stage ?? 'todo',
     boardOrder: row.board_order ?? row.sort_order,
     predecessorId: null,

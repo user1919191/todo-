@@ -1,3 +1,7 @@
+import { AGENT_MIGRATION, AGENT_SQL } from './schema-agent';
+import { AGENT_HISTORY_MIGRATION, AGENT_HISTORY_SQL } from './schema-agent-history';
+import { TODAY_MIGRATION, TODAY_SQL } from './schema-today';
+import { publishChange } from '../application/events';
 import { V6_MIGRATION, V6_SQL } from './schema-v6';
 import { beginHistory, trackHistory, finishHistory, initializeHistory, enableHistory } from './history';
 import { appendJournal, rollbackJournal, replayJournal, syncFile, type Statement } from './journal';
@@ -8,6 +12,8 @@ import type { SaveStatus } from '../../../types/ipc';
 import { prepareMigrationSql } from './utils/migration-logic';
 
 let db: any = null;
+let reminderRevision = 0;
+export function getReminderRevision() { return reminderRevision; }
 let dbPath = '';
 let isDirty = false;
 let journalReady = false;
@@ -53,6 +59,7 @@ export function getDatabase(): any {
 }
 
 export async function initDatabase(userDataPath: string): Promise<void> {
+  reminderRevision++;
   dbPath = path.join(userDataPath, 'ticklike.db');
 
   if (!fs.existsSync(userDataPath)) {
@@ -297,6 +304,9 @@ function runMigrations(): void {
             CREATE INDEX idx_tasks_deleted ON tasks(deleted_at);`,
     },
     { name: V6_MIGRATION, sql: V6_SQL },
+    { name: AGENT_MIGRATION, sql: AGENT_SQL },
+    { name: AGENT_HISTORY_MIGRATION, sql: AGENT_HISTORY_SQL },
+    { name: TODAY_MIGRATION, sql: TODAY_SQL },
   ];
 
   let migrated = false;
@@ -410,10 +420,24 @@ export function dbRunMany(sql: string, rows: (string | number | null)[][]): void
   });
 }
 
+let composing = false;
+let commitEffects: (() => void)[] | null = null;
+export function afterDatabaseCommit(effect: () => void) {
+  if (commitEffects) commitEffects.push(effect); else effect();
+}
+export function composeTransaction<T>(action: () => T): T {
+  if (transaction && composing) return action();
+  let result!: T;
+  dbTransaction(() => { composing = true; try { result = action(); } finally { composing = false; } });
+  return result;
+}
 export function dbTransaction(action: () => void): void {
+  if (transaction && composing) { action(); return; }
   if (writeLocked) throw new Error('备份处理中，请稍后重试修改');
   if (transaction) throw new Error('不支持嵌套事务');
   db.run('BEGIN'); transaction = []; beginHistory();
+  const effects: (() => void)[] = []; commitEffects = effects;
+  const changedTopics=new Set<string>();
   let journalOffset: number | null = null;
   try {
     action();
@@ -425,12 +449,21 @@ export function dbTransaction(action: () => void): void {
       journalOffset = appendJournal(dbPath + '.journal', sequence, transaction);
     }
     db.run('COMMIT');
+    if (transaction.some(entry => /\b(tasks|reminders|lists)\b/i.test(entry.sql))) reminderRevision++;
+    for(const entry of transaction){
+      if(/\b(tasks|subtasks|task_dependencies)\b/i.test(entry.sql))changedTopics.add('tasks.changed');
+      if(/\b(lists|project_groups)\b/i.test(entry.sql))changedTopics.add('lists.changed');
+      if(/\b(tags|task_tags)\b/i.test(entry.sql))changedTopics.add('tags.changed');
+      if(/\breminders\b/i.test(entry.sql))changedTopics.add('reminders.changed');
+    }
   } catch (error) {
     db.run('ROLLBACK');
     if (journalOffset !== null) rollbackJournal(dbPath + '.journal', journalOffset);
     throw error;
-  } finally { transaction = null; }
+  } finally { transaction = null; commitEffects = null; }
   scheduleSave();
+  for(const topic of changedTopics)publishChange(topic);
+  for (const effect of effects) { try { effect(); } catch { console.error('提交后的界面或调度更新失败'); } }
 }
 
 export function exportDatabaseSnapshot(): Uint8Array {
@@ -445,6 +478,7 @@ export function replaceDatabaseSnapshot(bytes: Uint8Array): void {
   const next = openDatabaseSnapshot(bytes);
   const temporaryPath = dbPath + '.restore.tmp';
   try {
+    next.run("UPDATE reminder_deliveries SET state='canceled' WHERE state IN ('queued','sending','rate_limited'); DELETE FROM agent_operations; DELETE FROM agent_runs; DELETE FROM agent_pending_actions; DELETE FROM app_metadata WHERE key='pomodoroState';");
     next.run('PRAGMA user_version = ' + (Math.max(dbGet('PRAGMA user_version').user_version, next.exec('PRAGMA user_version')[0].values[0][0]) + 1));
     const snapshot = next.export();
     next.run('PRAGMA foreign_keys = ON');
@@ -455,8 +489,10 @@ export function replaceDatabaseSnapshot(bytes: Uint8Array): void {
     if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
     throw error;
   }
+  reminderRevision++;
   const previous = db; db = next; isDirty = false; saveError = null; publishSaveStatus();
   previous.close();
+  publishChange('database.restored');
   historyPendingAfterRestore = !dbGet("SELECT value FROM app_metadata WHERE key='historyAvailableFrom'");
   finishPendingHistory();
   try { syncFile(dbPath + '.journal', ''); } catch { /* Older journal entries are below the restored sequence. */ }

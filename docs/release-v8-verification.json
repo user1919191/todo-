@@ -3,10 +3,10 @@
   "version": "1.0.4",
   "platform": "win32",
   "arch": "x64",
-  "verifiedAt": "2026-12-03T06:11:07.464Z",
+  "verifiedAt": "2026-12-03T08:02:00.151Z",
   "artifact": "release/DoList-V8-win-x64.zip",
-  "bytes": 163972697,
-  "sha256": "f777fb46a3694b0a606f491ea022d0252a802dc66d9197da76280da816b5a31e",
+  "bytes": 163974554,
+  "sha256": "5c17f28f10aeab1629ca587708eb34d3c4ff8b36d034ea824a0b2179152a5a78",
   "archive": {
     "entries": 77,
     "crcPassed": true
@@ -24,10 +24,10 @@
     "restartPersistence": true
   },
   "functionalChecks": {
-    "coreTests": 34,
+    "coreTests": 37,
     "uiPassed": 47,
     "uiFailed": 0
   },
   "screenshot": ".audit/portable-v8-running.png",
-  "isolatedData": ".audit/portable-v8-IdNMk9/profile"
+  "isolatedData": ".audit/portable-v8-E2qVY0/profile"
 }

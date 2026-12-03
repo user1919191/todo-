@@ -1,6 +1,7 @@
 import { validatePlanning, assertDependencyConfirmation } from './task-planning';
+import { settleTaskFocus } from './task-focus';
 import { normalizeTimestamp } from '../../../../types/validation';
-import { dbAll, dbGet, dbRunMany, dbRun, dbDurableTransaction } from '../client';
+import { dbAll, dbGet, dbRunMany, dbRun, dbDurableTransaction,composeTransaction } from '../client';
 import { buildPlaceholders } from '../utils/task-logic';
 import { hydrateTasks, mapRowToTask } from './task-hydration';
 import { getNextSortOrder, validatePlannedDate, validateTaskIds } from './task-query-utils';
@@ -32,6 +33,7 @@ export const taskBulkRepo = {
 
   bulkUpdate(ids: string[], data: BulkTaskUpdateDto): Task[] {
     const rows = validateTaskIds(ids, false);
+    if(data?.estimatedMinutes!==undefined&&data.status!=='done'&&dbGet(`SELECT s.id FROM focus_sessions s JOIN tasks t ON t.id=s.task_id WHERE t.id IN (${buildPlaceholders(ids.length)}) AND t.time_source='pomodoro' AND s.status IN ('running','paused','suspended') LIMIT 1`,ids))throw new Error('所选任务正在使用番茄钟，结束专注后才能手动修改预估时间');
     if (!data || !Object.keys(data).length || Object.keys(data).some(key => !['plannedDate', 'dueDate', 'listId', 'status', 'priority', 'workflowStage', 'estimatedMinutes', 'dependencyConfirmation'].includes(key))) throw new Error('批量修改字段无效');
     if (data.dueDate !== undefined) data = { ...data, dueDate: normalizeTimestamp(data.dueDate, true) };
     validatePlanning(data);
@@ -47,12 +49,16 @@ export const taskBulkRepo = {
     for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
       if (data[key] !== undefined) { columns.push(fields[key] + ' = ?'); values.push(data[key]!); }
     }
+    if(data.estimatedMinutes!==undefined&&data.status!=='done')columns.push("time_source='estimate'",'focus_seconds=0');
     if (data.status !== undefined) columns.push("completed_at = CASE WHEN ? = 'done' THEN COALESCE(completed_at, ?) ELSE NULL END");
     if (data.status !== undefined) values.push(data.status, now);
     const nextOrder = data.listId ? getNextSortOrder(data.listId) : 0;
     if (data.listId !== undefined) columns.push('sort_order = ?');
-    dbRunMany(`UPDATE tasks SET ${columns.join(', ')} WHERE id = ?`, rows.map((row, index) =>
-      [...values, ...(data.listId !== undefined ? [row.list_id === data.listId ? row.sort_order : nextOrder + index] : []), row.id]));
+    composeTransaction(()=>{
+      dbRunMany(`UPDATE tasks SET ${columns.join(', ')} WHERE id = ?`, rows.map((row, index) =>
+        [...values, ...(data.listId !== undefined ? [row.list_id === data.listId ? row.sort_order : nextOrder + index] : []), row.id]));
+      if(data.status==='done')settleTaskFocus(ids);
+    });
     return hydrateTasks(dbAll(`SELECT * FROM tasks WHERE id IN (${buildPlaceholders(ids.length)})`, ids).map(mapRowToTask));
   },
 
