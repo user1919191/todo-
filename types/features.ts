@@ -11,6 +11,7 @@ export interface StatisticsResult {
  heatmap: { day: string; hour: number; count: number; taskIds: string[] }[];
  tasks: Record<'created' | 'completed' | 'dueOpen' | 'overdue', MetricTask[]>;
  daily: { unfinished: MetricTask[]; rate: number | null; activities: DayActivity[] };
+ board:{estimatedSeconds:number;pomodoroSeconds:number;totalSeconds:number;completed:MetricTask[];unfinished:MetricTask[]};
 }
 export interface FlowResult { tasks: Task[]; externalIds: string[]; }
 export interface ExportRequest { ids?: string[]; includeAttachments: boolean; }

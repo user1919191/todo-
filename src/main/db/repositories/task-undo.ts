@@ -1,14 +1,16 @@
 import { setPredecessor, validatePredecessor } from './task-planning';
 import { randomUUID } from 'node:crypto';
-import { dbAll, dbGet, dbRun, dbTransaction } from '../client';
+import { dbAll, dbGet, dbRun, dbTransaction, afterDatabaseCommit } from '../client';
 import { hydrateTasks, mapRowToTask } from './task-hydration';
 import { buildPlaceholders } from '../utils/task-logic';
 import type { Task } from '../../../../types/models';
 import type { UndoInfo } from '../../../../types/task-mutations';
-const fields = { status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorId: 'predecessor_id' } as const;
+import { onApplicationChange } from '../../application/events';
+const fields = { title: 'title', notes: 'notes', status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', timeSource:'time_source',focusSeconds:'focus_seconds',workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorId: 'predecessor_id' } as const;
 type Field = keyof typeof fields;
 type Change = { id: string; before: Partial<Pick<Task, Field>>; after: Partial<Pick<Task, Field>> };
 let last: { info: UndoInfo; changes: Change[] } | null = null;
+onApplicationChange(event=>{if(event.topic==='database.restored')clearUndo();});
 export function recordUndo(before: Task[], after: Task[]): UndoInfo | null {
   const previous = new Map(before.map(task => [task.id, task]));
   const changes: Change[] = [];
@@ -24,7 +26,7 @@ export function recordUndo(before: Task[], after: Task[]): UndoInfo | null {
   const first = changes[0].after;
   const label = first.listId !== undefined ? '移动项目' : first.status !== undefined ? '更改完成状态' : first.plannedDate !== undefined ? '调整计划日期' : first.dueDate !== undefined ? '调整截止时间' : '修改任务';
   const info = { token: randomUUID(), label, count: changes.length };
-  last = { info, changes };
+  afterDatabaseCommit(()=>{last = { info, changes };});
   return info;
 }
 export function clearUndo(): void { last = null; }
@@ -48,6 +50,6 @@ export function undoTaskChange(token: string): Task[] {
       if (change.before.predecessorId !== undefined) setPredecessor(change.id, change.before.predecessorId);
     }
   });
-  last = null;
+  afterDatabaseCommit(()=>{if(last?.info.token===token)last=null;});
   return hydrateTasks(dbAll('SELECT * FROM tasks WHERE id IN (' + buildPlaceholders(changes.length) + ')', changes.map(change => change.id)).map(mapRowToTask));
 }

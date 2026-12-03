@@ -1,6 +1,6 @@
 import { PagedCollection } from '@/features/tasks/components/PagedCollection';
-import { useWorkspaceTasks } from '@/features/tasks/use-workspace-tasks';
-import { useMemo, useState } from 'react';
+import { useLocalDay, useWorkspaceTasks } from '@/features/tasks/use-workspace-tasks';
+import { useEffect, useMemo, useState } from 'react';
 import {
   addDays,
   addMonths,
@@ -126,16 +126,18 @@ export function getTimelineEntry(task: Task): TimelineEntry | null {
   return null;
 }
 
-export function TimelineView() {
+export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
+  const today=useLocalDay();
   const tasks = useWorkspaceTasks();
   const { selectTask } = useUIStore();
 
   const [viewType, setViewType] = useState<TimelineViewType>('week');
   const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>(() => ({
-    from: startOfWeek(new Date(), { weekStartsOn: 1 }),
-    to: endOfWeek(new Date(), { weekStartsOn: 1 }),
+    from: todayOnly ? startOfDay(new Date()) : startOfWeek(new Date(), { weekStartsOn: 1 }),
+    to: todayOnly ? startOfDay(new Date()) : endOfWeek(new Date(), { weekStartsOn: 1 }),
   }));
 
+  useEffect(()=>{if(todayOnly)setDateRange({from:new Date(today+'T00:00:00'),to:new Date(today+'T00:00:00')});},[today,todayOnly]);
   const days = useMemo(
     () =>
       eachDayOfInterval({
@@ -265,13 +267,13 @@ export function TimelineView() {
     <div className="flex h-full w-full flex-1 flex-col">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
         <div>
-          <h2 className="text-lg font-semibold">时间线</h2>
+          <h2 className="text-lg font-semibold">{todayOnly?'今天时间线':'时间线'}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            按完成时间从早到晚串联任务。未完成的任务不显示；自定义范围最多一年。
+            {todayOnly?'仅显示今天完成的任务，按完成时间从早到晚排列。':'按完成时间从早到晚串联任务。未完成的任务不显示；自定义范围最多一年。'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        {!todayOnly&&<div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" aria-label="上一时间段" onClick={navigatePrev}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -319,7 +321,7 @@ export function TimelineView() {
           <Button variant="ghost" size="icon" aria-label="下一时间段" onClick={navigateNext}>
             <ChevronRight className="h-4 w-4" />
           </Button>
-        </div>
+        </div>}
       </div>
 
       <PagedCollection key={dateRange.from.toISOString() + dateRange.to.toISOString()} label="时间线" items={days.flatMap(day => entriesByDate.get(format(day, 'yyyy-MM-dd')) ?? [])} renderItem={entry => (

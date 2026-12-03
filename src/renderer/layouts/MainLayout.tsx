@@ -81,27 +81,26 @@ export function MainLayout() {
   useHotkeys('shift+/', toggleHelp, { preventDefault: true });
   useHotkeys('g i', () => setView('overview'));
   useHotkeys('g t', () => setView('today'));
-  useHotkeys('g u', () => setView('upcoming'));
+
   useHotkeys('[,]', () => useUIStore.getState().toggleSidebar());
-  const names: Record<string, string> = { trash: '回收站', today: '今天', inbox: '任务总览', overview: '任务总览', upcoming: '未来几天', list: lists.find(l => l.id === listId)?.name ?? '项目', matrix: '四象限', 'project-report': '事件统计', 'daily-review': '昨日小结', statistics: '事件统计', 'task-flow': '流程总览', 'project-management': '管理项目集', calendar: '日历', kanban: '今日看板', timeline: '时间线' };
+  const names: Record<string, string> = { trash: '回收站', today: '今天', inbox: '任务总览', overview: '任务总览', list: lists.find(l => l.id === listId)?.name ?? '项目', matrix: '四象限', 'project-report': '事件统计', 'daily-review': '昨日小结', statistics: '事件统计', 'task-flow': '流程总览', 'project-management': '管理项目集', calendar: '日历', kanban: '今日看板', timeline: '时间线' };
   const title = names[view] ?? '任务';
   const subtitle = view === 'today'
     ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })
     : view === 'trash' ? '误删的任务，随时找回来。'
     : view === 'inbox' || view === 'overview' ? '所有未归档任务。'
-    : view === 'upcoming' ? '按自己的节奏，安排接下来的日子。'
     : view === 'list' ? '把大事拆小，一件件完成。' : '用适合自己的方式，整理任务。';
-  const showModes = ['today', 'inbox', 'overview', 'upcoming', 'list'].includes(view);
-  const hidesKanban = view === 'overview' || view === 'upcoming';
-  const effectiveMode = showModes ? (hidesKanban && mode === 'kanban' ? 'list' : mode) : view;
+  const showModes = ['today', 'inbox', 'overview', 'list'].includes(view);
+  const hidesKanban = view === 'overview' || view === 'today';
+  const effectiveMode = showModes ? ((hidesKanban && mode === 'kanban') || (view === 'today' && mode === 'calendar') ? 'list' : mode) : view;
   const content = view === 'trash' ? <TrashView /> : view === 'daily-review' ? <DailyReview onClose={()=>setView('today')} /> : view === 'statistics' || view === 'project-report' ? <StatisticsView /> : view === 'task-flow' ? <TaskFlowView /> : effectiveMode === 'calendar' ? <CalendarView /> : effectiveMode === 'kanban' ? <KanbanView />
-    : effectiveMode === 'timeline' ? <TimelineView /> : view === 'matrix' ? <MatrixView />
+    : effectiveMode === 'timeline' ? <TimelineView todayOnly={view==='today'} key={view} /> : view === 'matrix' ? <MatrixView />
     : view === 'project-management' ? <ProjectManagement /> : <TaskWorkspace key={view + ':' + listId} />;
   const allTabs: { id: ViewMode; label: string; icon: typeof List }[] = [
     { id: 'list', label: '列表', icon: List }, { id: 'calendar', label: '日历', icon: CalendarDays },
     { id: 'kanban', label: '看板', icon: Columns }, { id: 'timeline', label: '时间线', icon: Clock3 },
   ];
-  const tabs = hidesKanban ? allTabs.filter(tab => tab.id !== 'kanban') : allTabs;
+  const tabs = allTabs.filter(tab => !(hidesKanban && tab.id==='kanban') && !(view==='today' && tab.id==='calendar'));
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-shell">
@@ -126,7 +125,7 @@ export function MainLayout() {
                   {view !== 'trash' && <Button ref={quickTriggerRef} aria-label="添加任务" onClick={openQuick} className="workspace-add mt-1 shrink-0 gap-2"><Plus size={16} />添加任务<kbd aria-hidden="true">N</kbd></Button>}
                 </div>
                 {showModes && <div className="view-tabs" role="group" aria-label="任务展示方式">
-                  {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={mode === tab.id} onClick={() => setMode(tab.id)} className={cn('view-tab', mode === tab.id && 'is-active')}><tab.icon size={15} />{tab.label}</button>)}
+                  {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={effectiveMode === tab.id} onClick={() => setMode(tab.id)} className={cn('view-tab', effectiveMode === tab.id && 'is-active')}><tab.icon size={15} />{view==='today'&&tab.id==='timeline'?'今天时间线':tab.label}</button>)}
                 </div>}
               </header>
               <SaveNotice />

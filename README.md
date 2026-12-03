@@ -104,7 +104,10 @@ npm run build      # 构建应用
 npm run package    # 生成目录形式的桌面应用
 npm run make       # 生成 Windows NSIS 安装包和 ZIP
 npm run make:zip   # 仅生成 Windows x64 免安装 ZIP，不自动发布
+npm run test:full  # 完整功能回归，包含隔离安装/升级/卸载与便携包校验
 ```
+
+本轮全量测试与优化前后资源测量见 [功能与性能报告](docs/qa-performance-2026-12-03.md)，每轮原始数据见 [测量数据](docs/performance-results-2026-12-03.json)。
 
 ## 项目结构
 
@@ -149,3 +152,7 @@ tests/         核心、UI、系统和崩溃回归脚本
 ## 开源协议
 
 本项目遵循 MIT License，详见 [LICENSE](LICENSE)。本项目为原 DoList 的非官方二次开发版本。
+
+## TodoAgent 预览
+
+已接入本地悬浮 Agent、可配置模型和飞书群签名提醒；默认关闭。使用方法、实现范围和待验收项见 [TodoAgent 实现说明](docs/todo-agent-implementation.md)。

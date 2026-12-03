@@ -1,0 +1,42 @@
+{
+  "release": "TodoAgent Markdown and conversation history",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T12:02:38.053Z",
+  "artifact": "release/DoList-Agent-Markdown-History-win-x64-20261203.zip",
+  "bytes": 173946422,
+  "sha256": "608e3a6a8c422f20f63139108a3b5664004cd8f8e7588e2ec7eab20915784e26",
+  "archive": {
+    "entries": 82,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "coreTests": 37,
+    "uiPassed": 47,
+    "uiFailed": 0,
+    "agentContractTests": 21,
+    "agentWindowSmoke": true,
+    "markdownInputPreviewAndOutput": true,
+    "newConversationIsolation": true,
+    "historyPagination30AndDetails": true,
+    "historyRestartAndLegacyBackupUpgrade": true,
+    "reminderSmoke": true,
+    "typeCheck": true,
+    "modelAndWebhookTransport": "Mock HTTP; no real credentials or external messages"
+  },
+  "screenshot": ".audit/agent-markdown-history-running.png",
+  "isolatedData": ".audit/portable-v8-90tgEO/profile"
+}

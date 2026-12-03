@@ -1,3 +1,6 @@
+import { allowDesktopWindow } from '../src/main/ipc/validated-ipc';
+import { registerAgent } from '../src/main/windows/agent';
+import { initPomodoro } from '../src/main/services/pomodoro';
 import { runFollowupUI } from './followup-ui';
 import { runDayWorkspaceUI } from './day-workspace-ui';
 import { runFullAuditUI } from './full-audit-ui';
@@ -84,6 +87,7 @@ app.whenReady().then(async () => {
     }
     for (let i=0;i<5;i++) taskRepo.create({title:'日历安排 '+i,listId:project.id,plannedDate:today});
     window = new BrowserWindow({ show:false, width:1280, height:850, webPreferences:{ preload:path.join(root,'dist/preload/index.js'), contextIsolation:true, nodeIntegration:false, backgroundThrottling:false, offscreen:true } });
+    allowDesktopWindow(window); initPomodoro(); registerAgent(window);
     window.webContents.session.setPermissionRequestHandler((_wc,_permission,callback) => callback(false));
     window.webContents.on('console-message', event => { if (['warning','error'].includes(event.level)) outputs.push({type:'console',level:event.level,message:event.message}); });
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
@@ -352,9 +356,8 @@ app.whenReady().then(async () => {
 
     // Large-list checks use a separate project and never touch personal data.
     window.setSize(1280, 850);
-    await click('未来几天');
-    await until("document.querySelector('[role=list][aria-label=明天]') !== null");
-    await evaluate("[...document.querySelectorAll('.section-label')].find(b=>b.textContent.startsWith('今天')).click()");
+    await click('任务总览');
+    assert.equal(await evaluate("[...document.querySelectorAll('.app-sidebar button')].some(b=>b.textContent.trim()==='\u672a\u6765\u51e0\u5929')"),false);
     await screenshot('plan-overview');
     const largeProject = listRepo.create({ name: '大列表验证', groupId: 'default-group' });
     dbRunMany(
@@ -423,19 +426,12 @@ app.whenReady().then(async () => {
     taskRepo.create({ title: '明天整理读书笔记', listId: largeProject.id, plannedDate: tomorrow });
     await window.loadFile(path.join(root, 'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length > 0");
-    await click('未来几天');
-    await until("document.querySelector('[role=list][aria-label=明天]') !== null");
-    await evaluate("[...document.querySelectorAll('.section-label')].find(b=>b.textContent.startsWith('待重新安排')).click()");
+    await click('任务总览');
     await until("document.querySelector('[data-task-id=\"virtual-0\"]') !== null");
-    await evaluate("document.querySelector('[data-task-id=virtual-0]').scrollIntoView({block:'nearest'})");
-    const rowBounds = await evaluate("document.querySelector('[data-task-id=\"virtual-0\"]').getBoundingClientRect().toJSON()");
-    assert.ok(rowBounds.top >= 0 && rowBounds.bottom <= 851, JSON.stringify(rowBounds));
     await evaluate("document.querySelector('.task-workspace').scrollTop = document.querySelector('.task-workspace').scrollHeight");
-    await until("document.body.innerText.includes('明天整理读书笔记')");
-    assert.equal(await evaluate("document.querySelector('[role=list][aria-label=明天] .task-drag') === null"), true);
+    await until("document.body.innerText.includes('\u660e\u5929\u6574\u7406\u8bfb\u4e66\u7b14\u8bb0')");
     await screenshot('plan-grouped');
-    outputs.push({ test: 'plan-date-groups-and-collapse-offset', passed: true });
-
+    outputs.push({test:'overview-includes-future-tasks-without-duplicate-upcoming-entry',passed:true});
 
     // Round four: a large selection includes unmounted rows and collapsed groups.
     await click('大列表验证');

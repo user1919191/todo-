@@ -47,7 +47,7 @@ export default function DailyReview({ onClose }: { onClose?: () => void }) {
     </>}
   </section>;
 }
-function ReviewTasks({title,items,onOpen}:{title:string;items:MetricTask[];onOpen:(id:string)=>void}) {
+export function ReviewTasks({title,items,onOpen}:{title:string;items:MetricTask[];onOpen:(id:string)=>void}) {
   const sorted=[...items].sort((a,b)=>(b.completedAt??'').localeCompare(a.completedAt??'')||a.title.localeCompare(b.title));
   return <section className="review-task-section"><div className="review-section-heading"><h3>{title}</h3><span>{items.length} 项</span></div>
     <div className="review-task-columns"><span>任务 / 归属项目集</span><span>完成时间 / 日期</span></div>

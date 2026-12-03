@@ -1,0 +1,10 @@
+﻿import { initDatabase,dbRunMany,closeDatabase } from '../src/main/db/client';
+import fs from 'node:fs';import path from 'node:path';
+import { claimReview, markReview } from '../src/main/services/review';
+fs.mkdirSync('.audit',{recursive:true});
+const directory=fs.mkdtempSync(path.resolve('.audit/runtime-seed-'));
+(async()=>{await initDatabase(directory);const now=new Date().toISOString(),day=new Date().toLocaleDateString('sv-SE');
+dbRunMany('INSERT INTO tasks(id,list_id,title,notes,planned_date,sort_order) VALUES (?,?,?,?,?,?)',Array.from({length:3000},(_,i)=>['perf-'+i,'inbox','性能测试任务 '+i,'性能测试备注 '.repeat(10),day,i]));
+dbRunMany('INSERT INTO reminders(id,task_id,remind_at,created_at,updated_at) VALUES (?,?,?,?,?)',Array.from({length:3000},(_,i)=>['reminder-'+i,'perf-'+i,new Date(Date.now()+86400000+i*60000).toISOString(),now,now]));
+const receipt=claimReview(Intl.DateTimeFormat().resolvedOptions().timeZone);if(receipt)markReview(receipt.token,true);
+closeDatabase();fs.writeFileSync('.audit/runtime-seed.json',JSON.stringify({directory,tasks:3000,futureReminders:3000}));console.log(directory);})();

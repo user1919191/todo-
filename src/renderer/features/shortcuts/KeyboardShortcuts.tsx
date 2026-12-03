@@ -36,7 +36,6 @@ const shortcuts = [
     items: [
       { keys: ['G', 'I'], description: '转到任务总览' },
       { keys: ['G', 'T'], description: '转到今天' },
-      { keys: ['G', 'U'], description: '转到未来几天' },
       { keys: ['G', 'C'], description: '转到日历' },
       { keys: ['G', 'K'], description: '转到看板' },
       { keys: ['G', 'L'], description: '转到时间线' },

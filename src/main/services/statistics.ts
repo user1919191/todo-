@@ -11,7 +11,7 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const events=dbAll("SELECT * FROM task_events WHERE occurred_at < ? OR kind='baseline' ORDER BY occurred_at,seq",[new Date(Math.max(cutoff,start)).toISOString()]);
  const states=new Map<string,State>();
  for(const event of events) if(event.kind==='baseline') states.set(event.task_id,{snapshot:JSON.parse(event.snapshot_json),completion:event.completion_snapshot_json?JSON.parse(event.completion_snapshot_json):null});
- const currentRows = new Map(dbAll('SELECT id,title,status,estimated_minutes,deleted_at,is_archived FROM tasks').map(row=>[row.id,row]));
+ const currentRows = new Map(dbAll('SELECT id,title,status,estimated_minutes,deleted_at,is_archived,time_source,focus_seconds FROM tasks').map(row=>[row.id,row]));
  const current = new Map([...currentRows].map(([id,row])=>[id,row.deleted_at?'回收站':row.is_archived?'已归档':row.status]));
  let cursor=0;
  function selected(s:HistorySnapshot) { return (!query.listId||s.listId===query.listId) && (query.priority===undefined||s.priority===query.priority) && (!query.tagId || (query.tagId==='__none__'?!s.tags.length:s.tags.some(t=>t.id===query.tagId))); }
@@ -55,7 +55,8 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  if(query.mode==='day') for(const s of final.completed) {
   const minutes=estimate(s),completed=Date.parse(s.completedAt!);
   // Missing estimates are shown as completion markers, never invented as work time.
-  if(minutes) addActivity('task:'+s.id,s.id,s.title,'task',completed-minutes*60000,completed,true);
+  const source=s.timeSource??currentRows.get(s.id)?.time_source??'estimate';
+  if(minutes&&source!=='pomodoro') addActivity('task:'+s.id,s.id,s.title,'task',completed-minutes*60000,completed,true);
   else activities.push({id:'task:'+s.id,taskId:s.id,title:s.title,kind:'task',start:s.completedAt!,end:s.completedAt!,estimated:false});
  }
  function distribution(kind:'lists'|'tags'|'priorities'):MetricBucket[] {
@@ -69,17 +70,29 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const heatmap:StatisticsResult['heatmap']=[];
  for(const s of final.completed) {const p=zonedParts(s.completedAt!,query.timeZone);let cell=heatmap.find(c=>c.day===p.day&&c.hour===p.hour);if(!cell){cell={day:p.day,hour:p.hour,count:0,taskIds:[]};heatmap.push(cell);}cell.count++;cell.taskIds.push(s.id);}
  let focusSeconds:number|null=start<Date.parse(focusFrom)?null:0;
- for(const i of dbAll('SELECT i.*,s.task_id FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE i.started_at < ?',[new Date(Math.max(cutoff,start)).toISOString()])) {
+ let recordedFocusSeconds=0;
+ const clock=JSON.parse(dbGet("SELECT value FROM app_metadata WHERE key='pomodoroState'")?.value??'null');
+ for(const i of dbAll('SELECT i.*,s.task_id,s.status AS session_status FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE i.started_at < ?',[new Date(Math.max(cutoff,start)).toISOString()])) {
   if(query.listId||query.tagId||query.priority!==undefined) {const s=states.get(i.task_id)?.snapshot;if(!s||!selected(s))continue;}
-  const intervalEnd=Date.parse(i.ended_at??i.checkpoint_at);
-  if(focusSeconds!==null) focusSeconds+=Math.max(0,Math.min(cutoff,intervalEnd)-Math.max(start,Date.parse(i.started_at)))/1000;
+  const running=i.session_status==='running';
+  let intervalEnd=Date.parse(i.ended_at??(running?new Date(Math.max(cutoff,start)).toISOString():i.checkpoint_at));
+  if(!i.ended_at&&running&&clock?.status==='running'&&clock.phase==='work'&&clock.currentTaskId===(i.task_id??null))intervalEnd=Math.min(intervalEnd,clock.deadline);
+  const seconds=Math.max(0,Math.min(cutoff,intervalEnd)-Math.max(start,Date.parse(i.started_at)))/1000;
+  recordedFocusSeconds+=seconds;if(focusSeconds!==null)focusSeconds+=seconds;
   if(query.mode==='day') addActivity('focus:'+i.id,i.task_id,states.get(i.task_id)?.snapshot.title ?? currentRows.get(i.task_id)?.title ?? '自由专注','focus',Date.parse(i.started_at),intervalEnd,false);
  }
  const overdue=partial?null:final.overdue.length;
+ const boardSnapshots=[...states.values()].map(v=>v.snapshot).filter(s=>!s.isArchived&&!s.deletedAt&&selected(s)&&(
+   s.status==='done'?!!s.completedAt&&dayInZone(s.completedAt,query.timeZone)===finalDay:
+   s.status==='todo'&&(s.plannedDate===finalDay||!!s.dueDate&&dayInZone(s.dueDate,query.timeZone)===finalDay)
+ ));
+ const boardEstimatedSeconds=boardSnapshots.reduce((sum,s)=>sum+((s.timeSource??currentRows.get(s.id)?.time_source)==='pomodoro'?0:(estimate(s)??0)*60),0);
+ const boardCompleted=final.completed,boardUnfinished=boardSnapshots.filter(s=>s.status==='todo');
  return {query,from:range.from,to:range.to,asOf:new Date(Math.max(cutoff,start)).toISOString(),version:dbGet('PRAGMA user_version').user_version,coverageFrom:coverage,partial,
  created:final.created.length,completed:final.completed.length,dueOpen:partial?null:final.dueOpen.length,overdue,
  rate:overdue===null||final.completed.length+overdue===0?null:final.completed.length/(final.completed.length+overdue),focusSeconds,
  trends,lists:distribution('lists'),tags:distribution('tags'),priorities:distribution('priorities'),heatmap,
  tasks:{created:metric(final.created),completed:metric(final.completed),dueOpen:partial?[]:metric(final.dueOpen),overdue:partial?[]:metric(final.overdue)},
- daily:{unfinished:metric(unfinished),rate:final.completed.length+unfinished.length ? final.completed.length/(final.completed.length+unfinished.length) : null,activities:activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id))}};
+ daily:{unfinished:metric(unfinished),rate:final.completed.length+unfinished.length ? final.completed.length/(final.completed.length+unfinished.length) : null,activities:activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id))},
+ board:{estimatedSeconds:boardEstimatedSeconds,pomodoroSeconds:recordedFocusSeconds,totalSeconds:boardEstimatedSeconds+recordedFocusSeconds,completed:metric(boardCompleted),unfinished:metric(boardUnfinished)}};
 }

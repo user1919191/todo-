@@ -4,6 +4,7 @@ export interface HistorySnapshot {
  dueDate: string | null; plannedDate: string | null; listId: string; listName: string; groupId: string | null;
  priority: number; deletedAt: string | null; isArchived: boolean; tags: { id: string; name: string }[];
  estimatedMinutes?: number | null; groupName?: string;
+ timeSource?:'estimate'|'pomodoro';focusSeconds?:number;
 }
 let candidates = new Map<string, string | null>();
 let enabled = false;
@@ -16,6 +17,7 @@ export function snapshotTask(id: string): HistorySnapshot | null {
  completedAt: row.completed_at, dueDate: row.due_date, plannedDate: row.planned_date, listId: row.list_id,
  listName: row.list_id === 'inbox' ? '无项目' : row.list_name, groupId: row.project_group_id,
  estimatedMinutes: row.estimated_minutes ?? null, groupName: row.project_group_id ? dbGet('SELECT name FROM project_groups WHERE id=?', [row.project_group_id])?.name ?? '未分组' : '未分组',
+ timeSource:row.time_source??'estimate',focusSeconds:row.focus_seconds??0,
  priority: row.priority, deletedAt: row.deleted_at, isArchived: !!(row.is_archived || row.list_archived),
  tags: dbAll('SELECT g.id, g.name FROM tags g JOIN task_tags tt ON tt.tag_id = g.id WHERE tt.task_id = ? ORDER BY g.id', [id]) };
 }

@@ -91,6 +91,7 @@ async function quit() {
   const files = asar.listPackage(packed);
   assert.ok(files.some(file => file.replaceAll('\\', '/').endsWith('/node_modules/sql.js/dist/sql-wasm.wasm')));
   assert.ok(!files.some(file => /(?:^|[\\/])(?:\.audit|tests)(?:[\\/]|$)|ticklike\.db$/.test(file)), 'No test database or test code in ZIP');
+  assert.ok(!files.some(file => /(?:reminder-test|crash-probe|benchmark)\.cjs$/.test(file)), 'No generated test harness in ZIP');
   console.log('ZIP CRC, runtime, documentation, version and build contents verified.');
   await launch();
   const created = await evaluate(`(async()=>{
@@ -117,7 +118,7 @@ async function quit() {
     release: 'V8', version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
     archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
-    functionalChecks: { coreTests: 34, uiPassed: ui.filter(item => item.passed).length, uiFailed: ui.filter(item => item.passed === false).length },
+    functionalChecks: { coreTests: 37, uiPassed: ui.filter(item => item.passed).length, uiFailed: ui.filter(item => item.passed === false).length },
     screenshot: '.audit/portable-v8-running.png', isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, 'docs/release-v8-verification.json'), JSON.stringify(report, null, 2) + '\n');

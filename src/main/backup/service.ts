@@ -1,3 +1,6 @@
+import { upgradeAgentSnapshot } from '../db/schema-agent';
+import { upgradeAgentHistorySnapshot } from '../db/schema-agent-history';
+import { upgradeTodaySnapshot } from '../db/schema-today';
 import { upgradeV6Snapshot } from '../db/schema-v6';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,6 +67,9 @@ function decode(file: string) {
   try {
     if (rows(db, 'PRAGMA quick_check')[0]?.quick_check !== 'ok' || rows(db, 'PRAGMA foreign_key_check').length) throw new Error('备份数据校验失败');
     upgradeV6Snapshot(db);
+    upgradeAgentSnapshot(db);
+    upgradeAgentHistorySnapshot(db);
+    upgradeTodaySnapshot(db);
     if (schema(db) !== schema(getDatabase()) || rows(db, "SELECT name FROM sqlite_master WHERE type IN ('trigger','view')").length) throw new Error('备份数据库版本或结构不兼容');
     if (!rows(db, "SELECT id FROM lists WHERE id = 'inbox'").length) throw new Error('备份缺少收件箱');
     const attachments = rows(db, 'SELECT id, name FROM task_attachments');

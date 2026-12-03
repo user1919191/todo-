@@ -202,6 +202,8 @@ export interface ElectronAPI {
 
   // Reminders
   reminders: {
+    pomodoro: (job: import('./scheduled-reminder').PomodoroReminder | null, cancelId?: string) => Promise<void>;
+    onPomodoroDue: (callback: () => void) => () => void;
     create: (data: CreateReminderDto) => Promise<Reminder>;
     delete: (id: string) => Promise<void>;
   };

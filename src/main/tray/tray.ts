@@ -1,3 +1,4 @@
+import { showAgent, toggleAgent } from '../windows/agent';
 import { Tray, Menu, nativeImage, BrowserWindow, app, type NativeImage } from 'electron';
 import path from 'path';
 import { IPC_CHANNELS } from '../../../types/ipc';
@@ -34,6 +35,7 @@ export function createTray(mainWindow: BrowserWindow): void {
         mainWindow.webContents.send(IPC_CHANNELS.APP_QUICK_ADD);
       },
     },
+    { label: '显示 TodoAgent', click: () => { showAgent(); } },
     { type: 'separator' },
     {
       label: '退出',

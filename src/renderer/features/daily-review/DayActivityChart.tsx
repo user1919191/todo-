@@ -1,6 +1,6 @@
 import type { DayActivity } from '../../../../types/features';
 
-export function DayActivityChart({ activities, day, onOpen }: { activities: DayActivity[]; day: string; onOpen: (id: string) => void }) {
+export function DayActivityChart({ activities, day, onOpen,prefix='昨日' }: { activities: DayActivity[]; day: string; onOpen: (id: string) => void;prefix?:'今日'|'昨日' }) {
   const start = new Date(day + 'T00:00:00').getTime();
   const next = new Date(day + 'T00:00:00'); next.setDate(next.getDate() + 1);
   const position=(value:string)=>{
@@ -10,8 +10,8 @@ export function DayActivityChart({ activities, day, onOpen }: { activities: DayA
     return (date.getHours()+date.getMinutes()/60+date.getSeconds()/3600)/24*100;
   };
   const clock = (value: string) => new Date(value).toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit',hour12:false});
-  return <section className="day-activity" aria-label="昨日24小时活动分布">
-    <div className="review-section-heading"><div><h3>昨日 24 小时</h3><p>任务按完成时间向前推算预计耗时；番茄钟按实际专注时段显示，暂停时间不计入。</p></div><div className="activity-legend"><span className="task">任务预计区间</span><span className="focus">番茄钟实际区间</span></div></div>
+  return <section className="day-activity" aria-label={prefix+'24小时活动分布'}>
+    <div className="review-section-heading"><div><h3>{prefix} 24 小时</h3><p>任务按完成时间向前推算预计耗时；番茄钟按实际专注时段显示，暂停时间不计入。</p></div><div className="activity-legend"><span className="task">任务预计区间</span><span className="focus">番茄钟实际区间</span></div></div>
     <div className="activity-scroll"><div className="activity-chart">
       <div className="activity-axis"><span>活动</span><div>{Array.from({length:25},(_,hour)=><span key={hour} style={{left:`${hour/24*100}%`}}>{String(hour).padStart(2,'0')}:00</span>)}</div></div>
       {(['task','focus'] as const).map(kind => <div className="activity-group" key={kind}>

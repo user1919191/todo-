@@ -1,0 +1,33 @@
+{
+  "release": "TodoAgent with documentation",
+  "version": "1.0.4",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-03T11:35:49.517Z",
+  "artifact": "release/DoList-Agent-win-x64-with-docs-20261203.zip",
+  "bytes": 173493783,
+  "sha256": "099d1784544f33659224b2f2e41280d07b10981d3fda4cc41cef4f86736789ce",
+  "archive": {
+    "entries": 82,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "functionalChecks": {
+    "coreTests": 37,
+    "uiPassed": 47,
+    "uiFailed": 0
+  },
+  "screenshot": ".audit/agent-export-running.png",
+  "isolatedData": ".audit/portable-v8-9nuPKj/profile"
+}

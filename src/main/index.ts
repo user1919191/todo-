@@ -1,3 +1,7 @@
+import { registerAgent, stopAgentWindows } from './windows/agent';
+import { initPomodoro, pomodoroDue } from './services/pomodoro';
+import { startDispatcher, stopDispatcher } from './notifications/dispatcher';
+import { allowDesktopWindow } from './ipc/validated-ipc';
 import { registerReminderPopup } from './reminders/popup';
 import { registerFeatureHandlers } from './ipc/features';
 import { recoverFocus, stopFocus, suspendFocus, resumeFocus } from './services/focus';
@@ -40,6 +44,7 @@ const createWindow = () => {
     icon: path.join(__dirname, '../../resources/icon.png'),
   });
 
+  allowDesktopWindow(mainWindow);
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();
   });
@@ -135,6 +140,7 @@ if (!gotTheLock) {
     registerReminderHandlers();
     registerFeatureHandlers();
     recoverFocus();
+    initPomodoro();
 
     // App-level IPC handlers
     ipcMain.handle(IPC_CHANNELS.APP_GET_VERSION, () => {
@@ -208,18 +214,20 @@ if (!gotTheLock) {
     // Create window
     createWindow();
     registerReminderPopup(mainWindow!);
+    startDispatcher();
 
     // Create system tray
     createTray(mainWindow!);
 
     // Register global shortcuts
     registerGlobalShortcuts();
+    registerAgent(mainWindow!);
 
     // Setup auto launch
     // Preserve the user's existing login-item preference.
 
     // Start reminder scheduler
-    startScheduler();
+    startScheduler(() => { pomodoroDue(); mainWindow?.webContents.send('app:pomodoroDue'); });
     powerMonitor.on('suspend', suspendFocus);
     powerMonitor.on('resume', () => {
       resumeFocus();
@@ -257,6 +265,8 @@ if (!gotTheLock) {
       return;
     }
     isQuitting = true;
+    stopAgentWindows();
+    stopDispatcher();
     stopScheduler();
   });
 }

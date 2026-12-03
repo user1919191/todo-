@@ -50,6 +50,8 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
   estimatedMinutes: number | null;
+  timeSource?:'estimate'|'pomodoro';
+  focusSeconds?:number;
   workflowStage: WorkflowStage;
   boardOrder: number;
   predecessorId: string | null;

@@ -1,6 +1,6 @@
 const {app,globalShortcut}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
-const root=process.cwd();
+const root=path.resolve(process.env.DOLIST_PROBE_ROOT||process.cwd());
 app.setPath('userData',process.env.DOLIST_PROBE_DATA);
 app.requestSingleInstanceLock=()=>true;
 globalShortcut.register=()=>false;

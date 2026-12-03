@@ -10,6 +10,8 @@ import { validateIpcArgs } from '../src/main/ipc/validated-ipc';
 import { IPC_CHANNELS } from '../types/ipc';
 import { scanUnusedAttachments, cleanupUnusedAttachments } from '../src/main/maintenance/attachments';
 import { usePomodoroStore } from '../src/renderer/features/pomodoro/pomodoroStore';
+import { MinuteWheel } from '../src/main/scheduler/minute-wheel';
+import { recoverFocus, stopFocus,focusCommand } from '../src/main/services/focus';
 import { flushDatabase, getSaveStatus, exportDatabaseSnapshot, replaceDatabaseSnapshot } from '../src/main/db/client';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { exportBackup, inspectBackup, restoreBackup } from '../src/main/backup/service';
@@ -35,6 +37,89 @@ import { useTaskStore } from '../src/renderer/features/tasks/store';
 import type { Task } from '../types/models';
 const dataPath = (globalThis as any).__TEST_DATA_PATH__;
 const today = '2026-09-09';
+
+test('今日专注统计：预估与番茄拆分、关联清空预估、完成回填并防重复，支持列表和批量及看板',async()=>{
+  await initDatabase(dataPath);
+  const now=new Date(),day=localDay(now),project=listRepo.create({name:'专注口径专项'});
+  dbRun("UPDATE app_metadata SET value=? WHERE key IN ('historyAvailableFrom','focusAvailableFrom')",[new Date(now.getTime()-86400000).toISOString()]);
+  const estimated=taskRepo.create({title:'预估工作',listId:project.id,plannedDate:day,estimatedMinutes:45});
+  const focused=taskRepo.create({title:'番茄工作',listId:project.id,plannedDate:day,estimatedMinutes:120});
+  const id='focus-accounting-test',start=new Date(now.getTime()-90*60000).toISOString(),pause=new Date(now.getTime()-60*60000).toISOString(),resume=new Date(now.getTime()-30*60000).toISOString();
+  focusCommand({action:'start',sessionId:id,taskId:focused.id,targetSeconds:7200},start);
+  assert.equal(taskRepo.findById(focused.id)!.estimatedMinutes,null);assert.equal(taskRepo.findById(focused.id)!.timeSource,'pomodoro');
+  focusCommand({action:'pause',sessionId:id},pause);focusCommand({action:'resume',sessionId:id},resume);
+  taskRepo.update(focused.id,{status:'done',restoreCompletedAt:now.toISOString()});
+  const done=taskRepo.findById(focused.id)!;assert.equal(done.estimatedMinutes,60);assert.equal(done.focusSeconds,3600);
+  assert.equal(dbGet('SELECT status FROM focus_sessions WHERE id=?',[id]).status,'finished');
+  focusCommand({action:'resume',sessionId:id});assert.equal(dbGet('SELECT status FROM focus_sessions WHERE id=?',[id]).status,'finished');
+  const stats=queryStatistics({mode:'day',date:day,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,listId:project.id},new Date(now.getTime()+1000));
+  assert.equal(stats.board.estimatedSeconds,45*60);assert.equal(stats.board.pomodoroSeconds,3600);assert.equal(stats.board.totalSeconds,105*60);
+  assert.ok(stats.board.completed.some(t=>t.id===focused.id));assert.ok(stats.board.unfinished.some(t=>t.id===estimated.id));
+  assert.ok(!stats.daily.activities.some(a=>a.taskId===focused.id&&a.kind==='task'&&a.estimated));
+  const batch=taskRepo.create({title:'批量完成番茄',listId:project.id,plannedDate:day,estimatedMinutes:100});
+  focusCommand({action:'start',sessionId:'batch-focus',taskId:batch.id,targetSeconds:1500},start);focusCommand({action:'finish',sessionId:'batch-focus'},pause);
+  taskRepo.bulkUpdate([batch.id],{status:'done'});assert.equal(taskRepo.findById(batch.id)!.estimatedMinutes,30);
+  const board=taskRepo.create({title:'看板完成番茄',listId:project.id,plannedDate:day,estimatedMinutes:100});
+  focusCommand({action:'start',sessionId:'board-focus',taskId:board.id,targetSeconds:1500},start);focusCommand({action:'finish',sessionId:'board-focus'},pause);
+  moveOnBoard(board.id,'done',null);assert.equal(taskRepo.findById(board.id)!.estimatedMinutes,30);
+});
+
+test('流程总览只显示依赖链和含子任务的任务，不让独立任务触发500项限制',()=>{
+  const project=listRepo.create({name:'流程过滤专项'}),root=taskRepo.create({title:'链首',listId:project.id}),child=taskRepo.create({title:'链尾',listId:project.id,predecessorId:root.id});
+  const withSub=taskRepo.create({title:'子任务根',listId:project.id});subtaskRepo.create({taskId:withSub.id,title:'步骤'});
+  const standalone=taskRepo.create({title:'独立任务',listId:project.id});
+  dbRunMany('INSERT INTO tasks(id,list_id,title) VALUES (?,?,?)',Array.from({length:510},(_,i)=>['standalone-flow-'+i,project.id,'独立'+i]));
+  const result=taskFlow({listId:project.id});assert.deepEqual(new Set(result.tasks.map(t=>t.id)),new Set([root.id,child.id,withSub.id]));assert.equal(taskFlow({rootId:standalone.id}).tasks.length,0);
+});
+test('分钟时间轮：120分钟、同槽多任务、取消改期、跨日与唤醒补发且不重复', () => {
+  const wheel = new MinuteWheel<{id:string;dueAt:number}>();
+  const noon = Date.parse('2026-12-03T12:00:00+08:00');
+  const end = noon + 120 * 60000;
+  wheel.put({id:'pomodoro',dueAt:end}); wheel.put({id:'task',dueAt:end});
+  wheel.put({id:'canceled',dueAt:end}); wheel.remove('canceled');
+  wheel.put({id:'rescheduled',dueAt:end}); wheel.put({id:'rescheduled',dueAt:end+60000});
+  assert.deepEqual(wheel.drain(end-1),[]);
+  assert.deepEqual(wheel.drain(end).map(j=>j.id),['pomodoro','task']);
+  assert.deepEqual(wheel.drain(end),[]);
+  assert.deepEqual(wheel.drain(end+60000).map(j=>j.id),['rescheduled']);
+  wheel.put({id:'seconds',dueAt:end+60001});
+  assert.deepEqual(wheel.drain(end+60001),[]);
+  assert.deepEqual(wheel.drain(end+120000).map(j=>j.id),['seconds']);
+  wheel.put({id:'next-day',dueAt:noon+86400000});
+  wheel.put({id:'sleep',dueAt:end+3600000});
+  assert.deepEqual(wheel.drain(noon+2*86400000).map(j=>j.id),['sleep','next-day']);
+  assert.deepEqual(wheel.drain(noon+2*86400000),[]);
+});
+
+test('番茄钟时长边界为1至150分钟，计时更新不会重复写本地存储', () => {
+  const store=usePomodoroStore;
+  store.getState().reset();
+  store.getState().updateSettings({workDuration:120,shortBreakDuration:150,longBreakDuration:999});
+  assert.equal(store.getState().timeRemaining,7200);
+  assert.equal(store.getState().settings.longBreakDuration,150);
+  store.getState().updateSettings({workDuration:0});
+  assert.equal(store.getState().settings.workDuration,1);
+  const original=localStorage.setItem;
+  let writes=0;
+  localStorage.setItem=(key,value)=>{writes++;original(key,value);};
+  try {
+    store.getState().start();
+    for(let i=0;i<60;i++) store.setState({timeRemaining:60-i});
+    assert.equal(writes,0);
+  } finally {localStorage.setItem=original;store.getState().reset();store.getState().updateSettings({workDuration:25,shortBreakDuration:5,longBreakDuration:15});}
+});
+
+test('空闲专注检查点不会产生数据库写入', async () => {
+  await initDatabase(dataPath); flushDatabase();
+  const original=globalThis.setInterval;
+  let checkpoint:(()=>void)|undefined;
+  globalThis.setInterval=((handler:()=>void,ms:number)=>{checkpoint=handler;return original(handler,ms);}) as typeof setInterval;
+  try {
+    recoverFocus(); assert.ok(checkpoint); checkpoint();
+    assert.equal(getSaveStatus().pending,false);
+    stopFocus(); assert.equal(getSaveStatus().pending,false);
+  } finally {globalThis.setInterval=original;stopFocus();closeDatabase();}
+});
 const task = (data: Partial<Task> = {}): Task => ({ id: 'a', listId: 'inbox', title: '任务', notes: null, status: 'todo', priority: 0, startDate: null, dueDate: null, plannedDate: null, completedAt: null, completion: 0, sortOrder: 0, isArchived: false, repeatRuleId: null, createdAt: '2026-09-09T01:00:00Z', updatedAt: '2026-09-09T01:00:00Z', ...data });
 test('今日计划独立于截止日期，合并去重并保留待重排任务', () => {
   const both = task({ plannedDate: today, dueDate: '2026-09-09T12:00:00+08:00' });
