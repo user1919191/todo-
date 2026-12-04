@@ -1,6 +1,6 @@
 import { safeIpc as ipcMain } from './validated-ipc';
 import { BrowserWindow } from 'electron';
-import { getReminderSoundData, getReminderSoundSettings, pickReminderSound, setLegacyReminderSound, setReminderSoundMode } from '../reminders/sound';
+import { getReminderSoundData, getReminderSoundSettings, pickReminderSound, setLegacyReminderSound, setReminderSoundMode, setReminderSoundVolume } from '../reminders/sound';
 import { IPC_CHANNELS } from '../../../types/ipc';
 import { queryStatistics } from '../services/statistics';
 import { claimReview, markReview } from '../services/review';
@@ -28,5 +28,6 @@ export function registerFeatureHandlers() {
  ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_SETTINGS,()=>getReminderSoundSettings());
  ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_MODE,(_,mode)=>setReminderSoundMode(mode));
  ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_PICK,event=>pickReminderSound(BrowserWindow.fromWebContents(event.sender)));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_VOLUME,(_,volume:number)=>setReminderSoundVolume(volume));
  ipcMain.handle(IPC_CHANNELS.FEATURE_SOUND_PREVIEW,()=>getReminderSoundData());
 }

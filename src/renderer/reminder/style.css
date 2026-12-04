@@ -11,3 +11,12 @@ body { font: 13px/1.45 'Segoe UI Variable', 'Microsoft YaHei UI', sans-serif; co
 .reminder-confirm { padding: 5px 12px; flex: none; background: #6380f0; border: none; border-radius: 7px; color: #fff; font: inherit; font-size: 11px; font-weight: 650; cursor: pointer; }
 .reminder-confirm:hover { background: #7993f5; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#reminder.is-alerting { animation: reminder-shake 200ms ease-in-out 10; }
+@keyframes reminder-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #reminder.is-alerting { animation: none; border-color: #a3b8ff; box-shadow: inset 0 0 0 2px #a3b8ff; }
+}

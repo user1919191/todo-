@@ -40,7 +40,7 @@ const rules: Record<string, Rule[]> = {
  'feature:reviewClaim':[string(100,true)], 'feature:reviewMark':[id,bool],
  'feature:exportPreview':[object({ids:optional(array(id)),includeAttachments:bool})],
  'feature:exportSave':[id], 'feature:focus':[object({action:oneOf(['start','pause','resume','finish']),sessionId:id,taskId:optional(nullable(id)),targetSeconds:optional(integer)})],
- 'feature:reminderSoundSet':[bool], 'feature:soundMode':[oneOf(['default','custom','off'])],
+ 'feature:reminderSoundSet':[bool], 'feature:soundVolume':[value=>{if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)throw new Error('音量无效');}], 'feature:soundMode':[oneOf(['default','beep','doorbell','custom','off'])],
  'tasks:list':[optional(object({listId:optional(id),status:optional(oneOf(['todo','done','all'])),priority:optional(oneOf([0,1,2,3])),tagId:optional(id),dueDate:optional(oneOf(['today','week','month','overdue'])),search:optional(string(10000))}))],
  'tasks:create':[object({...taskFields,title:string(10000,true),listId:id,tags:optional(array(id)),attachments:optional(array(attachment))})],
  'tasks:update':[id,object({...taskFields,tags:optional(array(id))})], 'tasks:bulkUpdate':[array(id),object({plannedDate:taskFields.plannedDate,dueDate:taskFields.dueDate,listId:taskFields.listId,status:taskFields.status,priority:taskFields.priority,workflowStage:taskFields.workflowStage,estimatedMinutes:taskFields.estimatedMinutes,dependencyConfirmation:taskFields.dependencyConfirmation})],

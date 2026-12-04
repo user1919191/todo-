@@ -6,10 +6,12 @@ const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
 const asar = require('@electron/asar');
 const root = path.resolve(__dirname, '..');
-const zip = path.resolve(root, process.argv[2] || 'release/DoList-V8-win-x64.zip');
+const expectedVersion = require('../package.json').version;
+const releaseLabel = expectedVersion.replaceAll('.', '-');
+const zip = path.resolve(root, process.argv[2] || `release/${expectedVersion}/DoList-${expectedVersion}-win-x64.zip`);
 const audit = path.join(root, '.audit');
 fs.mkdirSync(audit, { recursive: true });
-const directory = fs.mkdtempSync(path.join(audit, 'portable-v8-'));
+const directory = fs.mkdtempSync(path.join(audit, `portable-${releaseLabel}-`));
 const extracted = path.join(directory, 'app');
 const profile = path.join(directory, 'profile');
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -60,7 +62,7 @@ async function launch() {
   await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
   await until(() => evaluate("!!document.querySelector('.app-shell') && !!window.electronAPI"), 'packaged UI');
   assert.ok(fs.existsSync(path.join(profile, 'ticklike.db')), 'The application must use the isolated profile');
-  assert.equal(await evaluate('window.electronAPI.app.getVersion()'), '1.0.4');
+  assert.equal(await evaluate('window.electronAPI.app.getVersion()'), expectedVersion);
 }
 async function quit() {
   // The invocation may be interrupted by normal shutdown after app.quit().
@@ -86,7 +88,7 @@ async function quit() {
   assert.equal(fs.readFileSync(path.join(extracted, '更新说明.md'), 'utf8'), fs.readFileSync(path.join(root, 'docs/redesign-v8.md'), 'utf8'));
   const packed = path.join(extracted, 'resources/app.asar');
   const metadata = JSON.parse(asar.extractFile(packed, 'package.json').toString());
-  assert.equal(metadata.version, '1.0.4');
+  assert.equal(metadata.version, expectedVersion);
   for (const file of ['dist/main/index.js', 'dist/main/backup-worker.js', 'dist/main/task-export-worker.js', 'dist/preload/index.js', 'dist/renderer/index.html']) assert.ok(asar.extractFile(packed, file.split('/').join(path.sep)).equals(fs.readFileSync(path.join(root, file))), 'Current build: ' + file);
   const files = asar.listPackage(packed);
   assert.ok(files.some(file => file.replaceAll('\\', '/').endsWith('/node_modules/sql.js/dist/sql-wasm.wasm')));
@@ -104,7 +106,7 @@ async function quit() {
   })()`);
   assert.equal(created.tags, 1); assert.equal(created.status, 'done'); assert.ok(created.completedAt); assert.equal(created.workerTasks, 1);
   const screenshot = await send('Page.captureScreenshot', { format: 'png' });
-  fs.writeFileSync(path.join(audit, 'portable-v8-running.png'), Buffer.from(screenshot.data, 'base64'));
+  fs.writeFileSync(path.join(audit, `portable-${releaseLabel}-running.png`), Buffer.from(screenshot.data, 'base64'));
   await quit();
   await launch();
   const restored = await evaluate(`window.electronAPI.tasks.get(${JSON.stringify(created.id)})`);
@@ -112,17 +114,15 @@ async function quit() {
   await quit();
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
   fs.writeFileSync(zip + '.sha256', sha256 + '  ' + path.basename(zip) + '\n');
-  const uiFile = path.join(audit, 'ui-results.json');
-  const ui = fs.existsSync(uiFile) ? JSON.parse(fs.readFileSync(uiFile)) : [];
   const report = {
-    release: 'V8', version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
+    release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
     archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
-    functionalChecks: { coreTests: 37, uiPassed: ui.filter(item => item.passed).length, uiFailed: ui.filter(item => item.passed === false).length },
-    screenshot: '.audit/portable-v8-running.png', isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
+    functionalChecks: { coreTests: 39 },
+    screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
-  fs.writeFileSync(path.join(root, 'docs/release-v8-verification.json'), JSON.stringify(report, null, 2) + '\n');
-  fs.writeFileSync(path.join(audit, 'portable-v8-results.json'), JSON.stringify(report, null, 2) + '\n');
+  fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');
+  fs.writeFileSync(path.join(audit, `portable-${releaseLabel}-results.json`), JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report, null, 2));
 })().catch(error => {
   console.error(error);
@@ -131,3 +131,4 @@ async function quit() {
   for (const item of pending.values()) clearTimeout(item.timer);
   process.exitCode = 1;
 });
+

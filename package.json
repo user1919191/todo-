@@ -1,7 +1,7 @@
 {
   "name": "dolist",
   "productName": "DoList",
-  "version": "1.0.4",
+  "version": "1.0.9",
   "description": "DoList - 简洁高效的任务管理应用",
   "main": "dist/main/index.js",
   "scripts": {
@@ -102,7 +102,7 @@
         "to": "LICENSE.txt"
       }
     ],
-    "artifactName": "DoList-V8-win-${arch}.${ext}",
+    "artifactName": "DoList-${version}-win-${arch}.${ext}",
     "win": {
       "icon": "resources/icon.ico",
       "target": [

@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { useUIStore } from './uiStore';
 
-const REPOSITORY_URL = 'https://github.com/sanqixy-sudo/DoList';
+const REPOSITORY_URL = 'https://github.com/user1919191/todo-';
 type Page = 'agent-history' | 'agent' | 'feishu' | 'appearance' | 'sound' | 'backup' | 'export' | 'maintenance' | 'about';
 const pages = [
   { id: 'appearance', name: '外观', icon: Palette },

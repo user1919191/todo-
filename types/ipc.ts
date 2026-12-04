@@ -45,6 +45,7 @@ export const IPC_CHANNELS = {
   FEATURE_REMINDER_SOUND_SET: 'feature:reminderSoundSet',
   FEATURE_SOUND_SETTINGS: 'feature:soundSettings',
   FEATURE_SOUND_PICK: 'feature:soundPick',
+  FEATURE_SOUND_VOLUME: 'feature:soundVolume',
   FEATURE_SOUND_MODE: 'feature:soundMode',
   FEATURE_SOUND_PREVIEW: 'feature:soundPreview',
   // Tasks
@@ -136,7 +137,8 @@ export interface ElectronAPI {
     reminderSoundSet: (enabled: boolean) => Promise<void>;
     soundSettings: () => Promise<import('../src/main/reminders/sound').SoundSettings>;
     soundPick: () => Promise<import('../src/main/reminders/sound').SoundSettings | null>;
-    soundMode: (mode: 'default' | 'custom' | 'off') => Promise<import('../src/main/reminders/sound').SoundSettings>;
+    soundVolume: (volume: number) => Promise<import('../src/main/reminders/sound').SoundSettings>;
+    soundMode: (mode: import('../src/main/reminders/sound').SoundMode) => Promise<import('../src/main/reminders/sound').SoundSettings>;
     soundPreview: () => Promise<import('../src/main/reminders/sound').SoundData | null>
   };
   backup: { cancel: () => Promise<void>; getProgress: () => Promise<BackupProgress | null>; onProgress: (callback: (progress: BackupProgress | null) => void) => () => void; export: () => Promise<BackupResult | null>; preview: () => Promise<BackupPreview | null>; restore: (token: string) => Promise<{ safetyBackupPath: string }> };
