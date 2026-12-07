@@ -30,7 +30,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
     void window.electronAPI.features.statistics({ mode: 'day', date: day, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .then(data => { if (active) setResult(data); }).catch(() => { if (active) setError('昨日小结暂时无法生成，请重试。'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [today, reload]);
+  }, [today, reload, tasks]);
   useEffect(() => {
     if (!result || token) return;
     const claimed = sessionStorage.getItem('dolist-review-token'); if (!claimed) return;
@@ -41,7 +41,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
   const addable = useMemo(() => result?.daily.unfinished.filter(task => eligible.has(task.id)).map(task => task.id) ?? [], [result, eligible]);
   const open = (id: string) => {
     if (useTaskStore.getState().tasks.some(task => task.id === id)) useUIStore.getState().selectTask(id);
-    else setActionError('该任务已归档或删除，历史记录仍保留在小结中。');
+    else setActionError('该任务已归档或删除，请刷新小结后重试。');
   };
   async function addToday(ids: string[]) {
     const members = ids.filter(id => eligible.has(id) && !pendingRef.current.has(id));
@@ -83,7 +83,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
           <p>专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布中，任务优先使用自定义起止时间，否则按完成时间与预估时长推算；番茄钟按实际专注时段显示。</p>
-          <p>本版本起，未安排日期的未完成任务不计入昨日小结。</p>
+          <p>今天和昨天按任务最新保存的数据动态展示；前天及更早使用历史快照。未安排日期的未完成任务不计入昨日小结。</p>
         </details>
       </div>
     </>}

@@ -137,6 +137,46 @@ test('当日看板直接读取任务表，完成后的名称、项目和预估�
   assert.equal(reopened.board.estimatedSeconds,50*60);
 });
 
+test('昨日直接读取最新任务，编辑同步至小结和周月统计，跨日后使用历史',()=>{
+  const project=listRepo.create({name:'昨日动态专项'}),other=listRepo.create({name:'昨日新归属'});
+  const item=taskRepo.create({title:'昨日原名称',listId:project.id,plannedDate:'2026-09-08',estimatedMinutes:10});
+  dbRun('UPDATE tasks SET created_at=?,status=?,completed_at=? WHERE id=?',['2026-09-07T01:00:00Z','done','2026-09-08T07:00:00Z',item.id]);
+  dbRun('DELETE FROM task_events WHERE task_id=?',[item.id]);
+  const original=snapshotTask(item.id)!;
+  dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)',[item.id,'2026-09-08T07:00:00Z','done',JSON.stringify(original),JSON.stringify(original)]);
+  // Current task data deliberately differs from both event and completion snapshots.
+  taskRepo.update(item.id,{title:'昨日已改名称',listId:other.id,estimatedMinutes:40});
+  const now=new Date('2026-09-09T04:00:00Z');
+  for(const timeZone of ['Asia/Shanghai','America/New_York']) {
+    const query={mode:'day' as const,date:'2026-09-08',timeZone,listId:other.id};
+    const result=queryStatistics(query,now);
+    assert.equal(result.completed,1);assert.equal(result.tasks.completed[0].title,'昨日已改名称');
+    assert.equal(result.tasks.completed[0].listName,'昨日新归属');
+    assert.equal(result.daily.totalSeconds,40*60);assert.equal(result.board.estimatedSeconds,40*60);
+    assert.equal(result.daily.activities.find(a=>a.taskId===item.id)?.title,'昨日已改名称');
+    assert.equal(queryStatistics({...query,listId:project.id},now).completed,0);
+    for(const mode of ['week','month'] as const) {
+      const mixed=queryStatistics({...query,mode},now);
+      assert.equal(mixed.tasks.completed.filter(t=>t.id===item.id).length,1);
+      assert.equal(mixed.tasks.completed.find(t=>t.id===item.id)?.title,'昨日已改名称');
+      assert.equal(mixed.trends.find(t=>t.key==='2026-09-08')?.completed,1);
+    }
+    const historical=queryStatistics({...query,listId:project.id},new Date('2026-09-10T12:00:00Z'));
+    assert.equal(historical.tasks.completed[0].title,'昨日原名称');
+    assert.equal(historical.daily.totalSeconds,10*60);
+  }
+  taskRepo.update(item.id,{status:'todo',plannedDate:'2026-09-08',estimatedMinutes:50});
+  const query={mode:'day' as const,date:'2026-09-08',timeZone:'Asia/Shanghai',listId:other.id};
+  const reopened=queryStatistics(query,now);
+  assert.equal(reopened.completed,0);assert.equal(reopened.daily.unfinished[0].title,'昨日已改名称');
+  assert.equal(reopened.daily.totalSeconds,50*60);
+  taskRepo.update(item.id,{plannedDate:'2026-09-09'});
+  assert.equal(queryStatistics(query,now).daily.unfinished.length,0);
+  taskRepo.update(item.id,{plannedDate:'2026-09-08'});
+  taskRepo.trash([item.id]);
+  assert.equal(queryStatistics(query,now).daily.unfinished.length,0);
+});
+
 test('流程总览只显示依赖链和含子任务的任务，不让独立任务触发500项限制',()=>{
   const project=listRepo.create({name:'流程过滤专项'}),root=taskRepo.create({title:'链首',listId:project.id}),child=taskRepo.create({title:'链尾',listId:project.id,predecessorId:root.id});
   const withSub=taskRepo.create({title:'子任务根',listId:project.id});subtaskRepo.create({taskId:withSub.id,title:'步骤'});
@@ -754,7 +794,7 @@ test('恢复没有历史元数据的旧快照后立即建立基线', async () =>
   closeDatabase();
 });
 
-test('昨日小结保留日终状态、13至15点预计区间、跨午夜裁剪与真实专注暂停', async () => {
+test('前天小结保留日终状态、13至15点预计区间、跨午夜裁剪与真实专注暂停', async () => {
   await initDatabase(dataPath);
   const project=listRepo.create({name:'昨日区间测试',groupId:'default-group'});
   const complete=taskRepo.create({title:'两小时任务',listId:project.id,estimatedMinutes:120,plannedDate:'2026-09-08'});
@@ -775,7 +815,7 @@ test('昨日小结保留日终状态、13至15点预计区间、跨午夜裁剪�
       dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)',[item.id,done.completedAt,'done',JSON.stringify(done),JSON.stringify(done)]);
     }
   }
-  const noFocus=queryStatistics({mode:'day',date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id},new Date('2026-09-09T04:00:00Z'));
+  const noFocus=queryStatistics({mode:'day',date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id},new Date('2026-09-10T04:00:00Z'));
   assert.equal(noFocus.daily.estimatedSeconds,270*60);
   assert.equal(noFocus.daily.pomodoroSeconds,0);
   assert.equal(noFocus.daily.totalSeconds,270*60);
@@ -783,7 +823,7 @@ test('昨日小结保留日终状态、13至15点预计区间、跨午夜裁剪�
   for(const [index,from,to] of [[0,'2026-09-08T04:00:00.000Z','2026-09-08T04:25:00.000Z'],[1,'2026-09-08T06:00:00.000Z','2026-09-08T06:25:00.000Z'],[2,'2026-09-08T15:50:00.000Z','2026-09-08T16:10:00.000Z']] as const)
     dbRun('INSERT INTO focus_intervals(id,session_id,started_at,ended_at,checkpoint_at) VALUES (?,?,?,?,?)',['review-focus-'+index,'review-focus',from,to,to]);
   dbRun("UPDATE app_metadata SET value='2026-09-01T00:00:00Z' WHERE key IN ('historyAvailableFrom','focusAvailableFrom')");
-  const result=queryStatistics({mode:'day',date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id},new Date('2026-09-09T04:00:00Z'));
+  const result=queryStatistics({mode:'day',date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id},new Date('2026-09-10T04:00:00Z'));
   assert.equal(result.completed,2);assert.equal(result.daily.unfinished.length,1);assert.equal(result.daily.unfinished[0].id,pending.id);assert.equal(result.daily.rate,2/3);
   const block=result.daily.activities.find(a=>a.id==='task:'+complete.id)!;
   assert.equal(block.start,'2026-09-08T05:00:00.000Z');assert.equal(block.end,'2026-09-08T07:00:00.000Z');
@@ -798,11 +838,11 @@ test('昨日小结保留日终状态、13至15点预计区间、跨午夜裁剪�
   taskRepo.update(complete.id,{title:'完成后改名'});
   taskRepo.update(pending.id,{title:'未完成任务改名'});
   taskRepo.update(midnight.id,{title:'跨午夜任务改名'});
-  const renamed=queryStatistics(result.query,new Date('2026-09-09T04:00:00Z'));
+  const renamed=queryStatistics(result.query,new Date('2026-09-10T04:00:00Z'));
   const withoutVersion=(value:unknown)=>JSON.parse(JSON.stringify(value,(key,item)=>key==='version'?undefined:item));
   assert.deepEqual(withoutVersion(renamed),withoutVersion(result));
   for(const mode of ['week','month'] as const){
-    const mixed=queryStatistics({...result.query,mode,date:'2026-09-09'},new Date('2026-09-09T04:00:00Z'));
+    const mixed=queryStatistics({...result.query,mode,date:'2026-09-09'},new Date('2026-09-10T04:00:00Z'));
     assert.equal(mixed.tasks.completed.find(t=>t.id===complete.id)?.title,complete.title);
     assert.equal(mixed.trends.find(t=>t.key==='2026-09-08')?.completed,2);
   }
@@ -846,7 +886,7 @@ test('时间线已完成任务优先按截止时间，没有截止时间才按�
   assert.equal(invalidDue?.type,'completed');
 });
 
-test('昨日小结只计入有计划或截止日期的未完成任务，保留仅截止日期任务且不改变看板口径', async () => {
+test('历史小结只计入有计划或截止日期的未完成任务，保留仅截止日期任务且不改变看板口径', async () => {
   await initDatabase(dataPath);
   const project = listRepo.create({ name: '小结日期口径回归', groupId: 'default-group' });
   const completed = taskRepo.create({ title: '昨日完成', listId: project.id, estimatedMinutes: 10 });
@@ -864,7 +904,7 @@ test('昨日小结只计入有计划或截止日期的未完成任务，保留�
     }
   }
   dbRun("UPDATE app_metadata SET value='2026-09-01T00:00:00Z' WHERE key IN ('historyAvailableFrom','focusAvailableFrom')");
-  const result = queryStatistics({ mode: 'day', date: '2026-09-08', timeZone: 'Asia/Shanghai', listId: project.id }, new Date('2026-09-09T04:00:00Z'));
+  const result = queryStatistics({ mode: 'day', date: '2026-09-08', timeZone: 'Asia/Shanghai', listId: project.id }, new Date('2026-09-10T04:00:00Z'));
   assert.deepEqual(result.daily.unfinished.map(task => task.id).sort(), [planned.id, dueOnly.id].sort());
   assert.ok(!result.daily.unfinished.some(task => task.id === unscheduled.id));
   assert.ok(result.daily.unfinished.some(task => task.id === dueOnly.id));
