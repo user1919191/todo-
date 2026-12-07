@@ -162,6 +162,18 @@ Agent 默认关闭，没有内置公共 API Key。使用前需要配置自己的
 
 请通过「设置 → 备份与恢复」保存完整数据，不要在应用运行时直接复制数据库文件。Todo JSON 适合阅读和归档；任务总览导出全部未归档任务，今天页导出当天范围，设置中的数据导出可选择是否包含附件。JSON 导出最多支持 10000 项任务、单附件 16 MiB、附件合计 32 MiB、文件合计 64 MiB。
 
+## 运行示例
+<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/0efd7dc6-e454-4b0c-8a0e-5ebd8d2bb0a0" />
+
+<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/c3ff68fb-b1d4-4467-a0fc-30196553902f" />
+
+<img width="1578" height="800" alt="image" src="https://github.com/user-attachments/assets/88550349-a0f6-4552-987e-f030afd35f39" />
+
+<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/6e01ad75-b86a-4072-b0d7-3d201cf6c954" />
+
+<img width="1578" height="800" alt="image" src="https://github.com/user-attachments/assets/de4351f7-df9f-4746-8779-f29dac99142f" />
+
+
 ## 常用快捷键
 
 | 快捷键 | 操作 |
