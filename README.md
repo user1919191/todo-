@@ -1,7 +1,7 @@
 # DoList
 
 <p align="center">
-  <img src="https://cdn.nodeimage.com/i/3oplxDW7w8zkK98Yq1GbFgXSOvjI9tX2.webp" alt="DoList Logo" width="160" />
+  <img src="docs/assets/dolist-logo.jpg" alt="DoList Logo" width="160" />
 </p>
 
 <p align="center"><strong>把任务、计划和专注时间放在一起的 Windows 桌面应用</strong></p>
