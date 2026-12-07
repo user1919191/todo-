@@ -834,6 +834,18 @@ test('四列看板兼容旧待验收；时间线仅使用已完成任务的完�
   assert.equal(getTimelineEntry(task({status:'canceled',completedAt:'2026-09-08T07:00:00Z'})),null);
 });
 
+test('时间线已完成任务优先按截止时间，没有截止时间才按点击完成的时间',()=>{
+  const withDue=getTimelineEntry(task({status:'done',completedAt:'2026-09-08T07:00:00Z',dueDate:'2026-09-09T15:00:00Z'}));
+  assert.equal(withDue?.sortTime,Date.parse('2026-09-09T15:00:00Z'));
+  assert.equal(withDue?.type,'due');
+  const withoutDue=getTimelineEntry(task({status:'done',completedAt:'2026-09-08T07:00:00Z'}));
+  assert.equal(withoutDue?.sortTime,Date.parse('2026-09-08T07:00:00Z'));
+  assert.equal(withoutDue?.type,'completed');
+  const invalidDue=getTimelineEntry(task({status:'done',completedAt:'2026-09-08T07:00:00Z',dueDate:'invalid'}));
+  assert.equal(invalidDue?.sortTime,Date.parse('2026-09-08T07:00:00Z'));
+  assert.equal(invalidDue?.type,'completed');
+});
+
 test('昨日小结只计入有计划或截止日期的未完成任务，保留仅截止日期任务且不改变看板口径', async () => {
   await initDatabase(dataPath);
   const project = listRepo.create({ name: '小结日期口径回归', groupId: 'default-group' });

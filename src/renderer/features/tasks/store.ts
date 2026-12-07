@@ -32,11 +32,13 @@ function serial<T>(action: () => Promise<T>): Promise<T> {
 }
 // Canonical collection: changing a view never replaces task data.
 export const useTaskStore = create<TaskState>((set, get) => ({
-  undoInfo: null, applyBoardTasks: (updated,undo) => { const byId=new Map(updated.map(t=>[t.id,t]));revision++;set(state=>({tasks:state.tasks.map(t=>byId.get(t.id)??t),undoInfo:undo})); }, dismissUndo: () => set({ undoInfo: null }), drainWrites: () => writeTail.then(() => {}),
+  undoInfo: null, applyBoardTasks: (updated,undo) => { revision++; if (!updated.length) { set({ undoInfo: undo }); return; } const byId=new Map(updated.map(t=>[t.id,t]));set(state=>({tasks:state.tasks.map(t=>byId.get(t.id)??t),undoInfo:undo})); }, dismissUndo: () => set({ undoInfo: null }), drainWrites: () => writeTail.then(() => {}),
   undoChange: () => serial(async () => {
     const info = get().undoInfo; if (!info) return;
     const tasks = await window.electronAPI.tasks.undo(info.token);
-    const changes = new Map(tasks.map(task => [task.id, task])); revision++;
+    revision++;
+    if (!tasks.length) { set({ undoInfo: null }); return; }
+    const changes = new Map(tasks.map(task => [task.id, task]));
     set(state => ({ tasks: state.tasks.map(task => changes.get(task.id) ?? task), undoInfo: null }));
   }),
   trashedTasks: [], trashLoading: false, trashError: null, lastTrashedIds: [],
@@ -54,8 +56,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   bulkUpdateTasks: (ids, data) => serial(async () => {
     const result = await window.electronAPI.tasks.bulkUpdate(ids, data);
     const updated = result.tasks;
-    const byId = new Map(updated.map(task => [task.id, task]));
     revision++;
+    if (!updated.length) { set({ undoInfo: result.undo, lastTrashedIds: [] }); return; }
+    const byId = new Map(updated.map(task => [task.id, task]));
     set(state => ({ tasks: state.tasks.map(task => byId.get(task.id) ?? task), undoInfo: result.undo, lastTrashedIds: [] }));
   }),
   trashTasks: ids => serial(async () => {

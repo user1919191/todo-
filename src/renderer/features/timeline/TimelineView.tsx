@@ -31,6 +31,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useUIStore } from '@/features/settings/uiStore';
 import { TaskContextMenu } from '@/features/tasks/components/TaskContextMenu';
 import { useTaskStore } from '@/features/tasks/store';
+import { localDay } from '@/features/tasks/task-selectors';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../types/models';
 import { TaskTags } from '../tasks/components/TaskTags';
@@ -113,17 +114,20 @@ export function getEventWeight(type: TimelineEventType): number {
 }
 
 export function getTimelineEntry(task: Task): TimelineEntry | null {
-  const completedAt = toTimelineDate(task.completedAt);
-  if (task.status === 'done' && completedAt) {
-    return {
-      task,
-      date: startOfDay(completedAt),
-      type: 'completed',
-      sortTime: completedAt.getTime(),
-    };
-  }
+  if (task.status !== 'done') return null;
 
-  return null;
+  // 已完成任务：有截止时间按截止时间落位，否则按点击完成的时间落位。
+  const due = toTimelineDate(task.dueDate);
+  const completedAt = toTimelineDate(task.completedAt);
+  const anchor = due ?? completedAt;
+  if (!anchor) return null;
+
+  return {
+    task,
+    date: startOfDay(anchor),
+    type: due ? 'due' : 'completed',
+    sortTime: anchor.getTime(),
+  };
 }
 
 export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
@@ -149,33 +153,37 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
 
   const entriesByDate = useMemo(() => {
     const map = new Map<string, TimelineEntry[]>();
+    // 非"全部"视图只需保留范围内的日期，范围外的任务直接跳过，减少分桶与排序量。
+    const ranged = viewType !== 'all';
+    const from = dateRange.from.getTime();
+    const to = dateRange.to.getTime();
 
     tasks.forEach((task) => {
       const entry = getTimelineEntry(task);
       if (!entry) return;
+      if (ranged && (entry.date.getTime() < from || entry.date.getTime() > to)) return;
 
-      const key = format(entry.date, 'yyyy-MM-dd');
-      const existing = map.get(key) || [];
-      existing.push(entry);
-      map.set(key, existing);
+      const key = localDay(entry.date);
+      const existing = map.get(key);
+      if (existing) existing.push(entry);
+      else map.set(key, [entry]);
     });
 
-    map.forEach((entries, key) => {
+    map.forEach((entries) => {
       entries.sort((left, right) => {
         if (left.sortTime !== right.sortTime) return left.sortTime - right.sortTime;
         if (left.task.priority !== right.task.priority) return right.task.priority - left.task.priority;
 
         return right.task.updatedAt.localeCompare(left.task.updatedAt);
       });
-      map.set(key, entries);
     });
 
     return map;
-  }, [tasks]);
+  }, [tasks, viewType, dateRange]);
 
   const visibleEntries = useMemo(() => viewType === 'all'
     ? [...entriesByDate.values()].flat().sort((a, b) => a.sortTime - b.sortTime)
-    : days.flatMap(day => entriesByDate.get(format(day, 'yyyy-MM-dd')) ?? []), [viewType, entriesByDate, days]);
+    : days.flatMap(day => entriesByDate.get(localDay(day)) ?? []), [viewType, entriesByDate, days]);
 
   const navigatePrev = () => {
     if (viewType === 'week') {
@@ -273,7 +281,7 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
         <div>
           <h2 className="text-lg font-semibold">{todayOnly?'今天时间线':'时间线'}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {todayOnly?'仅显示今天完成的任务，按完成时间从早到晚排列。':'按完成时间从早到晚串联任务。未完成的任务不显示；自定义范围最多一年。'}
+            {todayOnly?'仅显示今天截止或完成的任务，按时间从早到晚排列。':'已完成任务按时间从早到晚串联：有截止时间的按截止时间，没有的按点击完成的时间。未完成的任务不显示；自定义范围最多一年。'}
           </p>
         </div>
 
@@ -336,7 +344,7 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
       <PagedCollection key={viewType + dateRange.from.toISOString() + dateRange.to.toISOString()} label="时间线" items={visibleEntries} renderItem={entry => (
         <TaskContextMenu task={entry.task}>
           <button className="timeline-entry completion-entry" onClick={() => selectTask(entry.task.id)}>
-            <time className="completion-time" dateTime={entry.task.completedAt!}>{format(new Date(entry.sortTime), 'yyyy/MM/dd HH:mm')}</time>
+            <time className="completion-time" dateTime={new Date(entry.sortTime).toISOString()}>{format(new Date(entry.sortTime), 'yyyy/MM/dd HH:mm')}</time>
             <span className="completion-node" aria-hidden="true"/>
             <span className="completion-content"><span className="block break-words text-sm font-medium">{entry.task.title}</span>
               {entry.task.notes && <span className="mt-1 line-clamp-2 break-words text-xs text-muted-foreground">{entry.task.notes}</span>}

@@ -1,7 +1,7 @@
 {
   "name": "dolist",
   "productName": "DoList",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "DoList - 简洁高效的任务管理应用",
   "main": "dist/main/index.js",
   "scripts": {

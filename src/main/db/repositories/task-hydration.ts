@@ -8,49 +8,55 @@ export function hydrateTasks(tasks: Task[]): Task[] {
 
   const taskIds = tasks.map((task) => task.id);
   const taskMap = new Map(tasks.map((task) => [task.id, task] as const));
-  const placeholders = buildPlaceholders(taskIds.length);
 
-  for (const row of dbAll('SELECT * FROM task_dependencies WHERE task_id IN (' + placeholders + ')', taskIds)) taskMap.get(row.task_id)!.predecessorId = row.predecessor_id;
-  const subtasks = dbAll(
-    `SELECT * FROM subtasks
-     WHERE task_id IN (${placeholders})
-     ORDER BY task_id ASC, sort_order ASC`,
-    taskIds
-  );
-  for (const row of subtasks) {
-    taskMap.get(row.task_id)?.subtasks?.push(mapRowToSubtask(row));
-  }
+  // 超大 IN 列表会让语句编译与参数绑定变慢，分批查询保持每条语句规模可控。
+  const CHUNK_SIZE = 500;
+  for (let offset = 0; offset < taskIds.length; offset += CHUNK_SIZE) {
+    const ids = taskIds.slice(offset, offset + CHUNK_SIZE);
+    const placeholders = buildPlaceholders(ids.length);
 
-  const tags = dbAll(
-    `SELECT tt.task_id, t.*
-     FROM task_tags tt
-     JOIN tags t ON t.id = tt.tag_id
-     WHERE tt.task_id IN (${placeholders})
-     ORDER BY tt.task_id ASC, t.name ASC`,
-    taskIds
-  );
-  for (const row of tags) {
-    taskMap.get(row.task_id)?.tags?.push(mapRowToTag(row));
-  }
+    for (const row of dbAll('SELECT * FROM task_dependencies WHERE task_id IN (' + placeholders + ')', ids)) taskMap.get(row.task_id)!.predecessorId = row.predecessor_id;
+    const subtasks = dbAll(
+      `SELECT * FROM subtasks
+       WHERE task_id IN (${placeholders})
+       ORDER BY task_id ASC, sort_order ASC`,
+      ids
+    );
+    for (const row of subtasks) {
+      taskMap.get(row.task_id)?.subtasks?.push(mapRowToSubtask(row));
+    }
 
-  const reminders = dbAll(
-    `SELECT * FROM reminders
-     WHERE task_id IN (${placeholders})
-     ORDER BY task_id ASC, remind_at ASC`,
-    taskIds
-  );
-  for (const row of reminders) {
-    taskMap.get(row.task_id)?.reminders?.push(mapRowToReminder(row));
-  }
+    const tags = dbAll(
+      `SELECT tt.task_id, t.*
+       FROM task_tags tt
+       JOIN tags t ON t.id = tt.tag_id
+       WHERE tt.task_id IN (${placeholders})
+       ORDER BY tt.task_id ASC, t.name ASC`,
+      ids
+    );
+    for (const row of tags) {
+      taskMap.get(row.task_id)?.tags?.push(mapRowToTag(row));
+    }
 
-  const attachments = dbAll(
-    `SELECT * FROM task_attachments
-     WHERE task_id IN (${placeholders})
-     ORDER BY task_id ASC, created_at DESC`,
-    taskIds
-  );
-  for (const row of attachments) {
-    taskMap.get(row.task_id)?.attachments?.push(mapRowToTaskAttachment(row));
+    const reminders = dbAll(
+      `SELECT * FROM reminders
+       WHERE task_id IN (${placeholders})
+       ORDER BY task_id ASC, remind_at ASC`,
+      ids
+    );
+    for (const row of reminders) {
+      taskMap.get(row.task_id)?.reminders?.push(mapRowToReminder(row));
+    }
+
+    const attachments = dbAll(
+      `SELECT * FROM task_attachments
+       WHERE task_id IN (${placeholders})
+       ORDER BY task_id ASC, created_at DESC`,
+      ids
+    );
+    for (const row of attachments) {
+      taskMap.get(row.task_id)?.attachments?.push(mapRowToTaskAttachment(row));
+    }
   }
 
   return tasks;

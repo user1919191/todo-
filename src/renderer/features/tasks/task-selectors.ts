@@ -3,11 +3,21 @@ import type { Task } from '../../../../types/models';
 export function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
+// 同一时间戳会被反复换算成本地日期，按原始值缓存避免重复解析。
+const dayCache = new Map<string, string | null>();
 export function dateDay(value: string | null): string | null {
   if (!value) return null;
-  if (validDay(value)) return value;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : localDay(date);
+  const cached = dayCache.get(value);
+  if (cached !== undefined) return cached;
+  let day: string | null;
+  if (validDay(value)) day = value;
+  else {
+    const date = new Date(value);
+    day = Number.isNaN(date.getTime()) ? null : localDay(date);
+  }
+  if (dayCache.size > 20000) dayCache.clear();
+  dayCache.set(value, day);
+  return day;
 }
 export function isTodayTask(task: Task, today: string): boolean {
   return task.status === 'todo' && (task.plannedDate === today || dateDay(task.dueDate) === today);

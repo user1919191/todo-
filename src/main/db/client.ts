@@ -425,6 +425,21 @@ export function dbRunMany(sql: string, rows: (string | number | null)[][]): void
 
 let composing = false;
 let commitEffects: (() => void)[] | null = null;
+// 事务里同一条 SQL 会重复出现，主题判定按语句缓存，避免逐条跑多条正则。
+const statementTopics = new Map<string, number>();
+function topicMask(sql: string): number {
+  let mask = statementTopics.get(sql);
+  if (mask === undefined) {
+    mask = (/\b(tasks|reminders|lists)\b/i.test(sql) ? 1 : 0)
+      | (/\b(tasks|subtasks|task_dependencies)\b/i.test(sql) ? 2 : 0)
+      | (/\b(lists|project_groups)\b/i.test(sql) ? 4 : 0)
+      | (/\b(tags|task_tags)\b/i.test(sql) ? 8 : 0)
+      | (/\breminders\b/i.test(sql) ? 16 : 0);
+    if (statementTopics.size > 500) statementTopics.clear();
+    statementTopics.set(sql, mask);
+  }
+  return mask;
+}
 export function afterDatabaseCommit(effect: () => void) {
   if (commitEffects) commitEffects.push(effect); else effect();
 }
@@ -452,13 +467,13 @@ export function dbTransaction(action: () => void): void {
       journalOffset = appendJournal(dbPath + '.journal', sequence, transaction);
     }
     db.run('COMMIT');
-    if (transaction.some(entry => /\b(tasks|reminders|lists)\b/i.test(entry.sql))) reminderRevision++;
-    for(const entry of transaction){
-      if(/\b(tasks|subtasks|task_dependencies)\b/i.test(entry.sql))changedTopics.add('tasks.changed');
-      if(/\b(lists|project_groups)\b/i.test(entry.sql))changedTopics.add('lists.changed');
-      if(/\b(tags|task_tags)\b/i.test(entry.sql))changedTopics.add('tags.changed');
-      if(/\breminders\b/i.test(entry.sql))changedTopics.add('reminders.changed');
-    }
+    let mask = 0;
+    for (const entry of transaction) mask |= topicMask(entry.sql);
+    if (mask & 1) reminderRevision++;
+    if (mask & 2) changedTopics.add('tasks.changed');
+    if (mask & 4) changedTopics.add('lists.changed');
+    if (mask & 8) changedTopics.add('tags.changed');
+    if (mask & 16) changedTopics.add('reminders.changed');
   } catch (error) {
     db.run('ROLLBACK');
     if (journalOffset !== null) rollbackJournal(dbPath + '.journal', journalOffset);

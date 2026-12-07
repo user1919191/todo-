@@ -11,6 +11,7 @@ import { ExportDialog } from './ExportDialog';
 import { DayMetrics } from '../../daily-review/DayMetrics';
 import { archiveSummary, groupOverviewTasks, type OverviewGrouping } from './dailyViewModel';
 import type { StatisticsResult } from '../../../../../types/features';
+import type { Task } from '../../../../../types/models';
 
 export function TaskWorkspace() {
   const scoped = useWorkspaceTasks();
@@ -34,29 +35,52 @@ export function TaskWorkspace() {
   const allTasks = useTaskStore(s => s.tasks);
   const groups = useMemo(() => {
     const sorted = [...tasks].sort((a, b) => a.sortOrder - b.sortOrder);
-    return { today: sorted.filter(task => isTodayTask(task, today)), todo: sorted.filter(task => task.status === 'todo'),
-      done: sorted.filter(task => task.status === 'done'), canceled: sorted.filter(task => task.status === 'canceled'),
-      reschedule: sorted.filter(task => needsReschedule(task, today)) };
+    // 一次遍历同时完成分组与项目统计，避免对全量任务反复筛选。
+    const todayTasks: Task[] = [], todo: Task[] = [], done: Task[] = [], canceled: Task[] = [], reschedule: Task[] = [];
+    const stats = new Map<string, { total: number; completed: number }>();
+    for (const task of sorted) {
+      if (task.status !== 'canceled') {
+        const value = stats.get(task.listId) ?? { total: 0, completed: 0 };
+        value.total++; value.completed += Number(task.status === 'done'); stats.set(task.listId, value);
+      }
+      if (task.status === 'done') { done.push(task); continue; }
+      if (task.status === 'canceled') { canceled.push(task); continue; }
+      todo.push(task);
+      if (isTodayTask(task, today)) todayTasks.push(task);
+      else if (needsReschedule(task, today)) reschedule.push(task);
+    }
+    return { today: todayTasks, todo, done, canceled, reschedule, stats };
   }, [tasks, today]);
   const projectGroups = useMemo(() => groupOverviewTasks(groups.todo, lists, today, grouping), [groups.todo, lists, today, grouping]);
-  const projectStats = useMemo(() => {
-    const stats = new Map<string, { total: number; completed: number }>();
-    for (const task of tasks) {
-      if (task.status === 'canceled') continue;
-      const value = stats.get(task.listId) ?? { total: 0, completed: 0 };
-      value.total++; value.completed += Number(task.status === 'done'); stats.set(task.listId, value);
+  const overdueByGroup = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const group of projectGroups) {
+      let overdue = 0;
+      for (const task of group.tasks) { const due = dateDay(task.dueDate); if (due && due < today) overdue++; }
+      counts.set(group.id, overdue);
     }
-    return stats;
-  }, [tasks]);
+    return counts;
+  }, [projectGroups, today]);
+  const projectStats = groups.stats;
   const metrics = useMemo(() => {
-    const todo = scoped.filter(task => task.status === 'todo');
+    let todo = 0, dueToday = 0, overdue = 0;
+    const projects = new Set<string>();
+    for (const task of scoped) {
+      if (task.status !== 'todo') continue;
+      todo++;
+      const due = dateDay(task.dueDate);
+      if (due === today) dueToday++; else if (due && due < today) overdue++;
+      if (task.listId !== 'inbox') projects.add(task.listId);
+    }
     return [
-      { label: '待办', value: todo.length, icon: ListChecks },
-      { label: '今日到期', value: todo.filter(task => dateDay(task.dueDate) === today).length, icon: CalendarDays },
-      { label: '已逾期', value: todo.filter(task => !!dateDay(task.dueDate) && dateDay(task.dueDate)! < today).length, icon: AlertCircle },
-      { label: '进行中的项目', value: new Set(todo.filter(task => task.listId !== 'inbox').map(task => task.listId)).size, icon: Folder },
+      { label: '待办', value: todo, icon: ListChecks },
+      { label: '今日到期', value: dueToday, icon: CalendarDays },
+      { label: '已逾期', value: overdue, icon: AlertCircle },
+      { label: '进行中的项目', value: projects.size, icon: Folder },
     ];
   }, [scoped, today]);
+  const doneSummary = useMemo(() => archiveSummary(groups.done), [groups.done]);
+  const canceledSummary = useMemo(() => archiveSummary(groups.canceled), [groups.canceled]);
   const [statistics, setStatistics] = useState<StatisticsResult | null>(null);
   useEffect(() => {
     if (view !== 'today') return;
@@ -119,7 +143,7 @@ export function TaskWorkspace() {
           </> : overview ? projectGroups.map(group => {
             const stats = projectStats.get(group.id);
             const rate = stats?.total ? stats.completed / stats.total * 100 : 0;
-            const overdue = group.tasks.filter(task => !!dateDay(task.dueDate) && dateDay(task.dueDate)! < today).length;
+            const overdue = overdueByGroup.get(group.id) ?? 0;
             return <div className="group-card" key={group.id}><TaskSection scrollRef={scrollRef} title={group.title} color={group.color} tasks={group.tasks} today={today} dateOrdered={grouping !== 'project'}
               headerExtra={<>{grouping === 'project' && group.id === 'inbox' && <span className="group-description">出现在任务总览</span>}
                 {!!overdue && <span className="overdue-pill">{overdue} 逾期</span>}
@@ -128,8 +152,8 @@ export function TaskWorkspace() {
           }) : <TaskSection scrollRef={scrollRef} title="待办任务" tasks={groups.todo} today={today} />}
           <button type="button" className="inline-add" onClick={openQuick}><Plus size={18} />添加任务<span>N</span></button>
           <div className="archive-divider">
-            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} collapsed tone="archive" summary={archiveSummary(groups.done)} />
-            <TaskSection scrollRef={scrollRef} title="已取消" tasks={groups.canceled} today={today} collapsed tone="archive" summary={archiveSummary(groups.canceled)} />
+            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} collapsed tone="archive" summary={doneSummary} />
+            <TaskSection scrollRef={scrollRef} title="已取消" tasks={groups.canceled} today={today} collapsed tone="archive" summary={canceledSummary} />
           </div>
           {view !== 'today' && !tasks.length && !error && <div className="today-empty"><Inbox size={32} strokeWidth={1.3} /><h2>这里还没有任务</h2><p>从一件小事开始，慢慢整理你的计划。</p></div>}
         </>}
