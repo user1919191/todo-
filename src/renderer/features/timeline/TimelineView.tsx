@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils';
 import type { Task } from '../../../../types/models';
 import { TaskTags } from '../tasks/components/TaskTags';
 
-type TimelineViewType = 'week' | 'month' | 'custom';
+type TimelineViewType = 'week' | 'month' | 'custom' | 'all';
 export type TimelineEventType = 'completed' | 'planned' | 'due' | 'start';
 
 export interface TimelineEntry {
@@ -139,12 +139,12 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
 
   useEffect(()=>{if(todayOnly)setDateRange({from:new Date(today+'T00:00:00'),to:new Date(today+'T00:00:00')});},[today,todayOnly]);
   const days = useMemo(
-    () =>
+    () => viewType === 'all' ? [] :
       eachDayOfInterval({
         start: dateRange.from,
         end: dateRange.to,
       }),
-    [dateRange]
+    [dateRange, viewType]
   );
 
   const entriesByDate = useMemo(() => {
@@ -172,6 +172,10 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
 
     return map;
   }, [tasks]);
+
+  const visibleEntries = useMemo(() => viewType === 'all'
+    ? [...entriesByDate.values()].flat().sort((a, b) => a.sortTime - b.sortTime)
+    : days.flatMap(day => entriesByDate.get(format(day, 'yyyy-MM-dd')) ?? []), [viewType, entriesByDate, days]);
 
   const navigatePrev = () => {
     if (viewType === 'week') {
@@ -273,8 +277,13 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
           </p>
         </div>
 
-        {!todayOnly&&<div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" aria-label="上一时间段" onClick={navigatePrev}>
+        {!todayOnly&&<div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="时间线范围" className="flex gap-1">
+            <Button size="sm" variant={viewType === 'week' ? 'default' : 'outline'} aria-pressed={viewType === 'week'} onClick={handleSelectWeek}>按周</Button>
+            <Button size="sm" variant={viewType === 'month' ? 'default' : 'outline'} aria-pressed={viewType === 'month'} onClick={handleSelectMonth}>按月</Button>
+            <Button size="sm" variant={viewType === 'all' ? 'default' : 'outline'} aria-pressed={viewType === 'all'} onClick={() => setViewType('all')}>全部</Button>
+          </div>
+          <Button variant="ghost" size="icon" disabled={viewType === 'all'} aria-label="上一时间段" onClick={navigatePrev}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
 
@@ -282,7 +291,7 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm" className="min-w-[160px]">
                 <CalendarIcon className="mr-2 h-4 w-4" />
-                {formatDateRange()}
+                {viewType === 'all' ? '全部数据' : formatDateRange()}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
@@ -318,13 +327,13 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
             </PopoverContent>
           </Popover>
 
-          <Button variant="ghost" size="icon" aria-label="下一时间段" onClick={navigateNext}>
+          <Button variant="ghost" size="icon" disabled={viewType === 'all'} aria-label="下一时间段" onClick={navigateNext}>
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>}
       </div>
 
-      <PagedCollection key={dateRange.from.toISOString() + dateRange.to.toISOString()} label="时间线" items={days.flatMap(day => entriesByDate.get(format(day, 'yyyy-MM-dd')) ?? [])} renderItem={entry => (
+      <PagedCollection key={viewType + dateRange.from.toISOString() + dateRange.to.toISOString()} label="时间线" items={visibleEntries} renderItem={entry => (
         <TaskContextMenu task={entry.task}>
           <button className="timeline-entry completion-entry" onClick={() => selectTask(entry.task.id)}>
             <time className="completion-time" dateTime={entry.task.completedAt!}>{format(new Date(entry.sortTime), 'yyyy/MM/dd HH:mm')}</time>

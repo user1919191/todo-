@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="680" viewBox="0 0 1240 680" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <rect width="1240" height="680" fill="#FFFFFF"/>
+
+  <!-- 页头 -->
+  <text x="24" y="38" font-size="20" font-weight="650" fill="#2B2E36">事件统计</text>
+  <text x="24" y="58" font-size="12" fill="#6E737C">2026-12-01 至 2026-12-07 · Asia/Shanghai</text>
+  <rect x="1048" y="26" width="168" height="26" rx="13" fill="#FFF4E0" stroke="#E8C27A"/>
+  <text x="1132" y="43" font-size="11" fill="#9A6B00" text-anchor="middle">历史记录部分可用</text>
+
+  <!-- 吸顶筛选条 -->
+  <rect x="24" y="74" width="1192" height="46" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <rect x="36" y="84" width="36" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="54" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">日</text>
+  <rect x="72" y="84" width="36" height="26" rx="6" fill="#1A6BC1"/><text x="90" y="101" font-size="11" fill="#FFFFFF" text-anchor="middle">周</text>
+  <rect x="108" y="84" width="36" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="126" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">月</text>
+  <rect x="160" y="84" width="28" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="174" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">‹</text>
+  <rect x="192" y="84" width="168" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="276" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">2026-12-01 – 12-07</text>
+  <rect x="364" y="84" width="28" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="378" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">›</text>
+  <rect x="400" y="84" width="52" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="426" y="101" font-size="11" fill="#2B2E36" text-anchor="middle">当前</text>
+  <rect x="470" y="84" width="104" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="480" y="101" font-size="11" fill="#2B2E36">项目组：全部 ▾</text>
+  <rect x="582" y="84" width="104" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="592" y="101" font-size="11" fill="#2B2E36">项目：全部 ▾</text>
+  <rect x="694" y="84" width="104" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="704" y="101" font-size="11" fill="#2B2E36">标签：全部 ▾</text>
+  <rect x="806" y="84" width="116" height="26" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/><text x="816" y="101" font-size="11" fill="#2B2E36">优先级：全部 ▾</text>
+  <text x="1200" y="101" font-size="11" fill="#6E737C" text-anchor="end">筛选变化即刷新，焦点保留</text>
+
+  <!-- 焦点面包屑 -->
+  <rect x="24" y="128" width="1192" height="36" rx="9" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".35"/>
+  <text x="40" y="151" font-size="11" font-weight="600" fill="#1A6BC1">焦点</text>
+  <rect x="76" y="135" width="84" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="118" y="150" font-size="11" fill="#2B2E36" text-anchor="middle">指标：完成</text>
+  <rect x="168" y="135" width="104" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="220" y="150" font-size="11" fill="#2B2E36" text-anchor="middle">项目组：研发</text>
+  <rect x="280" y="135" width="96" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="328" y="150" font-size="11" fill="#2B2E36" text-anchor="middle">日期：12-04</text>
+  <text x="392" y="151" font-size="11" fill="#1A6BC1">× 清除焦点</text>
+  <text x="1200" y="151" font-size="11" fill="#6E737C" text-anchor="end">明细 4 条 · 见下方明细表</text>
+
+  <!-- KPI -->
+  <rect x="24" y="176" width="286" height="100" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="40" y="202" font-size="12" fill="#6E737C">新增</text>
+  <text x="40" y="240" font-size="26" font-weight="650" fill="#2B2E36">12</text>
+  <text x="40" y="262" font-size="11" fill="#6E737C">日均 1.7 件</text>
+  <polyline points="200,246 216,238 232,250 248,230 264,236 280,222 294,216" fill="none" stroke="#1A6BC1" stroke-width="1.5"/>
+
+  <rect x="326" y="176" width="286" height="100" rx="12" fill="#FFFFFF" stroke="#1A6BC1" stroke-width="2"/>
+  <rect x="522" y="186" width="74" height="20" rx="10" fill="#EBF2F9"/>
+  <text x="559" y="200" font-size="10" fill="#1A6BC1" text-anchor="middle">当前焦点</text>
+  <text x="342" y="202" font-size="12" fill="#6E737C">完成</text>
+  <text x="342" y="240" font-size="26" font-weight="650" fill="#2B2E36">9</text>
+  <text x="342" y="262" font-size="11" fill="#6E737C">日均 1.3 件</text>
+  <polyline points="502,250 518,244 534,244 550,236 566,250 582,240 596,232" fill="none" stroke="#2F855A" stroke-width="1.5"/>
+
+  <rect x="628" y="176" width="286" height="100" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="644" y="202" font-size="12" fill="#6E737C">逾期未完成</text>
+  <text x="644" y="240" font-size="26" font-weight="650" fill="#C2850B">5</text>
+  <text x="644" y="262" font-size="10" fill="#6E737C">历史记录仅覆盖 12-03 起</text>
+  <polyline points="804,246 820,240 836,250 852,238 868,230 884,224 898,220" fill="none" stroke="#C2850B" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+  <rect x="930" y="176" width="286" height="100" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="946" y="202" font-size="12" fill="#6E737C">完成率</text>
+  <text x="946" y="240" font-size="26" font-weight="650" fill="#2B2E36">64.3%</text>
+  <text x="946" y="262" font-size="11" fill="#6E737C">完成 ÷（完成 + 逾期）</text>
+  <rect x="1106" y="228" width="94" height="6" rx="3" fill="#E5E3E1"/>
+  <rect x="1106" y="228" width="60" height="6" rx="3" fill="#1A6BC1"/>
+
+  <!-- 主趋势图 -->
+  <rect x="24" y="292" width="820" height="268" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="44" y="320" font-size="13" font-weight="600" fill="#2B2E36">新增与完成趋势</text>
+  <rect x="600" y="311" width="10" height="10" rx="2" fill="#1A6BC1"/><text x="616" y="320" font-size="11" fill="#6E737C">新增</text>
+  <rect x="664" y="311" width="10" height="10" rx="2" fill="#2F855A"/><text x="680" y="320" font-size="11" fill="#6E737C">完成</text>
+  <rect x="728" y="311" width="10" height="10" rx="2" fill="#F7F6F4" stroke="#C9C5C1"/><text x="744" y="320" font-size="11" fill="#6E737C">未到</text>
+
+  <text x="76" y="334" font-size="10" fill="#6E737C" text-anchor="end">件</text>
+  <text x="76" y="348" font-size="10" fill="#6E737C" text-anchor="end">15</text>
+  <text x="76" y="408" font-size="10" fill="#6E737C" text-anchor="end">10</text>
+  <text x="76" y="468" font-size="10" fill="#6E737C" text-anchor="end">5</text>
+  <text x="76" y="524" font-size="10" fill="#6E737C" text-anchor="end">0</text>
+  <line x1="84" y1="344" x2="816" y2="344" stroke="#EEF0F2"/>
+  <line x1="84" y1="404" x2="816" y2="404" stroke="#EEF0F2"/>
+  <line x1="84" y1="464" x2="816" y2="464" stroke="#EEF0F2"/>
+  <line x1="84" y1="520" x2="816" y2="520" stroke="#E5E3E1"/>
+
+  <rect x="622" y="340" width="194" height="180" fill="#F7F6F4"/>
+  <line x1="622" y1="340" x2="622" y2="520" stroke="#C9C5C1" stroke-dasharray="4 4"/>
+  <text x="719" y="358" font-size="10" fill="#6E737C" text-anchor="middle">未到</text>
+
+  <polyline points="100,496 216,484 332,508 448,472 564,484" fill="none" stroke="#1A6BC1" stroke-width="2"/>
+  <polyline points="100,508 216,496 332,496 448,484 564,508" fill="none" stroke="#2F855A" stroke-width="2"/>
+  <g fill="#1A6BC1"><circle cx="100" cy="496" r="3"/><circle cx="216" cy="484" r="3"/><circle cx="332" cy="508" r="3"/><circle cx="448" cy="472" r="3"/><circle cx="564" cy="484" r="3"/></g>
+  <g fill="#2F855A"><circle cx="100" cy="508" r="3"/><circle cx="216" cy="496" r="3"/><circle cx="332" cy="496" r="3"/><circle cx="448" cy="484" r="3"/><circle cx="564" cy="508" r="3"/></g>
+
+  <line x1="448" y1="340" x2="448" y2="520" stroke="#C9C5C1" stroke-dasharray="3 3"/>
+  <rect x="462" y="350" width="152" height="78" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="476" y="370" font-size="11" font-weight="600" fill="#2B2E36">12-04 周四</text>
+  <circle cx="480" cy="384" r="3" fill="#1A6BC1"/><text x="490" y="388" font-size="11" fill="#2B2E36">新增 4</text>
+  <circle cx="480" cy="400" r="3" fill="#2F855A"/><text x="490" y="404" font-size="11" fill="#2B2E36">完成 3</text>
+  <circle cx="480" cy="416" r="3" fill="#C2850B"/><text x="490" y="420" font-size="11" fill="#2B2E36">逾期 4</text>
+
+  <g font-size="10" fill="#6E737C" text-anchor="middle">
+    <text x="100" y="540">12-01</text><text x="216" y="540">12-02</text><text x="332" y="540">12-03</text>
+    <text x="448" y="540" fill="#1A6BC1" font-weight="600">12-04</text><text x="564" y="540">12-05</text>
+    <text x="680" y="540">12-06</text><text x="796" y="540">12-07</text>
+  </g>
+
+  <!-- 逾期柱图 -->
+  <rect x="860" y="292" width="356" height="268" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="880" y="320" font-size="13" font-weight="600" fill="#2B2E36">逾期未完成（每日）</text>
+  <rect x="880" y="331" width="10" height="10" rx="2" fill="#C2850B"/><text x="894" y="340" font-size="10" fill="#6E737C">已记录</text>
+  <rect x="944" y="331" width="10" height="10" rx="2" fill="none" stroke="#C9C5C1" stroke-dasharray="3 3"/><text x="958" y="340" font-size="10" fill="#6E737C">未记录</text>
+  <rect x="1008" y="331" width="10" height="10" rx="2" fill="#F7F6F4" stroke="#E5E3E1"/><text x="1022" y="340" font-size="10" fill="#6E737C">未到</text>
+
+  <line x1="880" y1="520" x2="1200" y2="520" stroke="#E5E3E1"/>
+  <rect x="884" y="370" width="28" height="150" fill="none" stroke="#C9C5C1" stroke-dasharray="3 3"/>
+  <text x="898" y="362" font-size="9" fill="#6E737C" text-anchor="middle">未记录</text>
+  <rect x="928" y="370" width="28" height="150" fill="none" stroke="#C9C5C1" stroke-dasharray="3 3"/>
+  <text x="942" y="362" font-size="9" fill="#6E737C" text-anchor="middle">未记录</text>
+  <rect x="972" y="470" width="28" height="50" rx="3" fill="#C2850B"/>
+  <text x="986" y="464" font-size="10" font-weight="600" fill="#2B2E36" text-anchor="middle">2</text>
+  <rect x="1016" y="420" width="28" height="100" rx="3" fill="#C2850B"/>
+  <text x="1030" y="414" font-size="10" font-weight="600" fill="#2B2E36" text-anchor="middle">4</text>
+  <rect x="1060" y="395" width="28" height="125" rx="3" fill="#C2850B"/>
+  <text x="1074" y="389" font-size="10" font-weight="600" fill="#2B2E36" text-anchor="middle">5</text>
+  <rect x="1104" y="370" width="28" height="150" fill="#F7F6F4" stroke="#E5E3E1"/>
+  <text x="1118" y="362" font-size="9" fill="#6E737C" text-anchor="middle">未到</text>
+  <rect x="1148" y="370" width="28" height="150" fill="#F7F6F4" stroke="#E5E3E1"/>
+  <text x="1162" y="362" font-size="9" fill="#6E737C" text-anchor="middle">未到</text>
+  <g font-size="10" fill="#6E737C" text-anchor="middle">
+    <text x="898" y="540">12-01</text><text x="942" y="540">12-02</text><text x="986" y="540">12-03</text>
+    <text x="1030" y="540" fill="#1A6BC1" font-weight="600">12-04</text><text x="1074" y="540">12-05</text>
+    <text x="1118" y="540">12-06</text><text x="1162" y="540">12-07</text>
+  </g>
+
+  <!-- 标注 -->
+  <circle cx="1204" cy="70" r="9" fill="#1A6BC1"/><text x="1204" y="74" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+  <circle cx="1204" cy="124" r="9" fill="#1A6BC1"/><text x="1204" y="128" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+  <circle cx="604" cy="188" r="9" fill="#1A6BC1"/><text x="604" y="192" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+  <circle cx="836" cy="302" r="9" fill="#1A6BC1"/><text x="836" y="306" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+  <circle cx="1204" cy="302" r="9" fill="#1A6BC1"/><text x="1204" y="306" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+  <circle cx="826" cy="548" r="9" fill="#1A6BC1"/><text x="826" y="552" font-size="10" fill="#FFFFFF" text-anchor="middle">6</text>
+
+  <g font-size="11" fill="#2B2E36">
+    <circle cx="33" cy="604" r="9" fill="#1A6BC1"/><text x="33" y="608" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="50" y="608">吸顶筛选条：周期 + 区间步进 + 四维筛选，切换即刷新</text>
+    <circle cx="33" cy="624" r="9" fill="#1A6BC1"/><text x="33" y="628" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="50" y="628">焦点面包屑：常驻显示「指标 × 维度 × 桶」，可一键清除</text>
+    <circle cx="33" cy="644" r="9" fill="#1A6BC1"/><text x="33" y="648" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="50" y="648">KPI 卡：主数值 + 日均 + 迷你趋势，点击即设为焦点</text>
+    <circle cx="643" cy="604" r="9" fill="#1A6BC1"/><text x="643" y="608" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="660" y="608">主趋势图：y 轴刻度、x 轴与数据点 1:1 对齐、未来桶不绘制、hover 提示</text>
+    <circle cx="643" cy="624" r="9" fill="#1A6BC1"/><text x="643" y="628" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="660" y="628">逾期柱图：已记录 / 未记录 / 未到 三类桶显式区分，不再连线跨缺口</text>
+    <circle cx="643" cy="644" r="9" fill="#1A6BC1"/><text x="643" y="648" font-size="10" fill="#FFFFFF" text-anchor="middle">6</text>
+    <text x="660" y="648">点击任一数据点或柱 → 焦点加入该日期，明细表同步过滤</text>
+  </g>
+  <text x="24" y="672" font-size="10" fill="#6E737C">图 03 · 事件统计总览层（筛选条 → 焦点 → KPI → 主趋势 → 逾期柱图）；分解与明细见图 04</text>
+</svg>

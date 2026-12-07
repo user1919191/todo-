@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="560" viewBox="0 0 1200 560" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <rect width="1200" height="560" fill="#FFFFFF"/>
+  <text x="24" y="34" font-size="16" font-weight="650" fill="#2B2E36">交互流程：总览 → 焦点 → 明细 → 详情</text>
+
+  <text x="24" y="86" font-size="12" font-weight="600" fill="#1A6BC1">项目集</text>
+  <text x="24" y="302" font-size="12" font-weight="600" fill="#1A6BC1">事件统计</text>
+
+  <!-- 泳道 A -->
+  <g>
+    <rect x="24" y="100" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="42" cy="120" r="9" fill="#1A6BC1"/><text x="42" y="124" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="58" y="125" font-size="12" font-weight="600" fill="#2B2E36">侧边栏「项目集」</text>
+    <text x="38" y="152" font-size="11" fill="#6E737C">进入总览</text>
+
+    <rect x="260" y="100" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="278" cy="120" r="9" fill="#1A6BC1"/><text x="278" y="124" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="294" y="125" font-size="12" font-weight="600" fill="#2B2E36">组卡片总览</text>
+    <text x="274" y="152" font-size="11" fill="#6E737C">健康度 · 指标 · 迷你趋势</text>
+
+    <rect x="496" y="100" width="196" height="76" rx="10" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".45"/>
+    <circle cx="514" cy="120" r="9" fill="#1A6BC1"/><text x="514" y="124" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="530" y="125" font-size="12" font-weight="600" fill="#2B2E36">选择焦点</text>
+    <text x="510" y="152" font-size="11" fill="#6E737C">点「逾期 5」或某个项目</text>
+
+    <rect x="732" y="100" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="750" cy="120" r="9" fill="#1A6BC1"/><text x="750" y="124" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="766" y="125" font-size="12" font-weight="600" fill="#2B2E36">组内明细面板</text>
+    <text x="746" y="152" font-size="11" fill="#6E737C">列出焦点对应的任务</text>
+
+    <rect x="968" y="100" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="986" cy="120" r="9" fill="#1A6BC1"/><text x="986" y="124" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="1002" y="125" font-size="12" font-weight="600" fill="#2B2E36">任务详情</text>
+    <text x="982" y="152" font-size="11" fill="#6E737C">selectTask(id)</text>
+
+    <path d="M220 138 H252" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="260,138 252,134 252,142" fill="#C9C5C1"/>
+    <path d="M456 138 H488" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="496,138 488,134 488,142" fill="#C9C5C1"/>
+    <path d="M692 138 H724" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="732,138 724,134 724,142" fill="#C9C5C1"/>
+    <path d="M928 138 H960" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="968,138 960,134 960,142" fill="#C9C5C1"/>
+  </g>
+
+  <!-- 泳道 B -->
+  <g>
+    <rect x="24" y="316" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="42" cy="336" r="9" fill="#1A6BC1"/><text x="42" y="340" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="58" y="341" font-size="12" font-weight="600" fill="#2B2E36">侧边栏「事件统计」</text>
+    <text x="38" y="368" font-size="11" fill="#6E737C">进入总览</text>
+
+    <rect x="260" y="316" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="278" cy="336" r="9" fill="#1A6BC1"/><text x="278" y="340" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="294" y="341" font-size="12" font-weight="600" fill="#2B2E36">统计总览</text>
+    <text x="274" y="368" font-size="11" fill="#6E737C">KPI · 趋势 · 分布 · 热力</text>
+
+    <rect x="496" y="316" width="196" height="76" rx="10" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".45"/>
+    <circle cx="514" cy="336" r="9" fill="#1A6BC1"/><text x="514" y="340" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="530" y="341" font-size="12" font-weight="600" fill="#2B2E36">选择焦点</text>
+    <text x="510" y="368" font-size="11" fill="#6E737C">指标 × 维度 × 桶</text>
+
+    <rect x="732" y="316" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="750" cy="336" r="9" fill="#1A6BC1"/><text x="750" y="340" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="766" y="341" font-size="12" font-weight="600" fill="#2B2E36">明细表</text>
+    <text x="746" y="368" font-size="11" fill="#6E737C">排序 · 分页 · 面包屑</text>
+
+    <rect x="968" y="316" width="196" height="76" rx="10" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <circle cx="986" cy="336" r="9" fill="#1A6BC1"/><text x="986" y="340" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="1002" y="341" font-size="12" font-weight="600" fill="#2B2E36">任务详情</text>
+    <text x="982" y="368" font-size="11" fill="#6E737C">selectTask(id)</text>
+
+    <path d="M220 354 H252" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="260,354 252,350 252,358" fill="#C9C5C1"/>
+    <path d="M456 354 H488" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="496,354 488,350 488,358" fill="#C9C5C1"/>
+    <path d="M692 354 H724" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="732,354 724,350 724,358" fill="#C9C5C1"/>
+    <path d="M928 354 H960" stroke="#C9C5C1" stroke-width="1.5" fill="none"/><polygon points="968,354 960,350 960,358" fill="#C9C5C1"/>
+  </g>
+
+  <!-- 跨页跳转 -->
+  <path d="M830 176 V246 H358 V308" stroke="#1A6BC1" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <polygon points="358,316 354,308 362,308" fill="#1A6BC1"/>
+  <text x="594" y="238" font-size="11" fill="#1A6BC1" text-anchor="middle">在事件统计中查看（携带筛选与焦点）</text>
+
+  <!-- 焦点重置 -->
+  <path d="M594 392 V424 H358 V400" stroke="#C9C5C1" stroke-width="1.5" fill="none"/>
+  <polygon points="358,392 354,400 362,400" fill="#C9C5C1"/>
+  <text x="476" y="442" font-size="11" fill="#6E737C" text-anchor="middle">清除焦点或切换筛选 → 焦点重置为总览</text>
+
+  <rect x="24" y="458" width="1152" height="58" rx="10" fill="#F7F6F4" stroke="#E5E3E1"/>
+  <text x="44" y="480" font-size="11" font-weight="600" fill="#2B2E36">单一焦点原则</text>
+  <text x="44" y="500" font-size="11" fill="#6E737C">任意时刻只有一个焦点（指标 × 维度 × 桶），面包屑常驻显示；点击其他对象即整体替换焦点与明细，不叠加隐式筛选。</text>
+
+  <text x="24" y="544" font-size="10" fill="#6E737C">图 05 · 两页共用的交互流程；项目集与事件统计通过「携带筛选与焦点」的跳转衔接</text>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="540" viewBox="0 0 980 540" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <defs>
+    <clipPath id="clipNode"><rect x="0" y="0" width="360" height="76" rx="11"/></clipPath>
+  </defs>
+  <rect width="980" height="540" fill="#FFFFFF"/>
+
+  <text x="32" y="40" font-size="16" font-weight="600" fill="#2B2E36">现状：纵向缩进树 + 并排子任务卡片</text>
+  <text x="32" y="62" font-size="12" fill="#6E737C">依赖用缩进和「→」字符表达；子任务用右侧并排卡片表达，两种关系视觉同构</text>
+
+  <!-- 节点 A -->
+  <g transform="translate(40,92)">
+    <rect width="360" height="76" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipNode)"><rect width="3" height="76" fill="#3182CE"/></g>
+    <text x="14" y="30" font-size="13" font-weight="600" fill="#2B2E36">整理发布清单</text>
+    <text x="14" y="52" font-size="11" fill="#6E737C">已完成 · 计划 2026-12-05 · 预计 30 分钟 · ID 3f9a1c2e…</text>
+    <rect x="368" y="6" width="33" height="33" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <rect x="378" y="15" width="10" height="12" rx="2" fill="none" stroke="#6E737C"/>
+    <rect x="382" y="19" width="10" height="12" rx="2" fill="#FFFFFF" stroke="#6E737C"/>
+  </g>
+
+  <!-- 依赖连线（border-left）与字符箭头 -->
+  <path d="M55 180 V376" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="2" fill="none"/>
+  <text x="54" y="207" font-size="17" fill="#1A6BC1">→</text>
+
+  <!-- 节点 B -->
+  <g transform="translate(83,192)">
+    <rect width="360" height="76" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipNode)"><rect width="3" height="76" fill="#3182CE"/></g>
+    <text x="14" y="30" font-size="13" font-weight="600" fill="#2B2E36">打包与签名</text>
+    <text x="14" y="52" font-size="11" fill="#6E737C">进行中 · 计划 2026-12-07 · 预计 45 分钟 · ID 8b2d4f10…</text>
+    <rect x="368" y="6" width="33" height="33" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <rect x="378" y="15" width="10" height="12" rx="2" fill="none" stroke="#6E737C"/>
+    <rect x="382" y="19" width="10" height="12" rx="2" fill="#FFFFFF" stroke="#6E737C"/>
+  </g>
+
+  <!-- B 的子任务卡 -->
+  <g transform="translate(498,192)">
+    <rect width="200" height="110" rx="10" fill="#F4F3F1" stroke="#E5E3E1"/>
+    <text x="12" y="22" font-size="11" font-weight="650" fill="#6E737C">子任务</text>
+    <text x="12" y="44" font-size="12" fill="#6E737C">配置签名证书</text>
+    <path d="M12 40 H84" stroke="#6E737C" stroke-width="1"/>
+    <text x="12" y="62" font-size="12" fill="#6E737C">生成安装包</text>
+    <path d="M12 58 H72" stroke="#6E737C" stroke-width="1"/>
+    <text x="12" y="80" font-size="12" fill="#2B2E36">校验文件哈希</text>
+    <text x="12" y="98" font-size="12" fill="#2B2E36">编写更新说明</text>
+  </g>
+
+  <!-- 第二层依赖连线 -->
+  <path d="M98 280 V376" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="2" fill="none"/>
+  <text x="97" y="315" font-size="17" fill="#1A6BC1">→</text>
+
+  <!-- 节点 C -->
+  <g transform="translate(126,300)">
+    <rect width="360" height="76" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipNode)"><rect width="3" height="76" fill="#3182CE"/></g>
+    <text x="14" y="30" font-size="13" font-weight="600" fill="#2B2E36">上传并发布</text>
+    <text x="14" y="52" font-size="11" fill="#6E737C">待办 · 计划 2026-12-08 · 预计 20 分钟 · ID c41e77a9…</text>
+    <rect x="368" y="6" width="33" height="33" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <rect x="378" y="15" width="10" height="12" rx="2" fill="none" stroke="#6E737C"/>
+    <rect x="382" y="19" width="10" height="12" rx="2" fill="#FFFFFF" stroke="#6E737C"/>
+  </g>
+
+  <!-- C 的子任务卡 -->
+  <g transform="translate(741,300)">
+    <rect width="200" height="76" rx="10" fill="#F4F3F1" stroke="#E5E3E1"/>
+    <text x="12" y="22" font-size="11" font-weight="650" fill="#6E737C">子任务</text>
+    <text x="12" y="44" font-size="12" fill="#2B2E36">准备发布说明</text>
+    <text x="12" y="62" font-size="12" fill="#2B2E36">同步更新日志</text>
+  </g>
+
+  <!-- 问题标注 -->
+  <g font-size="11" font-weight="600" fill="#FFFFFF" text-anchor="middle">
+    <circle cx="24" cy="252" r="10" fill="#C62A2A"/><text x="24" y="256">1</text>
+    <circle cx="452" cy="112" r="10" fill="#C62A2A"/><text x="452" y="116">2</text>
+    <circle cx="716" cy="202" r="10" fill="#C62A2A"/><text x="716" y="206">3</text>
+    <circle cx="716" cy="272" r="10" fill="#C62A2A"/><text x="716" y="276">4</text>
+    <circle cx="560" cy="340" r="10" fill="#C62A2A"/><text x="560" y="344">5</text>
+  </g>
+
+  <g font-size="12" fill="#2B2E36">
+    <text x="40" y="412"><tspan fill="#C62A2A" font-weight="600">1</tspan>　依赖方向只靠缩进和「→」字符表达，横向流向感弱</text>
+    <text x="40" y="436"><tspan fill="#C62A2A" font-weight="600">2</tspan>　状态只有文字，左侧色条恒为蓝色，与真实状态无关</text>
+    <text x="40" y="460"><tspan fill="#C62A2A" font-weight="600">3</tspan>　子任务卡与节点并排，视觉上像同级兄弟而非从属</text>
+    <text x="40" y="484"><tspan fill="#C62A2A" font-weight="600">4</tspan>　子任务无进度汇总、不可折叠，条目多时行高暴涨、依赖线被拉长</text>
+    <text x="40" y="508"><tspan fill="#C62A2A" font-weight="600">5</tspan>　没有「阻塞 / 可开始」提示；层级越深越窄，长链难读</text>
+  </g>
+</svg>

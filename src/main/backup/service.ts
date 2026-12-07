@@ -1,6 +1,7 @@
 import { upgradeAgentSnapshot } from '../db/schema-agent';
 import { upgradeAgentHistorySnapshot } from '../db/schema-agent-history';
 import { upgradeTodaySnapshot } from '../db/schema-today';
+import { upgradeTaskTimeSnapshot } from '../db/schema-task-time';
 import { upgradeV6Snapshot } from '../db/schema-v6';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,6 +71,7 @@ function decode(file: string) {
     upgradeAgentSnapshot(db);
     upgradeAgentHistorySnapshot(db);
     upgradeTodaySnapshot(db);
+    upgradeTaskTimeSnapshot(db);
     if (schema(db) !== schema(getDatabase()) || rows(db, "SELECT name FROM sqlite_master WHERE type IN ('trigger','view')").length) throw new Error('备份数据库版本或结构不兼容');
     if (!rows(db, "SELECT id FROM lists WHERE id = 'inbox'").length) throw new Error('备份缺少收件箱');
     const attachments = rows(db, 'SELECT id, name FROM task_attachments');

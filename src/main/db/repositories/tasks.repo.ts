@@ -59,7 +59,7 @@ export const taskRepo = {
   },
 
   create(data: CreateTaskDto): Task {
-    data = { ...data, dueDate: normalizeTimestamp(data.dueDate, true) ?? undefined, startDate: normalizeTimestamp(data.startDate) ?? undefined };
+    data = { ...data, workStartedAt:normalizeTimestamp(data.workStartedAt),workEndedAt:normalizeTimestamp(data.workEndedAt),dueDate: normalizeTimestamp(data.dueDate, true) ?? undefined, startDate: normalizeTimestamp(data.startDate) ?? undefined };
     validateTaskFields(data);
     const id = uuidv4();
     const now = new Date().toISOString();
@@ -68,9 +68,9 @@ export const taskRepo = {
     const importedFiles: string[] = [];
     try { dbTransaction(() => {
     dbRun(
-      `INSERT INTO tasks (id, list_id, title, notes, priority, start_date, due_date, planned_date, sort_order, created_at, updated_at, estimated_minutes, workflow_stage, board_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, data.listId, data.title, data.notes || null, data.priority || 0, data.startDate || null, data.dueDate || null, data.plannedDate || null, sortOrder, now, now, data.estimatedMinutes ?? null, data.workflowStage ?? 'todo', sortOrder]
+      `INSERT INTO tasks (id, list_id, title, notes, priority, start_date, due_date, planned_date, sort_order, created_at, updated_at, estimated_minutes, workflow_stage, board_order,work_started_at,work_ended_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, data.listId, data.title, data.notes || null, data.priority || 0, data.startDate || null, data.dueDate || null, data.plannedDate || null, sortOrder, now, now, data.estimatedMinutes ?? null, data.workflowStage ?? 'todo', sortOrder,data.workStartedAt??null,data.workEndedAt??null]
     );
 
     if (data.predecessorId) setPredecessor(id, data.predecessorId);
@@ -98,13 +98,13 @@ export const taskRepo = {
     if (data.restoreCompletedAt !== undefined && (data.status !== 'done' || !Number.isFinite(Date.parse(data.restoreCompletedAt)))) {
       throw new Error('恢复完成时间需要有效时间与已完成状态');
     }
-    data = { ...data, dueDate: normalizeTimestamp(data.dueDate, true), startDate: normalizeTimestamp(data.startDate) };
+    data = { ...data, workStartedAt:normalizeTimestamp(data.workStartedAt),workEndedAt:normalizeTimestamp(data.workEndedAt),dueDate: normalizeTimestamp(data.dueDate, true), startDate: normalizeTimestamp(data.startDate) };
     validateTaskFields(data);
-    const existingTask = dbGet('SELECT list_id, status, completed_at,time_source FROM tasks WHERE id = ? AND deleted_at IS NULL', [id]);
+    const existingTask = dbGet('SELECT list_id, status, completed_at,time_source,work_started_at,work_ended_at FROM tasks WHERE id = ? AND deleted_at IS NULL', [id]);
     if (!existingTask) {
       throw new Error(`Task not found: ${id}`);
     }
-    if(data.estimatedMinutes!==undefined&&data.status!=='done'&&existingTask.time_source==='pomodoro'&&dbGet("SELECT id FROM focus_sessions WHERE task_id=? AND status IN ('running','paused','suspended') LIMIT 1",[id]))throw new Error('任务正在使用番茄钟，结束专注后才能手动修改预估时间');
+    validateWorkInterval(data.workStartedAt===undefined?existingTask.work_started_at:data.workStartedAt,data.workEndedAt===undefined?existingTask.work_ended_at:data.workEndedAt);
 
     assertDependencyConfirmation([id], data);
     if (data.predecessorId !== undefined) validatePredecessor(id, data.predecessorId);
@@ -119,9 +119,6 @@ export const taskRepo = {
     if (data.notes !== undefined) {
       updates.push('notes = ?');
       params.push(data.notes);
-    }
-    if(data.estimatedMinutes!==undefined&&data.status!=='done'){
-      updates.push("time_source = 'estimate'",'focus_seconds = 0');
     }
     if (data.status !== undefined) {
       updates.push('status = ?');
@@ -169,7 +166,7 @@ export const taskRepo = {
       params.push(data.sortOrder);
     }
 
-    for (const [key,column] of [['estimatedMinutes','estimated_minutes'],['workflowStage','workflow_stage'],['boardOrder','board_order']] as const) {
+    for (const [key,column] of [['workStartedAt','work_started_at'],['workEndedAt','work_ended_at'],['estimatedMinutes','estimated_minutes'],['workflowStage','workflow_stage'],['boardOrder','board_order']] as const) {
       if (data[key] !== undefined) { updates.push(column + ' = ?'); params.push(data[key]); }
     }
     params.push(id);
@@ -216,6 +213,7 @@ export const taskRepo = {
 
 
 function validateTaskFields(data: CreateTaskDto | UpdateTaskDto) {
+  validateWorkInterval(data.workStartedAt,data.workEndedAt);
   if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 1000 || data.tags.some(tagId => typeof tagId !== 'string' || !dbGet('SELECT id FROM tags WHERE id = ?', [tagId])))) throw new Error('标签不存在或参数无效');
   validatePlanning(data);
   validatePlannedDate(data.plannedDate);
@@ -226,4 +224,8 @@ function validateTaskFields(data: CreateTaskDto | UpdateTaskDto) {
     if (date !== undefined && date !== null && !Number.isFinite(Date.parse(date))) throw new Error('任务日期无效');
   }
   if (data.listId !== undefined && !dbGet('SELECT id FROM lists WHERE id = ? AND is_archived = 0', [data.listId])) throw new Error('目标项目不存在');
+}
+function validateWorkInterval(start?:string|null,end?:string|null){
+  for(const value of [start,end])if(value!=null&&!Number.isFinite(Date.parse(value)))throw new Error('任务起止时间无效');
+  if(start&&end&&Date.parse(end)<=Date.parse(start))throw new Error('终止时间必须晚于开始时间');
 }

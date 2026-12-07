@@ -1,10 +1,10 @@
 import './style.css';
 import { playReminderSound, type ReminderAudioData } from './audio';
 
-type ReminderInfo = { title: string; kind: 'task' | 'pomodoro'; estimatedMinutes: number | null; mode: 'default' | 'custom' | 'off'; audio: ReminderAudioData };
+type ReminderInfo = { title: string; kind: 'task' | 'pomodoro'; estimatedMinutes: number | null; mode: import('../../main/reminders/sound').SoundMode; volume: number; audio: ReminderAudioData };
 declare global { interface Window { reminderAPI: { current: () => Promise<ReminderInfo>; acknowledge: () => Promise<void>; dismiss: () => Promise<void>; openTask: () => Promise<void> }; } }
 async function start() {
-  const { title, kind, estimatedMinutes, mode, audio } = await window.reminderAPI.current();
+  const { title, kind, estimatedMinutes, mode, audio, volume } = await window.reminderAPI.current();
   const root = document.querySelector('#reminder')!;
   const header = document.createElement('div'); header.className = 'reminder-header';
   const label = document.createElement('span'); label.className = 'reminder-label'; label.textContent = kind === 'pomodoro' ? '●  番茄钟提醒' : '●  任务提醒';
@@ -19,7 +19,9 @@ async function start() {
   if (kind === 'pomodoro') estimate.textContent = `本次 ${estimatedMinutes} 分钟`;
   const done = document.createElement('button'); done.className = 'reminder-confirm'; done.type = 'button'; done.textContent = '✓  确认'; done.setAttribute('aria-label', '确认提醒'); done.onclick = () => void window.reminderAPI.acknowledge();
   footer.append(estimate, done); root.append(header, name, footer);
+  root.classList.add('is-alerting');
+  window.setTimeout(() => root.classList.remove('is-alerting'), 2000);
   window.addEventListener('pagehide', () => clearInterval(timer), { once: true });
-  void playReminderSound(mode, audio);
+  void playReminderSound(mode, audio, volume);
 }
 void start().catch(() => { document.querySelector('#reminder')!.textContent = '提醒暂时无法显示，请打开主窗口查看任务。'; });

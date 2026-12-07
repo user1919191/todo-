@@ -2,7 +2,7 @@ import { dbAll,dbGet,dbRun } from '../client';
 import { buildPlaceholders } from '../utils/task-logic';
 export function settleTaskFocus(ids:string[]){
   if(!ids.length)return;
-  const tasks=dbAll(`SELECT id,completed_at FROM tasks WHERE id IN (${buildPlaceholders(ids.length)}) AND time_source='pomodoro' AND status='done'`,ids);
+  const tasks=dbAll(`SELECT id,completed_at FROM tasks WHERE id IN (${buildPlaceholders(ids.length)}) AND status='done'`,ids);
   for(const task of tasks){
     const id=task.id;
     const completed=Date.parse(task.completed_at),now=new Date(completed).toISOString();
@@ -16,6 +16,6 @@ export function settleTaskFocus(ids:string[]){
     }
     const intervals=dbAll('SELECT i.started_at,i.ended_at,i.checkpoint_at FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE s.task_id=?',[id]);
     const seconds=intervals.reduce((sum,i)=>sum+Math.max(0,Math.min(completed,Date.parse(i.ended_at??i.checkpoint_at))-Date.parse(i.started_at))/1000,0);
-    dbRun('UPDATE tasks SET focus_seconds=?,estimated_minutes=? WHERE id=?',[seconds,seconds>0?Math.min(525600,Math.ceil(seconds/60)):null,id]);
+    dbRun('UPDATE tasks SET focus_seconds=? WHERE id=?',[seconds,id]);
   }
 }

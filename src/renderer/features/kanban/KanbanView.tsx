@@ -18,7 +18,8 @@ import type { StatisticsResult } from '../../../../types/features';
 import { DayActivityChart } from '../daily-review/DayActivityChart';
 import { ReviewTasks } from '../daily-review/DailyReview';
 
-const statuses = ['doing','done','todo','canceled'] as const;
+export const BOARD_ORDER = ['todo','doing','done','canceled'] as const;
+const statuses = BOARD_ORDER;
 type BoardColumn=typeof statuses[number];
 const statusNames:Record<BoardColumn,string>={todo:'未完成',doing:'进行中',done:'已完成',canceled:'已取消'};
 
@@ -51,9 +52,10 @@ function BoardColumn({ status, tasks, activeId, pending, onMove, searching }: {
       renderTask={task => <BoardCard task={task} busy={pending.has(task.id)} onMove={onMove} />} />
       : <div className="board-empty"><span>{searching ? '没有匹配的任务' : status === 'todo' ? '从一件小事开始' : status === 'done' ? '完成的任务会留在这里' : status === 'canceled' ? '已取消的任务会留在这里' : '暂时没有任务'}</span>
         {status === 'todo' && !searching && <button onClick={() => useUIStore.getState().openQuickAdd()}><Plus size={14} />添加任务</button>}</div>}
+    {status === 'todo' && <button type="button" className="board-column-add" onClick={() => useUIStore.getState().openQuickAdd()}><Plus size={14} aria-hidden="true" />添加任务</button>}
   </section>;
 }
-export function KanbanView() {
+export function KanbanView({ headerQuery }: { headerQuery?: string } = {}) {
   const scoped = useWorkspaceTasks();
   const view=useUIStore(s=>s.currentView);
   const today = useLocalDay();
@@ -69,8 +71,9 @@ export function KanbanView() {
     return()=>{active=false;};
   },[today,refresh,scoped,view,listId]);
   const tasks=useMemo(()=>view==='today'||view==='kanban'?scoped.filter(t=>isTodayBoardTask(t,today)):scoped,[scoped,view,today]);
+  const visibleStatuses = view === 'list' ? statuses.filter(status => status !== 'done') : statuses;
   const [query, setQuery] = useState('');
-  const deferredQuery = useDeferredValue(query);
+  const deferredQuery = useDeferredValue(headerQuery ?? query);
   const groups = useMemo(() => groupBoardTasks(tasks, deferredQuery), [tasks, deferredQuery]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pending, setPending] = useState(new Set<string>());
@@ -90,17 +93,17 @@ export function KanbanView() {
     finally { pendingRef.current.delete(id); setPending(new Set(pendingRef.current)); }
   }, []);
   const activeTask = tasks.find(task => task.id === activeId);
-  const dailyTasks=tasks.filter(t=>isTodayBoardTask(t,today));
+  const dailyTasks=useMemo(()=>tasks.filter(t=>isTodayBoardTask(t,today)),[tasks,today]);
   return <div className={'board-view'+(view==='kanban'?' today-board-view':'')}>
-    <div className="board-metrics"><DayMetrics prefix="今日" completed={dailyTasks.filter(t=>t.status==='done').length} unfinished={dailyTasks.filter(t=>t.status==='todo').length} focusSeconds={focusSeconds} breakdown={statistics?.board}/>{focusError&&<p role="status">专注时间暂时无法刷新，<button onClick={()=>setRefresh(n=>n+1)}>重试</button></p>}</div>
-    <div className="view-toolbar"><p>按状态整理，一步步推进。</p><label className="view-search"><Search size={15} /><input aria-label="筛选当前看板任务" placeholder="筛选当前看板…" value={query} onChange={event => setQuery(event.target.value)} />{query && <button aria-label="清除看板筛选" onClick={() => setQuery('')}><X size={14} /></button>}</label></div>
+    <div className="board-metrics"><DayMetrics variant="compact" prefix="今日" completed={dailyTasks.filter(t=>t.status==='done').length} unfinished={dailyTasks.filter(t=>t.status==='todo').length} focusSeconds={focusSeconds} breakdown={statistics?.board}/>{focusError&&<p role="status">专注时间暂时无法刷新，<button onClick={()=>setRefresh(n=>n+1)}>重试</button></p>}</div>
+    {headerQuery === undefined && <div className="view-toolbar"><label className="view-search"><Search size={15} /><input aria-label="筛选当前看板任务" placeholder="筛选当前看板…" value={query} onChange={event => setQuery(event.target.value)} />{query && <button aria-label="清除看板筛选" onClick={() => setQuery('')}><X size={14} /></button>}</label></div>}
     <TaskViewFeedback />
     {message && <div role="status" className="board-feedback"><span>{message}</span><button aria-label="关闭状态提示" onClick={() => { setMessage(''); }}><X size={14} /></button></div>}
     <DndContext sensors={sensors} onDragStart={event => setActiveId(String(event.active.id))} onDragCancel={() => setActiveId(null)}
       onDragEnd={event => { setActiveId(null); if (event.over && statuses.includes(event.over.id as BoardColumn)) void move(String(event.active.id), event.over.id as BoardColumn); }}>
-      <div className="board-columns">{statuses.map(status => <BoardColumn key={status} status={status} tasks={groups[status]} activeId={activeId} pending={pending} onMove={(id, next) => void move(id, next)} searching={!!deferredQuery.trim()} />)}</div>
+      <div className="board-columns" style={{ gridTemplateColumns: `repeat(${visibleStatuses.length}, minmax(230px, 1fr))` }}>{visibleStatuses.map(status => <BoardColumn key={status} status={status} tasks={groups[status]} activeId={activeId} pending={pending} onMove={(id, next) => void move(id, next)} searching={!!deferredQuery.trim()} />)}</div>
       <DragOverlay dropAnimation={null}>{activeTask && <div className="board-drag-preview"><TaskCard task={activeTask} onOpen={() => {}} /></div>}</DragOverlay>
     </DndContext>
-    {view==='kanban'&&statistics&&<section className="today-board-review"><DayActivityChart prefix="今日" day={today} activities={statistics.daily.activities} onOpen={id=>useUIStore.getState().selectTask(id)}/><div className="review-task-groups"><ReviewTasks title="今日已完成的任务" items={statistics.board.completed} onOpen={id=>useUIStore.getState().selectTask(id)}/><ReviewTasks title="今日未完成的任务" items={statistics.board.unfinished} onOpen={id=>useUIStore.getState().selectTask(id)}/></div><p className="review-coverage">预估时间统计今日计划或到期的未完成任务，以及今日完成任务；取消任务不计入。关联番茄钟的任务计入实际专注时间，避免重复累计。</p></section>}
+    {view==='kanban'&&statistics&&<details className="today-board-review archive-details"><summary>今日回顾<span>24 小时活动图 · 今日已完成 / 未完成 · 口径说明</span></summary><DayActivityChart prefix="今日" day={today} activities={statistics.daily.activities} onOpen={id=>useUIStore.getState().selectTask(id)}/><div className="review-task-groups"><ReviewTasks title="今日已完成的任务" items={statistics.board.completed} onOpen={id=>useUIStore.getState().selectTask(id)}/><ReviewTasks title="今日未完成的任务" items={statistics.board.unfinished} onOpen={id=>useUIStore.getState().selectTask(id)}/></div><details className="coverage-details"><summary>口径说明</summary><p>任务时长优先使用完整起止区间，否则使用预估时长；番茄钟实际专注时间独立累加。统计今日计划或到期的未完成任务及今日完成任务，取消任务不计入。</p></details></details>}
   </div>;
 }

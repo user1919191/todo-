@@ -5,10 +5,13 @@ import { randomUUID } from 'node:crypto';
 import { dbGet } from '../db/client';
 
 const MAX_SOUND_BYTES = 1024 * 1024;
-type SoundMode = 'default' | 'custom' | 'off';
+export type SoundMode = 'default' | 'beep' | 'doorbell' | 'custom' | 'off';
+type EnabledMode = Exclude<SoundMode, 'off'>;
+const enabledModes: EnabledMode[] = ['default', 'beep', 'doorbell', 'custom'];
+const normalizeVolume = (value: unknown): number => typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.8;
 type SoundFile = { file: string; name: string; bytes: number; mime: string };
-type Preferences = { mode: SoundMode; file: SoundFile | null; lastEnabledMode?: 'default' | 'custom' };
-export type SoundSettings = { mode: SoundMode; name: string | null; bytes: number | null; available: boolean };
+type Preferences = { mode: SoundMode; file: SoundFile | null; volume?: number; lastEnabledMode?: EnabledMode };
+export type SoundSettings = { mode: SoundMode; name: string | null; bytes: number | null; available: boolean; volume: number };
 export type SoundData = { mime: string; base64: string };
 const folder = () => path.join(app.getPath('userData'), 'reminder-sounds');
 const preferencesPath = () => path.join(folder(), 'preferences.json');
@@ -27,8 +30,8 @@ function legacyPreferences(): Preferences {
 function readPreferences(): Preferences {
   try {
     const value = JSON.parse(fs.readFileSync(preferencesPath(), 'utf8')) as Preferences;
-    if (!['default', 'custom', 'off'].includes(value.mode)) throw new Error('Invalid sound preference');
-    return { mode: value.mode, file: validFile(value.file) ? value.file : null, lastEnabledMode: value.lastEnabledMode === 'custom' ? 'custom' : 'default' };
+    if (!['default', 'beep', 'doorbell', 'custom', 'off'].includes(value.mode)) throw new Error('Invalid sound preference');
+    return { mode: value.mode, file: validFile(value.file) ? value.file : null, volume: normalizeVolume(value.volume), lastEnabledMode: enabledModes.includes(value.lastEnabledMode!) ? value.lastEnabledMode : 'default' };
   } catch {
     return legacyPreferences();
   }
@@ -46,20 +49,25 @@ function usable(file: SoundFile | null): file is SoundFile {
 }
 export function getReminderSoundSettings(): SoundSettings {
   const preference = readPreferences();
-  return { mode: preference.mode, name: preference.file?.name ?? null, bytes: preference.file?.bytes ?? null, available: usable(preference.file) };
+  return { mode: preference.mode, name: preference.file?.name ?? null, bytes: preference.file?.bytes ?? null, available: usable(preference.file), volume: normalizeVolume(preference.volume) };
 }
 export function setReminderSoundMode(mode: SoundMode): SoundSettings {
-  if (!['default', 'custom', 'off'].includes(mode)) throw new Error('提示音模式无效');
+  if (!['default', 'beep', 'doorbell', 'custom', 'off'].includes(mode)) throw new Error('提示音模式无效');
   const previous = readPreferences();
   if (mode === 'custom' && !usable(previous.file)) throw new Error('自定义提示音文件不可用，请重新选择');
-  writePreferences({ mode, file: mode === 'default' ? null : previous.file, lastEnabledMode: mode === 'off' ? previous.mode === 'custom' ? 'custom' : previous.lastEnabledMode : mode });
-  if (mode === 'default' && previous.file) { try { fs.unlinkSync(path.join(folder(), previous.file.file)); } catch { /* Old file can be cleaned later. */ } }
+  writePreferences({ ...previous, mode, lastEnabledMode: mode === 'off' ? previous.mode === 'off' ? previous.lastEnabledMode : previous.mode : mode });
+  return getReminderSoundSettings();
+}
+export function setReminderSoundVolume(volume: number): SoundSettings {
+  if (typeof volume !== 'number' || !Number.isFinite(volume) || volume < 0 || volume > 1) throw new Error('音量须在 0 至 100% 之间');
+  writePreferences({ ...readPreferences(), volume });
   return getReminderSoundSettings();
 }
 export function setLegacyReminderSound(enabled: boolean): void {
   if (!enabled) { setReminderSoundMode('off'); return; }
   const preference = readPreferences();
-  setReminderSoundMode(preference.lastEnabledMode === 'custom' && usable(preference.file) ? 'custom' : 'default');
+  const mode = preference.lastEnabledMode ?? 'default';
+  setReminderSoundMode(mode === 'custom' && !usable(preference.file) ? 'default' : mode);
 }
 function inspect(bytes: Buffer, ext: string): string {
   if (!bytes.length || bytes.length > MAX_SOUND_BYTES) throw new Error('提示音文件必须为 1 字节至 1 MiB');
@@ -87,7 +95,7 @@ export async function pickReminderSound(window: BrowserWindow | null): Promise<S
   try {
     fs.writeFileSync(temporary, bytes, { flag: 'wx' });
     fs.renameSync(temporary, target);
-    writePreferences({ mode: 'custom', file: { file: name, name: path.basename(source), bytes: bytes.length, mime }, lastEnabledMode: 'custom' });
+    writePreferences({ ...previous, mode: 'custom', file: { file: name, name: path.basename(source), bytes: bytes.length, mime }, lastEnabledMode: 'custom' });
   } catch (error) {
     try { fs.unlinkSync(temporary); } catch { /* Not created. */ }
     try { fs.unlinkSync(target); } catch { /* Not created. */ }

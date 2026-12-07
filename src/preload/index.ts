@@ -33,6 +33,7 @@ const electronAPI: ElectronAPI = {
     reminderSoundSet: enabled => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_REMINDER_SOUND_SET, enabled),
     soundSettings: () => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_SOUND_SETTINGS),
     soundPick: () => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_SOUND_PICK),
+    soundVolume: volume => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_SOUND_VOLUME, volume),
     soundMode: mode => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_SOUND_MODE, mode),
     soundPreview: () => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_SOUND_PREVIEW),
   },

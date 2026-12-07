@@ -1,4 +1,4 @@
-﻿import { BrowserWindow, Notification, screen, ipcMain } from 'electron';
+import { BrowserWindow, Notification, screen, ipcMain } from 'electron';
 import path from 'node:path';
 import { dbGet, dbRun } from '../db/client';
 import { reminderRepo } from '../db/repositories';
@@ -40,7 +40,7 @@ export function registerReminderPopup(main: BrowserWindow) {
  parentWindow=main;
  ipcMain.handle('reminder:current', e => {
   const job=requireWindow(e.sender.id), settings=getReminderSoundSettings();
-  return {title:job.title,kind:job.kind,estimatedMinutes:job.estimatedMinutes??null,sound:settings.mode!=='off',mode:settings.mode,audio:getReminderSoundData()};
+  return {title:job.title,kind:job.kind,estimatedMinutes:job.estimatedMinutes??null,sound:settings.mode!=='off',mode:settings.mode,volume:settings.volume,audio:getReminderSoundData()};
  });
  ipcMain.handle('reminder:acknowledge',e=>{requireWindow(e.sender.id);close('acknowledged');});
  ipcMain.handle('reminder:dismiss',e=>{requireWindow(e.sender.id);close('manual');});

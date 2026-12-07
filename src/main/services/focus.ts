@@ -21,7 +21,7 @@ export function focusCommand(command:FocusCommand, now=new Date().toISOString())
    if(command.taskId&&!dbGet('SELECT id FROM tasks WHERE id=? AND deleted_at IS NULL',[command.taskId]))throw new Error('关联任务不存在');
    if(command.taskId){
     if(!dbGet("SELECT id FROM tasks WHERE id=? AND status='todo'",[command.taskId]))throw new Error('只能对未完成任务开始专注');
-    dbRun("UPDATE tasks SET estimated_minutes=NULL,time_source='pomodoro',focus_seconds=0,updated_at=? WHERE id=?",[now,command.taskId]);
+    dbRun("UPDATE tasks SET updated_at=? WHERE id=?",[now,command.taskId]);
    }
    dbRun("INSERT INTO focus_sessions(id,task_id,started_at,target_seconds,status) VALUES (?,?,?,?,'running')",[command.sessionId,command.taskId??null,now,command.targetSeconds??1500]);
   }

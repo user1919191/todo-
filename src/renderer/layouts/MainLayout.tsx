@@ -1,8 +1,9 @@
+import { useAppearance } from '@/features/settings/useAppearance';
 import { SaveNotice } from './SaveNotice';
-import { lazy, Suspense, useEffect, useState, useRef } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { CalendarDays, Columns, List, PanelLeft, Plus, Sun, Clock3 } from 'lucide-react';
+import { CalendarDays, Columns, List, PanelLeft, Plus, Clock3, Search, X } from 'lucide-react';
 import { Sidebar } from '@/features/navigation/Sidebar';
 import { useListStore } from '@/features/navigation/listStore';
 import { useUIStore, type ViewMode } from '@/features/settings/uiStore';
@@ -13,6 +14,7 @@ import { WindowControls } from './WindowControls';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useLocalDay } from '@/features/tasks/use-workspace-tasks';
+import { isTodayTask } from '@/features/tasks/task-selectors';
 import { cn } from '@/lib/utils';
 const TaskDetail = lazy(() => import('@/features/tasks/components/TaskDetail').then(m => ({ default: m.TaskDetail })));
 const QuickAdd = lazy(() => import('@/features/tasks/components/QuickAdd').then(m => ({ default: m.QuickAdd })));
@@ -41,6 +43,7 @@ export function MainLayout() {
   const detailOpen = useUIStore(s => s.isDetailPanelOpen);
   const activeTaskId = useUIStore(s => s.activeTaskId);
   const theme = useUIStore(s => s.theme);
+  useAppearance(theme);
   const helpOpen = useUIStore(s => s.isShortcutsHelpOpen);
   const toggleHelp = useUIStore(s => s.toggleShortcutsHelp);
   const lists = useListStore(s => s.lists);
@@ -48,6 +51,11 @@ export function MainLayout() {
   const fetchTasks = useTaskStore(s => s.fetchTasks);
   const fetchLists = useListStore(s => s.fetchLists);
   const today = useLocalDay();
+  const tasks = useTaskStore(s => s.tasks);
+  const todayCount = useMemo(() => tasks.filter(task => isTodayTask(task, today)).length, [tasks, today]);
+  const [boardQuery, setBoardQuery] = useState('');
+  const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { if (view !== 'kanban') setBoardQuery(''); }, [view]);
   const quickSaving = useRef(false);
   const quickTriggerRef = useRef<HTMLButtonElement>(null);
   const settingsOpen = useUIStore(s => s.isSettingsOpen);
@@ -86,14 +94,17 @@ export function MainLayout() {
   const names: Record<string, string> = { trash: '回收站', today: '今天', inbox: '任务总览', overview: '任务总览', list: lists.find(l => l.id === listId)?.name ?? '项目', matrix: '四象限', 'project-report': '事件统计', 'daily-review': '昨日小结', statistics: '事件统计', 'task-flow': '流程总览', 'project-management': '管理项目集', calendar: '日历', kanban: '今日看板', timeline: '时间线' };
   const title = names[view] ?? '任务';
   const subtitle = view === 'today'
-    ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })
+    ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }) + ` · ${todayCount} 件待办`
+    : view === 'kanban' ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' }) + ' · 今日计划与到期任务'
+    : view === 'daily-review' ? new Date(new Date(today + 'T12:00:00').setDate(new Date(today + 'T12:00:00').getDate() - 1)).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })
     : view === 'trash' ? '误删的任务，随时找回来。'
-    : view === 'inbox' || view === 'overview' ? '所有未归档任务。'
+    : view === 'inbox' || view === 'overview' ? `所有未归档任务 · ${tasks.length} 项`
     : view === 'list' ? '把大事拆小，一件件完成。' : '用适合自己的方式，整理任务。';
   const showModes = ['today', 'inbox', 'overview', 'list'].includes(view);
   const hidesKanban = view === 'overview' || view === 'today';
   const effectiveMode = showModes ? ((hidesKanban && mode === 'kanban') || (view === 'today' && mode === 'calendar') ? 'list' : mode) : view;
-  const content = view === 'trash' ? <TrashView /> : view === 'daily-review' ? <DailyReview onClose={()=>setView('today')} /> : view === 'statistics' || view === 'project-report' ? <StatisticsView /> : view === 'task-flow' ? <TaskFlowView /> : effectiveMode === 'calendar' ? <CalendarView /> : effectiveMode === 'kanban' ? <KanbanView />
+  const dailyPage = ['today', 'overview', 'inbox', 'kanban', 'daily-review'].includes(view);
+  const content = view === 'trash' ? <TrashView /> : view === 'daily-review' ? <DailyReview headerActions={headerActions} onClose={()=>setView('today')} /> : view === 'statistics' || view === 'project-report' ? <StatisticsView /> : view === 'task-flow' ? <TaskFlowView /> : effectiveMode === 'calendar' ? <CalendarView /> : effectiveMode === 'kanban' ? <KanbanView headerQuery={view === 'kanban' ? boardQuery : undefined} />
     : effectiveMode === 'timeline' ? <TimelineView todayOnly={view==='today'} key={view} /> : view === 'matrix' ? <MatrixView />
     : view === 'project-management' ? <ProjectManagement /> : <TaskWorkspace key={view + ':' + listId} />;
   const allTabs: { id: ViewMode; label: string; icon: typeof List }[] = [
@@ -114,15 +125,18 @@ export function MainLayout() {
             <WindowControls />
           </div>
           <div className="workspace-shell">
-            <div className="workspace-main">
-              <header className="workspace-header">
+            <div className={cn("workspace-main", dailyPage && "daily-page")}>
+              <header className={cn("workspace-header", dailyPage && "page-header", dailyPage && !showModes && "has-no-tabs")}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    {view === 'today' && <div className="mb-3 flex items-center gap-2 text-sm text-primary"><Sun size={18} /><span>我的一天</span></div>}
                     <h1 className="workspace-title">{title}</h1>
-                    <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>
+                    <p className={dailyPage ? "page-header-subtitle" : "mt-2 text-sm text-muted-foreground"}>{subtitle}</p>
                   </div>
-                  {view !== 'trash' && <Button ref={quickTriggerRef} aria-label="添加任务" onClick={openQuick} className="workspace-add mt-1 shrink-0 gap-2"><Plus size={16} />添加任务<kbd aria-hidden="true">N</kbd></Button>}
+                  <div className="page-header-actions">
+                    {view === 'kanban' && <label className="view-search"><Search size={15} aria-hidden="true" /><input aria-label="筛选当前看板任务" placeholder="筛选当前看板…" value={boardQuery} onChange={event => setBoardQuery(event.target.value)} />{boardQuery && <button type="button" aria-label="清除看板筛选" onClick={() => setBoardQuery('')}><X size={14} /></button>}</label>}
+                    <div ref={setHeaderActions} className="review-header-actions" />
+                    {view !== 'trash' && view !== 'daily-review' && <Button ref={quickTriggerRef} aria-label="添加任务" onClick={openQuick} className="workspace-add mt-1 shrink-0 gap-2"><Plus size={16} />添加任务<kbd aria-hidden="true">N</kbd></Button>}
+                  </div>
                 </div>
                 {showModes && <div className="view-tabs" role="group" aria-label="任务展示方式">
                   {tabs.map(tab => <button key={tab.id} type="button" aria-pressed={effectiveMode === tab.id} onClick={() => setMode(tab.id)} className={cn('view-tab', effectiveMode === tab.id && 'is-active')}><tab.icon size={15} />{view==='today'&&tab.id==='timeline'?'今天时间线':tab.label}</button>)}

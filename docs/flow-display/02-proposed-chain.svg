@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="720" viewBox="0 0 1160 720" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <defs>
+    <clipPath id="clipCard"><rect x="0" y="0" width="248" height="128" rx="11"/></clipPath>
+  </defs>
+  <rect width="1160" height="720" fill="#FFFFFF"/>
+
+  <!-- 页头 -->
+  <text x="24" y="40" font-size="20" font-weight="650" fill="#2B2E36">任务流程总览</text>
+  <text x="24" y="62" font-size="12" fill="#6E737C">前置任务 → 后续任务；点击节点查看详情</text>
+
+  <!-- 工具条 -->
+  <rect x="24" y="80" width="132" height="30" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="38" y="99" font-size="12" fill="#2B2E36">全部项目组 ▾</text>
+  <rect x="164" y="80" width="120" height="30" rx="8" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="178" y="99" font-size="12" fill="#2B2E36">全部项目 ▾</text>
+  <rect x="300" y="80" width="124" height="30" rx="8" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".35"/>
+  <text x="313" y="99" font-size="12" fill="#1A6BC1">展开全部子任务</text>
+
+  <!-- 图例 -->
+  <g font-size="11" fill="#6E737C">
+    <circle cx="458" cy="95" r="4" fill="#6E737C"/><text x="468" y="99">待办</text>
+    <circle cx="514" cy="95" r="4" fill="#1A6BC1"/><text x="524" y="99">进行中</text>
+    <circle cx="584" cy="95" r="4" fill="#C2850B"/><text x="594" y="99">待验收</text>
+    <circle cx="654" cy="95" r="4" fill="#2F855A"/><text x="664" y="99">已完成</text>
+    <path d="M724 95 H748" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="1.5"/>
+    <text x="754" y="99">前置已满足</text>
+    <path d="M832 95 H856" stroke="#C9C5C1" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="862" y="99">前置未满足</text>
+    <rect x="940" y="85" width="44" height="20" rx="10" fill="#FFF4E0" stroke="#E8C27A"/>
+    <text x="962" y="99" font-size="10" fill="#9A6B00" text-anchor="middle">阻塞</text>
+  </g>
+
+  <!-- ================= 链 1 ================= -->
+  <rect x="20" y="124" width="1120" height="200" rx="14" fill="#F7F6F4" stroke="#E5E3E1"/>
+  <text x="44" y="152" font-size="13" font-weight="600" fill="#2B2E36">发布 v1.0.9</text>
+  <text x="132" y="152" font-size="11" fill="#6E737C">3 步 · 1 个被阻塞</text>
+
+  <!-- 范围外前置占位 -->
+  <g transform="translate(44,172)">
+    <rect width="168" height="128" rx="11" fill="none" stroke="#C9C5C1" stroke-dasharray="4 4"/>
+    <text x="84" y="56" font-size="11" fill="#6E737C" text-anchor="middle">前置任务</text>
+    <text x="84" y="74" font-size="11" fill="#6E737C" text-anchor="middle">不在当前筛选范围</text>
+    <text x="84" y="102" font-size="11" fill="#1A6BC1" text-anchor="middle">放宽筛选查看 ›</text>
+  </g>
+  <path d="M212 236 H244" stroke="#C9C5C1" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <polygon points="252,236 244,232 244,240" fill="#C9C5C1"/>
+
+  <!-- N1 已完成 -->
+  <g transform="translate(252,172)">
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#2F855A"/></g>
+    <circle cx="16" cy="21" r="4" fill="#2F855A"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">已完成</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">整理发布清单</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-05</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">30 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#2F855A"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">3/3</text>
+  </g>
+  <path d="M500 236 H548" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
+  <polygon points="556,236 548,232 548,240" fill="#1A6BC1" fill-opacity=".55"/>
+
+  <!-- N2 进行中 -->
+  <g transform="translate(556,172)">
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#1A6BC1"/></g>
+    <circle cx="16" cy="21" r="4" fill="#1A6BC1"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">进行中</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">打包与签名</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-07</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">45 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="90" width="66" height="4" rx="2" fill="#1A6BC1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">2/4</text>
+  </g>
+  <path d="M804 236 H852" stroke="#C9C5C1" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <polygon points="860,236 852,232 852,240" fill="#C9C5C1"/>
+  <text x="832" y="226" font-size="10" fill="#9A6B00" text-anchor="middle">等待前置</text>
+
+  <!-- N3 待办 · 阻塞 -->
+  <g transform="translate(860,172)">
+    <rect width="248" height="128" rx="11" fill="#FBFAF9" stroke="#D8D5D2" stroke-dasharray="4 3"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#6E737C" fill-opacity=".45"/></g>
+    <circle cx="16" cy="21" r="4" fill="#6E737C" fill-opacity=".6"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">待办</text>
+    <rect x="150" y="11" width="86" height="20" rx="10" fill="#FFF4E0" stroke="#E8C27A"/>
+    <text x="193" y="25" font-size="10" fill="#9A6B00" text-anchor="middle">等待前置完成</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">上传并发布</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-08</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">20 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">0/2</text>
+  </g>
+
+  <!-- ================= 链 2 ================= -->
+  <rect x="20" y="344" width="1120" height="344" rx="14" fill="#F7F6F4" stroke="#E5E3E1"/>
+  <text x="44" y="372" font-size="13" font-weight="600" fill="#2B2E36">官网改版</text>
+  <text x="108" y="372" font-size="11" fill="#6E737C">4 步 · 1 个被阻塞 · 含 1 处分支</text>
+
+  <!-- A 已完成 -->
+  <g transform="translate(44,466)">
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#2F855A"/></g>
+    <circle cx="16" cy="21" r="4" fill="#2F855A"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">已完成</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">设计稿评审</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-06</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">60 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#2F855A"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">3/3</text>
+  </g>
+
+  <!-- A → B / A → C 分支连线 -->
+  <path d="M292 530 H312 Q320 530 320 522 V464 Q320 456 328 456 H340" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
+  <polygon points="348,456 340,452 340,460" fill="#1A6BC1" fill-opacity=".55"/>
+  <path d="M292 530 H312 Q320 530 320 538 V596 Q320 604 328 604 H340" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="1.5" fill="none"/>
+  <polygon points="348,604 340,600 340,608" fill="#1A6BC1" fill-opacity=".55"/>
+
+  <!-- B 进行中 -->
+  <g transform="translate(348,392)">
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#1A6BC1"/></g>
+    <circle cx="16" cy="21" r="4" fill="#1A6BC1"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">进行中</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">前端页面开发</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-09</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">180 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="90" width="82" height="4" rx="2" fill="#1A6BC1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">5/8</text>
+  </g>
+
+  <!-- B → D -->
+  <path d="M596 456 H644" stroke="#C9C5C1" stroke-width="1.5" stroke-dasharray="4 3" fill="none"/>
+  <polygon points="652,456 644,452 644,460" fill="#C9C5C1"/>
+  <text x="624" y="446" font-size="10" fill="#9A6B00" text-anchor="middle">等待前置</text>
+
+  <!-- D 待办 · 阻塞 -->
+  <g transform="translate(652,392)">
+    <rect width="248" height="128" rx="11" fill="#FBFAF9" stroke="#D8D5D2" stroke-dasharray="4 3"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#6E737C" fill-opacity=".45"/></g>
+    <circle cx="16" cy="21" r="4" fill="#6E737C" fill-opacity=".6"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">待办</text>
+    <rect x="150" y="11" width="86" height="20" rx="10" fill="#FFF4E0" stroke="#E8C27A"/>
+    <text x="193" y="25" font-size="10" fill="#9A6B00" text-anchor="middle">等待前置完成</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">接口联调</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-11</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">90 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">0/3</text>
+  </g>
+
+  <!-- C 待办 · 可开始 -->
+  <g transform="translate(348,540)">
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipCard)"><rect width="248" height="3" fill="#6E737C" fill-opacity=".45"/></g>
+    <circle cx="16" cy="21" r="4" fill="#6E737C" fill-opacity=".6"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">待办</text>
+    <rect x="188" y="11" width="48" height="20" rx="10" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".35"/>
+    <text x="212" y="25" font-size="10" fill="#1A6BC1" text-anchor="middle">可开始</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">视觉走查</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-10</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">30 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">0/2</text>
+  </g>
+</svg>

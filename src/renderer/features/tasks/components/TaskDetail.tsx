@@ -11,6 +11,7 @@ import { localDay } from '../task-selectors';
 import { TagSelector } from '@/features/tags';
 import { TaskTags } from './TaskTags';
 import type { Task, UpdateTaskDto } from '../../../../../types/models';
+import { taskDurationSeconds } from '../../../../../types/task-time';
 
 // Retain unsaved drafts while navigating between tasks, including failed saves.
 const drafts = createDraftMap<{ title: string; notes: string }>('dolist-text-drafts-v1', value => typeof value.title === 'string' && typeof value.notes === 'string');
@@ -60,6 +61,7 @@ export function TaskDetail({ mode: _mode }: { mode?: 'inline' | 'drawer' | 'moda
       if (Object.keys(remaining).length) fieldDrafts.set(task.id, remaining); else fieldDrafts.delete(task.id);
     });
   };
+  const updateWorkTime=(data:Pick<UpdateTaskDto,'workStartedAt'|'workEndedAt'>)=>update({workStartedAt:displayed.workStartedAt??null,workEndedAt:displayed.workEndedAt??null,...data});
   const saveDraft = () => {
     const snapshot = drafts.get(task.id);
     if (!snapshot) return;
@@ -123,7 +125,12 @@ export function TaskDetail({ mode: _mode }: { mode?: 'inline' | 'drawer' | 'moda
       <div className="flex justify-end"><button type="button" className="flex items-center gap-1 text-[11px] text-primary" onClick={() => void update({ plannedDate: localDay() })}><Sun size={12} />安排到今天</button></div>
       <label className="detail-field"><span>截止时间</span><input type="datetime-local" value={displayed.dueDate ? toLocalInput(displayed.dueDate!) : ''} onChange={e => void update({ dueDate: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
       <label className="detail-field"><span>所属项目</span><select value={displayed.listId} onChange={e => void update({ listId: e.target.value })}>{lists.map(list => <option key={list.id} value={list.id}>{list.id==='inbox'?'无项目':list.name}</option>)}</select></label>
-      <label className="detail-field"><span>{displayed.timeSource==='pomodoro'?'番茄钟分钟':'预计分钟'}</span><input aria-label={displayed.timeSource==='pomodoro'?'番茄钟分钟':'预计分钟'} type="number" min="1" max="525600" step="1" readOnly={displayed.timeSource==='pomodoro'} placeholder={displayed.timeSource==='pomodoro'?'完成时按实际专注回填':''} value={displayed.estimatedMinutes ?? ''} onChange={e=>void update({estimatedMinutes:e.target.value?Number(e.target.value):null})}/></label>
+      <label className="detail-field"><span>开始时间</span><input aria-label="任务开始时间" type="datetime-local" value={displayed.workStartedAt?toLocalInput(displayed.workStartedAt):''} onChange={e=>void updateWorkTime({workStartedAt:e.target.value?new Date(e.target.value).toISOString():null})}/></label>
+      <label className="detail-field"><span>终止时间</span><input aria-label="任务终止时间" type="datetime-local" min={displayed.workStartedAt?toLocalInput(displayed.workStartedAt):undefined} value={displayed.workEndedAt?toLocalInput(displayed.workEndedAt):''} onChange={e=>void updateWorkTime({workEndedAt:e.target.value?new Date(e.target.value).toISOString():null})}/></label>
+      {displayed.workStartedAt&&displayed.workEndedAt&&Date.parse(displayed.workEndedAt)<=Date.parse(displayed.workStartedAt)&&<p role="alert" className="inline-error">终止时间必须晚于开始时间。</p>}
+      <p className="text-xs text-muted-foreground">设置完整起止时间后按区间计算；未完整设置时，按完成时间向前推算预估时长。番茄钟时间另行累加。</p>
+      <label className="detail-field"><span>预计分钟</span><input aria-label="预计分钟" type="number" min="1" max="525600" step="1" value={displayed.estimatedMinutes ?? ''} onChange={e=>void update({estimatedMinutes:e.target.value?Number(e.target.value):null})}/></label>
+      {displayed.status==='done'&&<p className="text-xs text-muted-foreground" aria-label="任务完成耗时">完成耗时 {Math.round((taskDurationSeconds(displayed)+(displayed.focusSeconds??0))/60*10)/10} 分钟（任务 {Math.round(taskDurationSeconds(displayed)/60*10)/10} + 番茄钟 {Math.round((displayed.focusSeconds??0)/60*10)/10}）</p>}
       <section className="predecessor-field" aria-label="前置任务"><div className="predecessor-heading"><span>前置任务 ID</span>{displayed.predecessorId && <Button type="button" variant="ghost" size="sm" disabled={busy > 0} onClick={() => void update({predecessorId:null})}>清除关联</Button>}</div><form onSubmit={e => { e.preventDefault(); void lookupPredecessor(); }} className="predecessor-search"><input aria-label="前置任务 ID" value={predecessorInput} onChange={e=>{setPredecessorInput(e.target.value);setCandidate(null);setLookupError('');}} placeholder="粘贴已有任务的完整 ID" /><Button type="submit" variant="outline" disabled={!predecessorInput.trim() || looking}><Search size={15} className="mr-1" />{looking?'查找中':'查找'}</Button></form>{lookupError && <p role="alert" className="predecessor-error">{lookupError}</p>}{candidate && <div className="predecessor-result"><div><strong>{candidate.title}</strong><code>{candidate.id}</code><span>{lists.find(list=>list.id===candidate.listId)?.name??'无项目'} · {candidate.status==='done'?'已完成':'未完成'}{candidate.plannedDate?' · '+candidate.plannedDate:''}</span></div><Button type="button" size="sm" disabled={busy > 0 || displayed.predecessorId===candidate.id} onClick={() => void update({predecessorId:candidate.id})}>{displayed.predecessorId===candidate.id?'已关联':'设为前置'}</Button></div>}{displayed.predecessorId && <p className="predecessor-current">当前前置任务 ID：<code>{displayed.predecessorId}</code></p>}</section>
       {displayed.predecessorId && useTaskStore.getState().tasks.find(t=>t.id===displayed.predecessorId)?.status!=='done' && <p className="text-xs text-amber-600">前置任务尚未完成</p>}
       <Button variant="ghost" size="sm" onClick={()=>useUIStore.getState().setFlowRoot(task.id)}><GitBranch size={14} className="mr-1"/>查看任务链</Button>

@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="790" viewBox="0 0 1200 790" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <rect width="1200" height="790" fill="#FFFFFF"/>
+  <text x="24" y="36" font-size="18" font-weight="650" fill="#2B2E36">现状对照 · 四个视图的层级与排版问题</text>
+  <text x="24" y="58" font-size="12" fill="#6E737C">图 01 — 仅用于问题定位，不要按此实现；红圈数字对应下方问题清单</text>
+
+  <!-- ================= 今天 ================= -->
+  <text x="24" y="76" font-size="12" font-weight="650" fill="#2B2E36">今天</text>
+  <g transform="translate(24,84)">
+    <rect width="276" height="540" rx="10" fill="#F4F6F9" stroke="#E6E4E1"/>
+    <path d="M10 0 H26 V540 H10 A10 10 0 0 1 0 530 V10 A10 10 0 0 1 10 0 Z" fill="#EEF1F6"/>
+    <circle cx="13" cy="24" r="6" fill="#1F5FAD"/>
+    <rect x="6" y="42" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="56" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="70" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <circle cx="41" cy="36" r="3" fill="#1F5FAD"/>
+    <text x="48" y="39" font-size="9" fill="#1F5FAD">我的一天</text>
+    <text x="36" y="64" font-size="18" font-weight="700" fill="#2B2E36">今天</text>
+    <text x="36" y="80" font-size="9" fill="#6E737C">12月7日 周一</text>
+    <rect x="196" y="30" width="62" height="22" rx="6" fill="#1F5FAD"/>
+    <text x="227" y="45" font-size="9" fill="#FFFFFF" text-anchor="middle">添加任务</text>
+    <line x1="36" y1="96" x2="258" y2="96" stroke="#E6E4E1"/>
+    <text x="36" y="92" font-size="9" fill="#1F5FAD">列表</text>
+    <text x="66" y="92" font-size="9" fill="#6E737C">今天时间线</text>
+    <text x="36" y="116" font-size="9" fill="#6E737C">5 件事，留给今天</text>
+    <text x="258" y="116" font-size="9" fill="#6E737C" text-anchor="end">3 件已完成</text>
+    <rect x="36" y="122" width="222" height="5" rx="2" fill="#E6E4E1"/>
+    <rect x="36" y="122" width="83" height="5" rx="2" fill="#1F5FAD"/>
+    <text x="36" y="146" font-size="9" font-weight="700" fill="#2B2E36">▾ 本日任务总览 5</text>
+    <g font-size="9" fill="#2B2E36">
+      <rect x="36" y="154" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="164" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="168">整理发布清单</text>
+      <rect x="36" y="190" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="200" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="204">打包与签名</text>
+      <rect x="36" y="226" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="236" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="240">接口联调</text>
+    </g>
+    <g font-size="8" fill="#6E737C">
+      <text x="60" y="179">官网改版 · 今天截止 · 45 分钟</text>
+      <text x="60" y="215">官网改版 · 今日计划 · 高优先级</text>
+      <text x="60" y="251">官网改版 · 今天截止 · 2/4 子任务</text>
+    </g>
+    <text x="36" y="278" font-size="9" fill="#1F5FAD">+ 添加任务</text>
+    <text x="36" y="302" font-size="9" font-weight="700" fill="#2B2E36">▸ 今日已完成 3</text>
+    <text x="36" y="322" font-size="9" font-weight="700" fill="#2B2E36">▸ 已取消 0</text>
+    <g font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+      <circle cx="164" cy="54" r="9" fill="#C62A2A"/><text x="164" y="58">1</text>
+      <circle cx="238" cy="134" r="9" fill="#C62A2A"/><text x="238" y="138">2</text>
+      <circle cx="262" cy="144" r="9" fill="#C62A2A"/><text x="262" y="148">3</text>
+      <circle cx="262" cy="298" r="9" fill="#C62A2A"/><text x="262" y="302">4</text>
+    </g>
+  </g>
+
+  <!-- ================= 任务总览 ================= -->
+  <text x="316" y="76" font-size="12" font-weight="650" fill="#2B2E36">任务总览</text>
+  <g transform="translate(316,84)">
+    <rect width="276" height="540" rx="10" fill="#F4F6F9" stroke="#E6E4E1"/>
+    <path d="M10 0 H26 V540 H10 A10 10 0 0 1 0 530 V10 A10 10 0 0 1 10 0 Z" fill="#EEF1F6"/>
+    <circle cx="13" cy="24" r="6" fill="#1F5FAD"/>
+    <rect x="6" y="42" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="56" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="70" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <text x="36" y="64" font-size="18" font-weight="700" fill="#2B2E36">任务总览</text>
+    <text x="36" y="80" font-size="9" fill="#6E737C">所有未归档任务。</text>
+    <rect x="196" y="30" width="62" height="22" rx="6" fill="#1F5FAD"/>
+    <text x="227" y="45" font-size="9" fill="#FFFFFF" text-anchor="middle">添加任务</text>
+    <line x1="36" y1="96" x2="258" y2="96" stroke="#E6E4E1"/>
+    <text x="36" y="92" font-size="9" fill="#1F5FAD">列表</text>
+    <text x="66" y="92" font-size="9" fill="#6E737C">日历</text>
+    <text x="96" y="92" font-size="9" fill="#6E737C">看板</text>
+    <text x="126" y="92" font-size="9" fill="#6E737C">时间线</text>
+    <text x="36" y="118" font-size="9" fill="#6E737C">42 项任务</text>
+    <rect x="172" y="107" width="48" height="18" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="196" y="119" font-size="8" fill="#2B2E36" text-anchor="middle">只看无项目</text>
+    <rect x="226" y="107" width="32" height="18" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="242" y="119" font-size="8" fill="#2B2E36" text-anchor="middle">导出</text>
+    <text x="36" y="148" font-size="9" font-weight="700" fill="#2B2E36">▾ 待办任务 42</text>
+    <g font-size="9" fill="#2B2E36">
+      <rect x="36" y="156" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="166" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="170">整理发布清单</text>
+      <rect x="36" y="192" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="202" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="206">打包与签名</text>
+      <rect x="36" y="228" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="238" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="242">接口联调</text>
+      <rect x="36" y="264" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="274" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="278">视觉走查</text>
+      <rect x="36" y="300" width="222" height="30" rx="6" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="44" y="310" width="10" height="10" rx="3" fill="none" stroke="#6E737C"/>
+      <text x="60" y="314">撰写周报</text>
+    </g>
+    <g font-size="8" fill="#6E737C">
+      <text x="60" y="181">官网改版 · 今天截止 · 45 分钟</text>
+      <text x="60" y="217">官网改版 · 今日计划 · 高优先级</text>
+      <text x="60" y="253">官网改版 · 今天截止 · 2/4 子任务</text>
+      <text x="60" y="289">官网改版 · 12/10 · 30 分钟</text>
+      <text x="60" y="325">无项目 · 未安排日期</text>
+    </g>
+    <text x="36" y="352" font-size="9" font-weight="700" fill="#2B2E36">▸ 已完成 18</text>
+    <text x="36" y="372" font-size="9" font-weight="700" fill="#2B2E36">▸ 已取消 2</text>
+    <g font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+      <circle cx="262" cy="112" r="9" fill="#C62A2A"/><text x="262" y="116">5</text>
+      <circle cx="262" cy="144" r="9" fill="#C62A2A"/><text x="262" y="148">6</text>
+      <circle cx="262" cy="368" r="9" fill="#C62A2A"/><text x="262" y="372">7</text>
+    </g>
+  </g>
+
+  <!-- ================= 今日看板 ================= -->
+  <text x="608" y="76" font-size="12" font-weight="650" fill="#2B2E36">今日看板</text>
+  <g transform="translate(608,84)">
+    <rect width="276" height="540" rx="10" fill="#F4F6F9" stroke="#E6E4E1"/>
+    <path d="M10 0 H26 V540 H10 A10 10 0 0 1 0 530 V10 A10 10 0 0 1 10 0 Z" fill="#EEF1F6"/>
+    <circle cx="13" cy="24" r="6" fill="#1F5FAD"/>
+    <rect x="6" y="42" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="56" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="70" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <text x="36" y="64" font-size="18" font-weight="700" fill="#2B2E36">今日看板</text>
+    <text x="36" y="80" font-size="9" fill="#6E737C">用适合自己的方式，整理任务。</text>
+    <rect x="196" y="30" width="62" height="22" rx="6" fill="#1F5FAD"/>
+    <text x="227" y="45" font-size="9" fill="#FFFFFF" text-anchor="middle">添加任务</text>
+    <!-- 4 张大指标卡 -->
+    <g>
+      <rect x="36" y="94" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="43" y="108" font-size="8" fill="#6E737C">今日完成</text>
+      <text x="43" y="130" font-size="16" font-weight="700" fill="#2B2E36">3</text>
+      <rect x="92" y="94" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="99" y="108" font-size="8" fill="#6E737C">今日未完成</text>
+      <text x="99" y="130" font-size="16" font-weight="700" fill="#2B2E36">5</text>
+      <rect x="148" y="94" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="155" y="108" font-size="8" fill="#6E737C">完成率</text>
+      <text x="155" y="130" font-size="16" font-weight="700" fill="#2B2E36">37.5</text>
+      <rect x="204" y="94" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="211" y="108" font-size="8" fill="#6E737C">专注时间</text>
+      <text x="211" y="130" font-size="16" font-weight="700" fill="#2B2E36">95</text>
+    </g>
+    <text x="36" y="164" font-size="8" fill="#6E737C">按状态整理，一步步推进。</text>
+    <rect x="196" y="154" width="62" height="18" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="227" y="166" font-size="8" fill="#6E737C" text-anchor="middle">筛选当前看板</text>
+    <!-- 4 列：doing / done / todo / canceled -->
+    <g>
+      <rect x="36" y="180" width="52" height="160" rx="8" fill="#F4F3F1" stroke="#E6E4E1"/>
+      <circle cx="44" cy="192" r="3" fill="#1F5FAD"/>
+      <text x="50" y="195" font-size="8" fill="#2B2E36">进行中 2</text>
+      <rect x="40" y="204" width="44" height="36" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="92" y="180" width="52" height="160" rx="8" fill="#F4F3F1" stroke="#E6E4E1"/>
+      <circle cx="100" cy="192" r="3" fill="#2E8459"/>
+      <text x="106" y="195" font-size="8" fill="#2B2E36">已完成 3</text>
+      <rect x="96" y="204" width="44" height="36" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="148" y="180" width="52" height="160" rx="8" fill="#F4F3F1" stroke="#E6E4E1"/>
+      <circle cx="156" cy="192" r="3" fill="#C1840B"/>
+      <text x="162" y="195" font-size="8" fill="#2B2E36">未完成 5</text>
+      <rect x="152" y="204" width="44" height="36" rx="5" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <rect x="204" y="180" width="52" height="160" rx="8" fill="#F4F3F1" stroke="#E6E4E1"/>
+      <circle cx="212" cy="192" r="3" fill="#6E737C"/>
+      <text x="218" y="195" font-size="8" fill="#2B2E36">已取消 0</text>
+    </g>
+    <!-- 回顾区 -->
+    <rect x="36" y="352" width="222" height="64" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="44" y="366" font-size="8" font-weight="600" fill="#2B2E36">今日 24 小时</text>
+    <g stroke="#E6E4E1">
+      <line x1="44" y1="376" x2="250" y2="376"/>
+      <line x1="44" y1="392" x2="250" y2="392"/>
+      <line x1="44" y1="408" x2="250" y2="408"/>
+    </g>
+    <rect x="90" y="380" width="46" height="8" rx="2" fill="#1F5FAD"/>
+    <rect x="150" y="396" width="60" height="8" rx="2" fill="#168575"/>
+    <rect x="36" y="426" width="108" height="74" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="44" y="440" font-size="8" font-weight="600" fill="#2B2E36">今日已完成的任务</text>
+    <rect x="150" y="426" width="108" height="74" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="158" y="440" font-size="8" font-weight="600" fill="#2B2E36">今日未完成的任务</text>
+    <g stroke="#6E737C" stroke-opacity=".45" stroke-width="2">
+      <line x1="36" y1="514" x2="258" y2="514"/>
+      <line x1="36" y1="524" x2="240" y2="524"/>
+      <line x1="36" y1="534" x2="210" y2="534"/>
+    </g>
+    <g font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+      <circle cx="262" cy="118" r="9" fill="#C62A2A"/><text x="262" y="122">9</text>
+      <circle cx="262" cy="190" r="9" fill="#C62A2A"/><text x="262" y="194">8</text>
+      <circle cx="262" cy="300" r="9" fill="#C62A2A"/><text x="262" y="304">10</text>
+      <circle cx="262" cy="400" r="9" fill="#C62A2A"/><text x="262" y="404">11</text>
+    </g>
+  </g>
+
+  <!-- ================= 昨日小结 ================= -->
+  <text x="900" y="76" font-size="12" font-weight="650" fill="#2B2E36">昨日小结</text>
+  <g transform="translate(900,84)">
+    <rect width="276" height="540" rx="10" fill="#F4F6F9" stroke="#E6E4E1"/>
+    <path d="M10 0 H26 V540 H10 A10 10 0 0 1 0 530 V10 A10 10 0 0 1 10 0 Z" fill="#EEF1F6"/>
+    <circle cx="13" cy="24" r="6" fill="#1F5FAD"/>
+    <rect x="6" y="42" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="56" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <rect x="6" y="70" width="14" height="6" rx="3" fill="#2B2E36" fill-opacity=".18"/>
+    <text x="36" y="64" font-size="18" font-weight="700" fill="#2B2E36">昨日小结</text>
+    <text x="36" y="80" font-size="9" fill="#6E737C">用适合自己的方式，整理任务。</text>
+    <rect x="196" y="30" width="62" height="22" rx="6" fill="#1F5FAD"/>
+    <text x="227" y="45" font-size="9" fill="#FFFFFF" text-anchor="middle">添加任务</text>
+    <!-- 页内第二个标题 -->
+    <text x="36" y="106" font-size="13" font-weight="650" fill="#2B2E36">昨日小结</text>
+    <rect x="226" y="94" width="13" height="13" rx="3" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <rect x="245" y="94" width="13" height="13" rx="3" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <g>
+      <rect x="36" y="118" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="43" y="132" font-size="8" fill="#6E737C">昨日完成</text>
+      <text x="43" y="154" font-size="16" font-weight="700" fill="#2B2E36">6</text>
+      <rect x="92" y="118" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="99" y="132" font-size="8" fill="#6E737C">昨日未完成</text>
+      <text x="99" y="154" font-size="16" font-weight="700" fill="#2B2E36">8</text>
+      <rect x="148" y="118" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="155" y="132" font-size="8" fill="#6E737C">完成率</text>
+      <text x="155" y="154" font-size="16" font-weight="700" fill="#2B2E36">42.9</text>
+      <rect x="204" y="118" width="52" height="50" rx="7" fill="#FFFFFF" stroke="#E6E4E1"/>
+      <text x="211" y="132" font-size="8" fill="#6E737C">专注时间</text>
+      <text x="211" y="154" font-size="16" font-weight="700" fill="#2B2E36">200</text>
+    </g>
+    <rect x="36" y="180" width="222" height="76" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="44" y="194" font-size="8" font-weight="600" fill="#2B2E36">昨日 24 小时</text>
+    <g stroke="#E6E4E1">
+      <line x1="44" y1="204" x2="250" y2="204"/>
+      <line x1="44" y1="220" x2="250" y2="220"/>
+      <line x1="44" y1="236" x2="250" y2="236"/>
+    </g>
+    <rect x="80" y="208" width="52" height="8" rx="2" fill="#1F5FAD"/>
+    <rect x="140" y="224" width="70" height="8" rx="2" fill="#168575"/>
+    <rect x="36" y="266" width="108" height="110" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="44" y="280" font-size="8" font-weight="600" fill="#2B2E36">昨日完成的任务</text>
+    <rect x="150" y="266" width="108" height="110" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="158" y="280" font-size="8" font-weight="600" fill="#2B2E36">昨日未完成的任务</text>
+    <g stroke="#6E737C" stroke-opacity=".45" stroke-width="2">
+      <line x1="36" y1="392" x2="258" y2="392"/>
+      <line x1="36" y1="402" x2="258" y2="402"/>
+      <line x1="36" y1="412" x2="230" y2="412"/>
+      <line x1="36" y1="422" x2="190" y2="422"/>
+    </g>
+    <g font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">
+      <circle cx="262" cy="86" r="9" fill="#C62A2A"/><text x="262" y="90">12</text>
+      <circle cx="262" cy="216" r="9" fill="#C62A2A"/><text x="262" y="220">13</text>
+      <circle cx="262" cy="322" r="9" fill="#C62A2A"/><text x="262" y="326">14</text>
+      <circle cx="262" cy="406" r="9" fill="#C62A2A"/><text x="262" y="410">15</text>
+    </g>
+  </g>
+
+  <!-- ================= 问题清单 ================= -->
+  <text x="24" y="654" font-size="13" font-weight="650" fill="#2B2E36">问题清单</text>
+  <g font-size="11" fill="#2B2E36">
+    <text x="24" y="678"><tspan fill="#C62A2A" font-weight="700">1</tspan>  页头三层同义：eyebrow + H1 + 日期</text>
+    <text x="24" y="698"><tspan fill="#C62A2A" font-weight="700">2</tspan>  原生 progress，无百分比、跨平台样式不一</text>
+    <text x="24" y="718"><tspan fill="#C62A2A" font-weight="700">3</tspan>  分组名「本日任务总览」与侧栏「任务总览」冲突</text>
+    <text x="24" y="738"><tspan fill="#C62A2A" font-weight="700">4</tspan>  已完成 / 已取消与主分组同样式，权重相同</text>
+    <text x="24" y="758"><tspan fill="#C62A2A" font-weight="700">5</tspan>  「总览」没有概览层，只有扁平列表</text>
+
+    <text x="424" y="678"><tspan fill="#C62A2A" font-weight="700">6</tspan>  无项目分组、无筛选维度</text>
+    <text x="424" y="698"><tspan fill="#C62A2A" font-weight="700">7</tspan>  与「今天」视觉完全相同，切换无感知</text>
+    <text x="424" y="718"><tspan fill="#C62A2A" font-weight="700">8</tspan>  看板列顺序 doing → done → todo → canceled</text>
+    <text x="424" y="738"><tspan fill="#C62A2A" font-weight="700">9</tspan>  4 张大指标卡挤占首屏</text>
+    <text x="424" y="758"><tspan fill="#C62A2A" font-weight="700">10</tspan>  列容器高度写死 480px，大屏空白、小屏整页滚动</text>
+
+    <text x="824" y="678"><tspan fill="#C62A2A" font-weight="700">11</tspan>  24 小时图 + 列表 + 说明常驻同页</text>
+    <text x="824" y="698"><tspan fill="#C62A2A" font-weight="700">12</tspan>  页头 H1 与页内 h2 双标题</text>
+    <text x="824" y="718"><tspan fill="#C62A2A" font-weight="700">13</tspan>  1550px 宽活动图占据首屏</text>
+    <text x="824" y="738"><tspan fill="#C62A2A" font-weight="700">14</tspan>  未完成列表无「加入今天」动作，缺闭环</text>
+    <text x="824" y="758"><tspan fill="#C62A2A" font-weight="700">15</tspan>  4 行口径说明常驻页面底部</text>
+  </g>
+</svg>

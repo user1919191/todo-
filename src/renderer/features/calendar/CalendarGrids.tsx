@@ -4,13 +4,13 @@ import { format, isSameMonth } from 'date-fns';
 import { useUIStore } from '@/features/settings/uiStore';
 import { localDay } from '../tasks/task-selectors';
 import { useLocalDay } from '../tasks/use-workspace-tasks';
-import { calendarDayTasks, type CalendarIndex } from './calendar-index';
+import { calendarDayTasks, calendarTaskTime, type CalendarIndex } from './calendar-index';
 import type { Task } from '../../../../types/models';
 
 export function CalendarTaskChip({ task }: { task: Task }) {
   return <button type="button" data-calendar-task={task.id} className={'calendar-task-chip status-' + task.status + ' priority-' + task.priority}
     aria-label={'打开任务：' + task.title} title={task.title} onClick={() => useUIStore.getState().selectTask(task.id)}>
-    <span className="calendar-task-dot" /><span>{task.title}</span>
+    <span className="calendar-task-dot" /><span>{(() => { const time = calendarTaskTime(task); return time && !time.allDay ? format(time.date, 'HH:mm') + ' ' : ''; })()}{task.title}</span>
   </button>;
 }
 function DayTasks({ tasks, limit, onMore }: { tasks: Task[]; limit: number; onMore: () => void }) {

@@ -1,14 +1,13 @@
 import { useBatchSelection } from './BatchSelection';
-import { memo, useRef, useState } from 'react';
+import { memo, useRef, useState, type ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, GripVertical, Sun, Timer, CalendarDays, Flag } from 'lucide-react';
+import { Check, GripVertical, Sun, Timer, CalendarDays } from 'lucide-react';
 import { useTaskStore } from '../store';
 import { useUIStore } from '@/features/settings/uiStore';
 import { useListStore } from '@/features/navigation/listStore';
 import { dateDay } from '../task-selectors';
 import { TaskContextMenu } from './TaskContextMenu';
-import { TaskTags } from './TaskTags';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../../types/models';
 
@@ -20,14 +19,22 @@ export const TaskRow = memo(function TaskRow({ task, today, canReorder = true }:
   const update = useTaskStore(s => s.updateTask);
   const toggle = useTaskStore(s => s.toggleTask);
   const startFocus = useUIStore(s => s.startPomodoroForTask);
-  const listName = useListStore(s => s.lists.find(l => l.id === task.listId)?.name);
+  const project = useListStore(s => s.lists.find(l => l.id === task.listId));
   const pendingRef = useRef(false);
   const [pending, setPending] = useState(false);
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: task.id, disabled: !canReorder || task.status !== 'todo' });
   const due = dateDay(task.dueDate);
   const overdue = task.status === 'todo' && due && due < today;
+  const meta: { key: string; label: string; content: ReactNode }[] = [];
+  if (task.listId !== 'inbox') meta.push({ key: 'project', label: project?.name ?? '项目', content: <><i className="task-project-dot" style={{ background: project?.color ?? 'hsl(var(--primary))' }} />{project?.name ?? '项目'}</> });
+  if (task.plannedDate) meta.push({ key: 'planned', label: '计划 ' + task.plannedDate, content: <><Sun size={12} aria-hidden="true" />{task.plannedDate === today ? '今日计划' : task.plannedDate.slice(5).replace('-', '/')}</> });
+  if (due) meta.push({ key: 'due', label: '截止 ' + due, content: <><CalendarDays size={12} aria-hidden="true" />{overdue ? <span className="overdue-pill">已过期</span> : due === today ? '今天截止' : due.slice(5).replace('-', '/')}</> });
+  if (task.estimatedMinutes != null) meta.push({ key: 'duration', label: task.estimatedMinutes + ' 分钟', content: <><Timer size={12} aria-hidden="true" />{task.estimatedMinutes} 分钟</> });
+  if (task.priority > 0) meta.push({ key: 'priority', label: ['', '低', '中', '高'][task.priority] + '优先级', content: <><i className={'task-priority-dot priority-' + task.priority} />{['', '低', '中', '高'][task.priority]}优先级</> });
+  if (task.subtasks?.length) meta.push({ key: 'subtasks', label: task.subtasks.filter(s => s.isDone).length + '/' + task.subtasks.length + ' 子任务', content: <>{task.subtasks.filter(s => s.isDone).length}/{task.subtasks.length} 子任务</> });
+  for (const tag of task.tags ?? []) meta.push({ key: 'tag-' + tag.id, label: tag.name, content: <><i className="task-project-dot" style={{ background: tag.color ?? 'hsl(var(--muted-foreground))' }} />{tag.name}</> });
   const run = async (action: () => Promise<unknown>) => { if (pendingRef.current) return; pendingRef.current = true; setPending(true); try { await action(); } catch {} finally { pendingRef.current = false; setPending(false); } };
-  return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('task-row', (selected || batch.selected.has(task.id)) && 'is-selected', isDragging && 'is-dragging')} data-task-id={task.id}>
+  return <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn('task-row', (selected || batch.selected.has(task.id)) && 'is-selected', isDragging && 'is-dragging', overdue && 'is-overdue')} data-task-id={task.id}>
     {canReorder && task.status === 'todo' ? <button type="button" className="task-drag" title="拖动排序，或按 Alt + ↑ / ↓ 调整顺序" aria-label={'拖动排序：' + task.title} {...attributes} {...listeners}><GripVertical size={14} /></button> : <span className="w-[14px] shrink-0" />}
     {batch.enabled ? <label className="task-selection" title="选择任务用于批量操作">
       <input className="batch-checkbox" type="checkbox" aria-label={'选择任务：' + task.title} checked={batch.selected.has(task.id)} disabled={batch.busy} onChange={() => batch.toggle(task.id)} />
@@ -37,14 +44,8 @@ export const TaskRow = memo(function TaskRow({ task, today, canReorder = true }:
       <button type="button" className="task-body" onClick={() => batch.enabled ? batch.toggle(task.id) : selectTask(task.id)} disabled={batch.busy} aria-label={(batch.enabled ? '选择任务正文：' : '打开任务：') + task.title}>
         <span className={cn('task-title', task.status === 'done' && 'line-through text-muted-foreground')}>{task.title}</span>
         <span className="task-meta">
-          {batch.enabled && task.status !== 'todo' && <span>{task.status === 'done' ? '已完成' : '已取消'}</span>}
-          {task.listId !== 'inbox' && <span>{listName}</span>}
-          {due && <span className={cn('inline-flex items-center gap-1', overdue && 'text-destructive')}><CalendarDays size={12} />{overdue ? '已过期 · ' : ''}{due === today ? '今天截止' : due.slice(5).replace('-', '/')}</span>}
-          {task.plannedDate && <span className="inline-flex items-center gap-1"><Sun size={12} />{task.plannedDate === today ? '今日计划' : task.plannedDate.slice(5).replace('-', '/')}</span>}
-          {!!task.estimatedMinutes && <span className="inline-flex items-center gap-1"><Timer size={12} />{task.estimatedMinutes} 分钟</span>}
-          {task.priority > 0 && <span className={cn('inline-flex items-center gap-1', 'priority-' + task.priority)}><Flag size={12} />{['', '低', '中', '高'][task.priority]}优先级</span>}
-          {!!task.subtasks?.length && <span>{task.subtasks.filter(s => s.isDone).length}/{task.subtasks.length} 子任务</span>}
-          <TaskTags tags={task.tags}/>
+          {meta.slice(0, 4).map(item => <span className="task-meta-item" key={item.key} title={item.label}>{item.content}</span>)}
+          {meta.length > 4 && <span className="task-meta-more" title={meta.slice(4).map(item => item.label).join(' · ')} aria-label={'更多信息：' + meta.slice(4).map(item => item.label).join('，')}>+{meta.length - 4}</span>}
         </span>
       </button>
     </TaskContextMenu>

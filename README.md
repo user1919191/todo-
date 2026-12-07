@@ -1,21 +1,21 @@
+# DoList
 
 <p align="center">
   <img src="https://cdn.nodeimage.com/i/3oplxDW7w8zkK98Yq1GbFgXSOvjI9tX2.webp" alt="DoList Logo" width="160" />
 </p>
 
-<p align="center"><strong>本地优先的 Windows 桌面任务管理应用</strong></p>
+<p align="center"><strong>把任务、计划和专注时间放在一起的 Windows 桌面应用</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.4-111827?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.10-111827?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/platform-Windows-2563eb?style=flat-square" alt="Platform" />
-  <img src="https://img.shields.io/badge/Electron-React-TypeScript-f59e0b?style=flat-square" alt="Tech stack" />
   <img src="https://img.shields.io/badge/license-MIT-059669?style=flat-square" alt="License" />
 </p>
 
 <p align="center">
-  <a href="#快速开始">新版免安装包与使用方法</a> ·
-  <a href="https://github.com/user1919191/todo-/releases/tag/v8">Windows 压缩发行包（V8）</a> ·
-  <a href="https://github.com/sanqixy-sudo/DoList">查看原项目仓库</a>
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#功能介绍">功能介绍</a> ·
+  <a href="#使用-todoagent">使用 TodoAgent</a>
 </p>
 
 DoList 适合管理个人待办、学习计划和多个并行项目。你可以先记下一件事，再安排日期、拆分子任务、设置提醒，通过日历、看板和每日回顾了解进度。
@@ -33,7 +33,7 @@ DoList 适合管理个人待办、学习计划和多个并行项目。你可以�
 - **编辑草稿**：编辑内容先保存在本机草稿中，保存失败时可重试。
 
 ### 按适合自己的方式查看
-<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/6463d4dd-a97e-4622-8e95-cedcc04075b1" />
+
 | 入口或视图 | 可以做什么 |
 | --- | --- |
 | 今天 | 查看当天安排，在列表与当天完成时间线之间切换。 |
@@ -50,23 +50,14 @@ DoList 适合管理个人待办、学习计划和多个并行项目。你可以�
 - **番茄钟**：选择任务开始专注，或进行自由专注；支持暂停、继续和停止，记录实际专注时段。
 - **到点提醒**：在桌面右下角显示任务提醒，支持默认提示音、自定义音频和静音；自定义音频支持 `.mp3`、`.wav`、`.ogg`，最大 1 MiB。
 - **今日看板**：查看今日完成数、未完成数、完成率、专注时间、24 小时活动图和任务明细。
-
-<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/b552d34e-5705-4366-859c-74f6039f32fb" />
-
 - **昨日小结**：回顾昨日完成与未完成任务、完成率及专注记录。
-
-<img width="1395" height="976" alt="image" src="https://github.com/user-attachments/assets/ece27535-b313-4c00-a726-516a692204df" />
-
 - **事件统计**：查看任务趋势、分布和专注历史。
-
-<img width="1395" height="976" alt="image" src="https://github.com/user-attachments/assets/640615df-ad5f-49c2-a827-e872ee5e730a" />
-
 
 今日看板可分别显示预估时间和实际番茄钟时间，也可查看两者合计。为任务启动番茄钟后，原预计分钟会清空；任务完成时按累计实际专注时长向上取整回填分钟，回填值不再重复计入预估时间。
 
 关闭主窗口后，应用会留在系统托盘，提醒和计时仍可继续。右键托盘选择「退出」可完全关闭应用；退出、关机或休眠期间无法实时提醒。
 
-### 用 TodoAgent 对话管理任务
+### 用 TodoAgent 对话管理任务（预览）
 
 TodoAgent 提供可拖动的悬浮入口和独立对话窗口，可以通过自然语言查询、新建、修改、完成和撤销任务，管理子任务与提醒，查询或新增修改项目、项目集、标签，以及控制番茄钟。
 
@@ -75,10 +66,6 @@ TodoAgent 提供可拖动的悬浮入口和独立对话窗口，可以通过自�
 - 提供任务查询、新建任务、今日看板和 25 分钟专注等快捷提示词，点击后填入输入框，补充后发送。
 - 支持 Markdown 输入预览和消息展示；对话、操作结果、token 和费用估算可在本机查看。
 - 批量修改先显示范围与字段，再由你在本机确认；附件、回收站、导出和备份恢复等操作通过桌面页面完成。
-
-<img width="1395" height="976" alt="image" src="https://github.com/user-attachments/assets/e45e5696-942b-4e4d-9a8a-31c82c43f87a" />
-
-<img width="435" height="695" alt="image" src="https://github.com/user-attachments/assets/285c061e-8ac1-463f-bd4b-f5a8efff9b6e" />
 
 Agent 默认关闭，没有内置公共 API Key。使用前需要配置自己的模型服务；接口与模型的工具调用能力、账号权限和费用由供应商决定。
 
@@ -96,7 +83,7 @@ Agent 默认关闭，没有内置公共 API Key。使用前需要配置自己的
 
 适用系统：**Windows 10 / 11，64 位**。免安装版无需安装 Node.js、npm 或 Electron。
 
-本地构建包：[DoList-Domestic-Model-Fix-win-x64.zip](release/domestic-model-fix/DoList-Domestic-Model-Fix-win-x64.zip)。该文件位于本地 `release/` 目录，不随 Git 仓库分发。GitHub 上可获取 [V7 历史发行包](https://github.com/user1919191/todo-/releases/tag/v7)，其功能以该发行版说明为准；需要本文所述功能时，请使用当前构建包或从源码运行。
+最新发行版：[DoList 1.0.10](https://github.com/user1919191/todo-/releases/tag/v1.0.10)。下载 [Windows x64 免安装 ZIP](https://github.com/user1919191/todo-/releases/download/v1.0.10/DoList-1.0.10-win-x64.zip)，完整解压后运行 `DoList.exe`。更新内容见 [1.0.10 版本说明](docs/release-1.0.10.md)。
 
 1. 将 ZIP 完整解压到固定文件夹，例如 `D:\Apps\DoList`。
 2. 双击 `DoList.exe`。保留同目录中的 `resources`、`locales`、DLL 等文件，不要在压缩软件中直接运行 EXE。

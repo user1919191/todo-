@@ -1,61 +1,103 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Copy } from 'lucide-react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useListStore } from '../navigation/listStore';
 import { useUIStore } from '../settings/uiStore';
 import type { Task } from '../../../../types/models';
 import { useTaskStore } from '../tasks/store';
+import { buildFlowGraph } from './flowGraph';
+import { FlowChainGroup } from './FlowChainGroup';
+import { FlowLegend } from './FlowLegend';
+
 export default function TaskFlowView() {
   const root = useUIStore(s => s.flowRootId);
-  const tasksRevision=useTaskStore(s=>s.tasks);
+  const activeTaskId = useUIStore(s => s.activeTaskId);
+  const tasksRevision = useTaskStore(s => s.tasks);
   const lists = useListStore(s => s.lists);
   const groups = useListStore(s => s.projectGroups);
   const [listId, setListId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [items, setItems] = useState<Task[]>([]);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [unfinishedOnly, setUnfinishedOnly] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
     setLoading(true); setError('');
     const scope = root ? { rootId: root } : listId ? { listId } : groupId ? { groupId } : {};
-    void window.electronAPI.features.flow(scope).then(result => { if (live) setItems(result.tasks); }).catch(e => { if (live) setError(String((e as Error).message ?? e)); }).finally(() => { if (live) setLoading(false); });
+    void window.electronAPI.features.flow(scope).then(result => { if (live) setItems(result.tasks); })
+      .catch(e => { if (live) setError(String((e as Error).message ?? e)); })
+      .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [root, listId, groupId,tasksRevision]);
-  const tree = useMemo(() => {
-    const ids = new Set(items.map(task => task.id));
-    const children = new Map<string, Task[]>();
-    for (const task of items) if (task.predecessorId && ids.has(task.predecessorId)) {
-      const branch = children.get(task.predecessorId) ?? [];
-      branch.push(task); children.set(task.predecessorId, branch);
-    }
-    const roots = items.filter(task => !task.predecessorId || !ids.has(task.predecessorId));
-    return { roots, children };
-  }, [items]);
-  function render(task: Task): React.ReactNode {
-    return <li key={task.id}>
-      <div className="flow-node-row">
-        <div className="flow-node-shell"><button type="button" className="flow-node" onClick={() => useUIStore.getState().selectTask(task.id)}>
-          <strong>{task.title}</strong>
-          <span>{task.status === 'done' ? '已完成' : task.status === 'canceled' ? '已取消' : task.workflowStage === 'doing' ? '进行中' : task.workflowStage === 'review' ? '待验收' : '待办'}</span>
-          {task.plannedDate && <span>计划 {task.plannedDate}</span>}
-          {task.estimatedMinutes && <span>预计 {task.estimatedMinutes} 分钟</span>}
-          <span title={task.id}>ID {task.id.slice(0,8)}…</span>
-        </button><button type="button" className="flow-node-copy" aria-label={'复制任务 ID：'+task.title} title="复制完整任务 ID" onClick={() => void window.electronAPI.tasks.copyId(task.id).then(() => setCopiedId(task.id))}><Copy size={15}/>{copiedId===task.id&&<span className="sr-only">已复制</span>}</button></div>
-        {!!task.subtasks?.length && <div className="flow-subtask-card" aria-label={task.title + ' 的子任务'}>
-          <span className="flow-subtask-card-title">子任务</span>
-          <ul>{task.subtasks.map(subtask => <li key={subtask.id} className={subtask.isDone ? 'is-done' : undefined}>{subtask.title}</li>)}</ul>
-        </div>}
-      </div>
-      {!!tree.children.get(task.id)?.length && <ul>{tree.children.get(task.id)!.map(render)}</ul>}
-    </li>;
+  }, [root, listId, groupId, tasksRevision]);
+  useEffect(() => {
+    const element = contentRef.current;
+    if (!element) return;
+    const measure = () => setNarrow(element.clientWidth - 50 < 720);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element); measure();
+    return () => observer.disconnect();
+  }, []);
+  const graph = useMemo(() => buildFlowGraph(items), [items]);
+  const chains = useMemo(() => graph.chains.filter(chain => !unfinishedOnly || chain.stepCount > countFinished(chain.root)), [graph, unfinishedOnly]);
+  const subtaskIds = useMemo(() => items.filter(task => task.subtasks?.length).map(task => task.id), [items]);
+  const allExpanded = subtaskIds.length > 0 && subtaskIds.every(id => expandedIds.has(id));
+  function toggleExpand(id: string) {
+    setExpandedIds(previous => { const next = new Set(previous); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }
-  return <section className="feature-page">
+  function selectTask(id: string) { useUIStore.getState().selectTask(id); }
+  function copyId(id: string) {
+    setActionError('');
+    void window.electronAPI.tasks.copyId(id).then(() => setCopiedId(id)).catch(e => setActionError(String((e as Error).message ?? e)));
+  }
+  async function toggleSubtask(id: string) {
+    setActionError('');
+    try {
+      const updated = await window.electronAPI.subtasks.toggle(id);
+      // Publish an immutable revision using the existing store; the normal flow fetch refreshes the view.
+      const store = useTaskStore.getState();
+      const task = store.tasks.find(task => task.id === updated.taskId) ?? items.find(task => task.id === updated.taskId);
+      if (task) store.setTask({ ...task, subtasks: (task.subtasks ?? []).map(subtask => subtask.id === updated.id ? updated : subtask) });
+    } catch (e) { setActionError(String((e as Error).message ?? e)); }
+  }
+  return <section className="feature-page flow-page">
     <header className="feature-heading"><div><h2>任务流程总览</h2><p>{root ? '当前任务关联的前后步骤' : '前置任务 → 后续任务；点击节点查看详情'}</p></div></header>
-    {!root && <div className="feature-toolbar">
-      <select aria-label="筛选项目组" value={groupId} onChange={e => { setGroupId(e.target.value); setListId(''); }}><option value="">全部项目组</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
-      <select aria-label="筛选项目" value={listId} onChange={e => setListId(e.target.value)}><option value="">全部项目</option><option value="inbox">无项目</option>{lists.filter(list => list.id !== 'inbox' && (!groupId || list.groupId === groupId)).map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
-    </div>}
-    {loading ? <p role="status">正在加载任务链…</p> : error ? <p role="alert">{error}</p> : tree.roots.length ? <div className="flow-tree"><ul>{tree.roots.map(render)}</ul></div> : <p>暂无任务链</p>}
+    <div className="feature-toolbar flow-toolbar">
+      {!root && <>
+        <select aria-label="筛选项目组" value={groupId} onChange={e => { setGroupId(e.target.value); setListId(''); }}><option value="">全部项目组</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
+        <select aria-label="筛选项目" value={listId} onChange={e => setListId(e.target.value)}><option value="">全部项目</option><option value="inbox">无项目</option>{lists.filter(list => list.id !== 'inbox' && (!groupId || list.groupId === groupId)).map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
+      </>}
+      <button type="button" className="flow-toggle" aria-pressed={allExpanded} disabled={!subtaskIds.length}
+        onClick={() => setExpandedIds(allExpanded ? new Set() : new Set(subtaskIds))}>{allExpanded ? '收起全部子任务' : '展开全部子任务'}</button>
+      <button type="button" className="flow-toggle" aria-pressed={unfinishedOnly} onClick={() => setUnfinishedOnly(value => !value)}>仅看未完成链</button>
+      <button type="button" className="flow-toggle" aria-pressed={compact} onClick={() => setCompact(value => !value)}>紧凑模式</button>
+      <FlowLegend />
+    </div>
+    {actionError && <p role="alert">{actionError}</p>}
+    <div ref={contentRef} className="flow-content" aria-busy={loading}>
+      {loading && !items.length ? <p role="status">正在加载任务链…</p> : error ? <p role="alert">{error}</p> : chains.length ? chains.map(chain =>
+        <FlowChainGroup key={chain.rootId} chain={chain} expandedIds={expandedIds} activeTaskId={activeTaskId} copiedId={copiedId}
+          compact={compact} narrow={narrow} onSelect={selectTask} onToggleExpand={toggleExpand} onCopyId={copyId} onToggleSubtask={toggleSubtask}
+          onOpenPredecessor={id => {
+            if (root) useUIStore.getState().setFlowRoot(null);
+            if (listId || groupId) { setListId(''); setGroupId(''); }
+            else selectTask(id);
+          }} />) : <p>暂无任务链</p>}
+    </div>
   </section>;
+}
+
+function countFinished(root: import('./flowGraph').FlowNode): number {
+  let count = 0;
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (node.state === 'done' || node.state === 'canceled') count++;
+    pending.push(...node.children);
+  }
+  return count;
 }
