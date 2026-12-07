@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useAppearanceStore, densityRowHeights } from '@/features/settings/appearanceStore';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { DndContext, PointerSensor, KeyboardSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, verticalListSortingStrategy, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
@@ -15,10 +16,15 @@ interface TaskSectionProps {
   scrollRef: RefObject<HTMLDivElement>;
   collapsed?: boolean;
   tone?: string;
+  summary?: string;
+  headerExtra?: ReactNode;
+  color?: string | null;
   dateOrdered?: boolean;
 }
 
-export function TaskSection({ title, tasks, today, scrollRef, collapsed = false, tone, dateOrdered = false }: TaskSectionProps) {
+export function TaskSection({ title, tasks, today, scrollRef, collapsed = false, tone, summary, headerExtra, color, dateOrdered = false }: TaskSectionProps) {
+  const density = useAppearanceStore(state => state.appearance.density);
+  const rowHeight = densityRowHeights[density] + 6;
   const [open, setOpen] = useState(!collapsed);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -44,13 +50,14 @@ export function TaskSection({ title, tasks, today, scrollRef, collapsed = false,
   const virtualizer = useVirtualizer({
     count: tasks.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => 68, // 62px task row + 6px separation.
+    estimateSize: () => rowHeight,
     getItemKey: index => ids[index],
     overscan: 8,
     scrollMargin,
     rangeExtractor,
     enabled: virtualized && open,
   });
+  useLayoutEffect(() => { virtualizer.measure(); }, [virtualizer, rowHeight]);
   const items = virtualizer.getVirtualItems();
 
   useLayoutEffect(() => {
@@ -102,10 +109,13 @@ export function TaskSection({ title, tasks, today, scrollRef, collapsed = false,
   };
   if (!tasks.length) return null;
 
-  return <section className="task-section">
-    <button type="button" className={cn('section-label', tone)} aria-expanded={open} onClick={() => setOpen(!open)}>
+  return <section className={cn('task-section', tone === 'archive' && 'is-archive')}>
+    <button type="button" className={cn('section-label', tone === 'archive' ? 'is-archive' : tone)} aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+      {tone !== 'archive' && <i className="section-dot" style={{ background: color ?? undefined }} aria-hidden="true" />}
       {title}<span className="section-count">{tasks.length}</span>
+      {headerExtra}
+      {!open && summary && <span className="section-summary">{summary}</span>}
     </button>
     {open && <DndContext
       sensors={sensors}

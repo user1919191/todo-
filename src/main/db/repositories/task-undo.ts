@@ -6,7 +6,7 @@ import { buildPlaceholders } from '../utils/task-logic';
 import type { Task } from '../../../../types/models';
 import type { UndoInfo } from '../../../../types/task-mutations';
 import { onApplicationChange } from '../../application/events';
-const fields = { title: 'title', notes: 'notes', status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', timeSource:'time_source',focusSeconds:'focus_seconds',workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorId: 'predecessor_id' } as const;
+const fields = { workStartedAt:'work_started_at',workEndedAt:'work_ended_at',title: 'title', notes: 'notes', status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', timeSource:'time_source',focusSeconds:'focus_seconds',workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorId: 'predecessor_id' } as const;
 type Field = keyof typeof fields;
 type Change = { id: string; before: Partial<Pick<Task, Field>>; after: Partial<Pick<Task, Field>> };
 let last: { info: UndoInfo; changes: Change[] } | null = null;
@@ -39,6 +39,9 @@ export function undoTaskChange(token: string): Task[] {
       if (!row) throw new Error('任务已删除，无法撤销');
       row.predecessor_id = dbGet('SELECT predecessor_id FROM task_dependencies WHERE task_id = ?', [change.id])?.predecessor_id ?? null;
       if (change.before.predecessorId !== undefined) validatePredecessor(change.id, change.before.predecessorId);
+      const start=change.before.workStartedAt===undefined?row.work_started_at:change.before.workStartedAt;
+      const end=change.before.workEndedAt===undefined?row.work_ended_at:change.before.workEndedAt;
+      if(start&&end&&Date.parse(end)<=Date.parse(start))throw new Error('起止时间已变化，无法撤销为无效区间');
       for (const key of Object.keys(change.after) as Field[]) {
         if (row[fields[key]] !== change.after[key]) throw new Error('任务已再次修改，未覆盖新的内容');
       }

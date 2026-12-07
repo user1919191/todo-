@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="870" viewBox="0 0 1240 870" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <rect width="1240" height="870" fill="#FFFFFF"/>
+
+  <!-- 吸顶焦点面包屑（滚动时保持可见） -->
+  <rect x="24" y="20" width="1192" height="36" rx="9" fill="#EBF2F9" stroke="#1A6BC1" stroke-opacity=".35"/>
+  <text x="40" y="43" font-size="11" font-weight="600" fill="#1A6BC1">焦点</text>
+  <rect x="76" y="27" width="84" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="118" y="42" font-size="11" fill="#2B2E36" text-anchor="middle">指标：完成</text>
+  <rect x="168" y="27" width="104" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="220" y="42" font-size="11" fill="#2B2E36" text-anchor="middle">项目组：研发</text>
+  <rect x="280" y="27" width="96" height="22" rx="11" fill="#FFFFFF" stroke="#1A6BC1" stroke-opacity=".35"/><text x="328" y="42" font-size="11" fill="#2B2E36" text-anchor="middle">日期：12-04</text>
+  <text x="392" y="43" font-size="11" fill="#1A6BC1">× 清除焦点</text>
+  <text x="1200" y="43" font-size="11" fill="#6E737C" text-anchor="end">明细 4 条</text>
+
+  <!-- ============ 分布：项目组 ============ -->
+  <rect x="24" y="72" width="388" height="206" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="44" y="100" font-size="13" font-weight="600" fill="#2B2E36">按项目组完成</text>
+  <text x="392" y="100" font-size="10" fill="#6E737C" text-anchor="end">共 9 件</text>
+  <rect x="36" y="116" width="364" height="26" rx="6" fill="#EBF2F9"/>
+  <text x="44" y="134" font-size="11" fill="#2B2E36">研发</text>
+  <rect x="136" y="124" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="136" y="124" width="180" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="328" y="134" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">6</text>
+  <text x="392" y="134" font-size="10" fill="#6E737C" text-anchor="end">67%</text>
+  <text x="44" y="168" font-size="11" fill="#2B2E36">产品迭代</text>
+  <rect x="136" y="158" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="136" y="158" width="60" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="328" y="168" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">2</text>
+  <text x="392" y="168" font-size="10" fill="#6E737C" text-anchor="end">22%</text>
+  <text x="44" y="202" font-size="11" fill="#2B2E36">个人成长</text>
+  <rect x="136" y="192" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="136" y="192" width="30" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="328" y="202" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">1</text>
+  <text x="392" y="202" font-size="10" fill="#6E737C" text-anchor="end">11%</text>
+  <text x="44" y="236" font-size="11" fill="#6E737C">未分组</text>
+  <rect x="136" y="226" width="180" height="12" rx="6" fill="#E8EEF5"/>
+  <text x="328" y="236" font-size="11" font-weight="600" fill="#6E737C" text-anchor="end">0</text>
+  <text x="392" y="236" font-size="10" fill="#6E737C" text-anchor="end">0%</text>
+  <text x="44" y="266" font-size="10" fill="#6E737C">点击条形 → 焦点加入该维度，明细表同步过滤</text>
+
+  <!-- ============ 分布：项目 ============ -->
+  <rect x="428" y="72" width="388" height="206" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="448" y="100" font-size="13" font-weight="600" fill="#2B2E36">按项目完成</text>
+  <text x="796" y="100" font-size="10" fill="#6E737C" text-anchor="end">Top 4 / 共 7 项</text>
+  <text x="448" y="134" font-size="11" fill="#2B2E36">接口重构</text>
+  <rect x="540" y="124" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="540" y="124" width="180" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="732" y="134" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">3</text>
+  <text x="796" y="134" font-size="10" fill="#6E737C" text-anchor="end">33%</text>
+  <text x="448" y="168" font-size="11" fill="#2B2E36">官网改版</text>
+  <rect x="540" y="158" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="540" y="158" width="120" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="732" y="168" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">2</text>
+  <text x="796" y="168" font-size="10" fill="#6E737C" text-anchor="end">22%</text>
+  <text x="448" y="202" font-size="11" fill="#2B2E36">缺陷修复</text>
+  <rect x="540" y="192" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="540" y="192" width="120" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="732" y="202" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">2</text>
+  <text x="796" y="202" font-size="10" fill="#6E737C" text-anchor="end">22%</text>
+  <text x="448" y="236" font-size="11" fill="#2B2E36">发布 v1.0.9</text>
+  <rect x="540" y="226" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="540" y="226" width="60" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="732" y="236" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">1</text>
+  <text x="796" y="236" font-size="10" fill="#6E737C" text-anchor="end">11%</text>
+  <text x="448" y="266" font-size="10" fill="#1A6BC1">展开其余 3 项</text>
+
+  <!-- ============ 分布：标签 ============ -->
+  <rect x="832" y="72" width="388" height="206" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="852" y="100" font-size="13" font-weight="600" fill="#2B2E36">按标签完成</text>
+  <text x="1200" y="100" font-size="10" fill="#6E737C" text-anchor="end">共 9 件</text>
+  <text x="852" y="134" font-size="11" fill="#2B2E36">后端</text>
+  <rect x="944" y="124" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="944" y="124" width="180" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1136" y="134" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">4</text>
+  <text x="1200" y="134" font-size="10" fill="#6E737C" text-anchor="end">44%</text>
+  <text x="852" y="168" font-size="11" fill="#2B2E36">前端</text>
+  <rect x="944" y="158" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="944" y="158" width="135" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1136" y="168" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">3</text>
+  <text x="1200" y="168" font-size="10" fill="#6E737C" text-anchor="end">33%</text>
+  <text x="852" y="202" font-size="11" fill="#2B2E36">无标签</text>
+  <rect x="944" y="192" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="944" y="192" width="90" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1136" y="202" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">2</text>
+  <text x="1200" y="202" font-size="10" fill="#6E737C" text-anchor="end">22%</text>
+  <text x="852" y="236" font-size="11" fill="#2B2E36">文档</text>
+  <rect x="944" y="226" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="944" y="226" width="45" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1136" y="236" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">1</text>
+  <text x="1200" y="236" font-size="10" fill="#6E737C" text-anchor="end">11%</text>
+  <text x="852" y="266" font-size="10" fill="#6E737C">点击条形 → 焦点加入该标签</text>
+
+  <!-- ============ 热力图 ============ -->
+  <rect x="24" y="294" width="780" height="244" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="44" y="322" font-size="13" font-weight="600" fill="#2B2E36">完成时段（周 × 小时）</text>
+  <text x="44" y="340" font-size="10" fill="#6E737C">颜色越深表示该时段完成任务越多；点击单元格按该时段过滤明细</text>
+  <text x="620" y="322" font-size="10" fill="#6E737C">少</text>
+  <rect x="640" y="312" width="14" height="14" rx="3" fill="#168A76" opacity=".15"/>
+  <rect x="658" y="312" width="14" height="14" rx="3" fill="#168A76" opacity=".3"/>
+  <rect x="676" y="312" width="14" height="14" rx="3" fill="#168A76" opacity=".5"/>
+  <rect x="694" y="312" width="14" height="14" rx="3" fill="#168A76" opacity=".7"/>
+  <rect x="712" y="312" width="14" height="14" rx="3" fill="#168A76" opacity=".9"/>
+  <text x="732" y="322" font-size="10" fill="#6E737C">多</text>
+
+  <g fill="#F7F6F4">
+    <rect x="76" y="356" width="600" height="18" rx="3"/>
+    <rect x="76" y="380" width="600" height="18" rx="3"/>
+    <rect x="76" y="404" width="600" height="18" rx="3"/>
+    <rect x="76" y="428" width="600" height="18" rx="3"/>
+    <rect x="76" y="452" width="600" height="18" rx="3"/>
+    <rect x="76" y="476" width="600" height="18" rx="3"/>
+    <rect x="76" y="500" width="600" height="18" rx="3"/>
+  </g>
+  <g font-size="10" fill="#6E737C" text-anchor="end">
+    <text x="66" y="369">周一</text><text x="66" y="393">周二</text><text x="66" y="417">周三</text>
+    <text x="66" y="441">周四</text><text x="66" y="465">周五</text><text x="66" y="489">周六</text><text x="66" y="513">周日</text>
+  </g>
+  <g fill="#168A76">
+    <rect x="301" y="356" width="22" height="18" rx="3" opacity=".5"/><rect x="326" y="356" width="22" height="18" rx="3" opacity=".7"/><rect x="351" y="356" width="22" height="18" rx="3" opacity=".5"/>
+    <rect x="426" y="356" width="22" height="18" rx="3" opacity=".9"/><rect x="451" y="356" width="22" height="18" rx="3" opacity=".7"/><rect x="476" y="356" width="22" height="18" rx="3" opacity=".5"/>
+    <rect x="326" y="380" width="22" height="18" rx="3" opacity=".7"/><rect x="351" y="380" width="22" height="18" rx="3" opacity=".5"/>
+    <rect x="426" y="380" width="22" height="18" rx="3" opacity=".7"/><rect x="451" y="380" width="22" height="18" rx="3" opacity=".9"/><rect x="501" y="380" width="22" height="18" rx="3" opacity=".3"/><rect x="526" y="380" width="22" height="18" rx="3" opacity=".5"/>
+    <rect x="301" y="404" width="22" height="18" rx="3" opacity=".5"/><rect x="326" y="404" width="22" height="18" rx="3" opacity=".7"/>
+    <rect x="426" y="404" width="22" height="18" rx="3" opacity=".9"/><rect x="451" y="404" width="22" height="18" rx="3" opacity=".7"/><rect x="476" y="404" width="22" height="18" rx="3" opacity=".5"/><rect x="576" y="404" width="22" height="18" rx="3" opacity=".3"/>
+    <rect x="326" y="428" width="22" height="18" rx="3" opacity=".5"/><rect x="351" y="428" width="22" height="18" rx="3" opacity=".7"/>
+    <rect x="401" y="428" width="22" height="18" rx="3" opacity=".3"/><rect x="426" y="428" width="22" height="18" rx="3" opacity=".7"/><rect x="476" y="428" width="22" height="18" rx="3" opacity=".5"/><rect x="501" y="428" width="22" height="18" rx="3" opacity=".3"/>
+    <rect x="301" y="452" width="22" height="18" rx="3" opacity=".5"/><rect x="351" y="452" width="22" height="18" rx="3" opacity=".3"/>
+    <rect x="426" y="452" width="22" height="18" rx="3" opacity=".7"/><rect x="451" y="452" width="22" height="18" rx="3" opacity=".5"/><rect x="476" y="452" width="22" height="18" rx="3" opacity=".3"/>
+    <rect x="326" y="476" width="22" height="18" rx="3" opacity=".3"/><rect x="451" y="476" width="22" height="18" rx="3" opacity=".5"/><rect x="476" y="476" width="22" height="18" rx="3" opacity=".3"/>
+    <rect x="351" y="500" width="22" height="18" rx="3" opacity=".3"/><rect x="451" y="500" width="22" height="18" rx="3" opacity=".5"/>
+  </g>
+  <rect x="426" y="404" width="22" height="18" rx="3" fill="none" stroke="#1A6BC1" stroke-width="2"/>
+  <g font-size="10" fill="#6E737C" text-anchor="middle">
+    <text x="87" y="532">0</text><text x="162" y="532">3</text><text x="237" y="532">6</text><text x="312" y="532">9</text>
+    <text x="387" y="532">12</text><text x="462" y="532">15</text><text x="537" y="532">18</text><text x="612" y="532">21</text>
+  </g>
+
+  <!-- ============ 分布：优先级 ============ -->
+  <rect x="820" y="294" width="396" height="244" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="840" y="322" font-size="13" font-weight="600" fill="#2B2E36">按优先级完成</text>
+  <text x="1196" y="322" font-size="10" fill="#6E737C" text-anchor="end">共 9 件</text>
+  <circle cx="846" cy="352" r="4" fill="#FF3B30"/><text x="858" y="356" font-size="11" fill="#2B2E36">高优先级</text>
+  <rect x="920" y="346" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="920" y="346" width="180" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1112" y="356" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">4</text>
+  <text x="1196" y="356" font-size="10" fill="#6E737C" text-anchor="end">44%</text>
+  <circle cx="846" cy="386" r="4" fill="#FF9500"/><text x="858" y="390" font-size="11" fill="#2B2E36">中优先级</text>
+  <rect x="920" y="380" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="920" y="380" width="135" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1112" y="390" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">3</text>
+  <text x="1196" y="390" font-size="10" fill="#6E737C" text-anchor="end">33%</text>
+  <circle cx="846" cy="420" r="4" fill="#34C759"/><text x="858" y="424" font-size="11" fill="#2B2E36">低优先级</text>
+  <rect x="920" y="414" width="180" height="12" rx="6" fill="#E8EEF5"/><rect x="920" y="414" width="90" height="12" rx="6" fill="#1A6BC1"/>
+  <text x="1112" y="424" font-size="11" font-weight="600" fill="#2B2E36" text-anchor="end">2</text>
+  <text x="1196" y="424" font-size="10" fill="#6E737C" text-anchor="end">22%</text>
+  <circle cx="846" cy="454" r="4" fill="#8E8E93"/><text x="858" y="458" font-size="11" fill="#6E737C">无优先级</text>
+  <rect x="920" y="448" width="180" height="12" rx="6" fill="#E8EEF5"/>
+  <text x="1112" y="458" font-size="11" font-weight="600" fill="#6E737C" text-anchor="end">0</text>
+  <text x="1196" y="458" font-size="10" fill="#6E737C" text-anchor="end">0%</text>
+  <text x="840" y="500" font-size="10" fill="#6E737C">圆点沿用任务列表的优先级语义色</text>
+  <text x="840" y="518" font-size="10" fill="#6E737C">点击条形 → 焦点加入该优先级</text>
+
+  <!-- ============ 明细表 ============ -->
+  <rect x="24" y="554" width="1192" height="196" rx="12" fill="#FFFFFF" stroke="#E5E3E1"/>
+  <text x="44" y="580" font-size="13" font-weight="600" fill="#2B2E36">明细 · 完成</text>
+  <text x="1196" y="580" font-size="11" fill="#6E737C" text-anchor="end">点击行打开任务详情 · 表头可排序</text>
+  <rect x="36" y="594" width="1168" height="26" rx="6" fill="#F7F6F4"/>
+  <g font-size="11" font-weight="600" fill="#6E737C">
+    <text x="48" y="611">任务</text><text x="420" y="611">项目组 · 项目</text><text x="640" y="611">计划日期</text>
+    <text x="760" y="611">预计</text><text x="860" y="611">实际投入</text><text x="980" y="611">完成时间</text><text x="1100" y="611">状态</text>
+  </g>
+  <text x="44" y="643" font-size="12" fill="#2B2E36">修复登录态偶发失效</text>
+  <text x="420" y="643" font-size="11" fill="#6E737C">研发 · 接口重构</text>
+  <text x="640" y="643" font-size="11" fill="#2B2E36">12-04</text><text x="760" y="643" font-size="11" fill="#2B2E36">45 分钟</text>
+  <text x="860" y="643" font-size="11" fill="#2B2E36">52 分钟</text><text x="980" y="643" font-size="11" fill="#2B2E36">12-04 15:20</text>
+  <rect x="1100" y="631" width="56" height="20" rx="10" fill="#EAF5EE" stroke="#9CC9AE"/><text x="1128" y="645" font-size="10" fill="#2F855A" text-anchor="middle">已完成</text>
+  <line x1="36" y1="656" x2="1204" y2="656" stroke="#EEF0F2"/>
+  <text x="44" y="673" font-size="12" fill="#2B2E36">订单导出接口超时</text>
+  <text x="420" y="673" font-size="11" fill="#6E737C">研发 · 接口重构</text>
+  <text x="640" y="673" font-size="11" fill="#2B2E36">12-03</text><text x="760" y="673" font-size="11" fill="#2B2E36">30 分钟</text>
+  <text x="860" y="673" font-size="11" fill="#2B2E36">38 分钟</text><text x="980" y="673" font-size="11" fill="#2B2E36">12-04 11:05</text>
+  <rect x="1100" y="661" width="56" height="20" rx="10" fill="#EAF5EE" stroke="#9CC9AE"/><text x="1128" y="675" font-size="10" fill="#2F855A" text-anchor="middle">已完成</text>
+  <line x1="36" y1="686" x2="1204" y2="686" stroke="#EEF0F2"/>
+  <text x="44" y="703" font-size="12" fill="#2B2E36">官网首页视觉走查</text>
+  <text x="420" y="703" font-size="11" fill="#6E737C">产品迭代 · 官网改版</text>
+  <text x="640" y="703" font-size="11" fill="#2B2E36">12-02</text><text x="760" y="703" font-size="11" fill="#2B2E36">60 分钟</text>
+  <text x="860" y="703" font-size="11" fill="#2B2E36">55 分钟</text><text x="980" y="703" font-size="11" fill="#2B2E36">12-03 17:40</text>
+  <rect x="1100" y="691" width="56" height="20" rx="10" fill="#EAF5EE" stroke="#9CC9AE"/><text x="1128" y="705" font-size="10" fill="#2F855A" text-anchor="middle">已完成</text>
+  <line x1="36" y1="716" x2="1204" y2="716" stroke="#EEF0F2"/>
+  <text x="44" y="733" font-size="12" fill="#6E737C">回归用例补齐</text>
+  <text x="420" y="733" font-size="11" fill="#6E737C">研发 · 缺陷修复</text>
+  <text x="640" y="733" font-size="11" fill="#6E737C">12-01</text><text x="760" y="733" font-size="11" fill="#6E737C">—</text>
+  <text x="860" y="733" font-size="11" fill="#6E737C">—</text><text x="980" y="733" font-size="11" fill="#6E737C">12-02 09:30</text>
+  <rect x="1100" y="721" width="56" height="20" rx="10" fill="#F2F2F2" stroke="#D9D9D9"/><text x="1128" y="735" font-size="10" fill="#6E737C" text-anchor="middle">已归档</text>
+
+  <!-- 标注 -->
+  <circle cx="33" cy="12" r="9" fill="#1A6BC1"/><text x="33" y="16" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+  <circle cx="420" cy="300" r="9" fill="#1A6BC1"/><text x="420" y="304" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+  <circle cx="786" cy="306" r="9" fill="#1A6BC1"/><text x="786" y="310" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+  <circle cx="1204" cy="306" r="9" fill="#1A6BC1"/><text x="1204" y="310" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+  <circle cx="1204" cy="566" r="9" fill="#1A6BC1"/><text x="1204" y="570" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+
+  <g font-size="11" fill="#2B2E36">
+    <circle cx="33" cy="792" r="9" fill="#1A6BC1"/><text x="33" y="796" font-size="10" fill="#FFFFFF" text-anchor="middle">1</text>
+    <text x="50" y="796">焦点面包屑吸顶：滚动到分解层与明细时仍可见当前下钻对象</text>
+    <circle cx="33" cy="814" r="9" fill="#1A6BC1"/><text x="33" y="818" font-size="10" fill="#FFFFFF" text-anchor="middle">2</text>
+    <text x="50" y="818">分布改为横向条形：名称 + 占比条 + 数量 + 百分比，Top N 折叠其余</text>
+    <circle cx="33" cy="836" r="9" fill="#1A6BC1"/><text x="33" y="840" font-size="10" fill="#FFFFFF" text-anchor="middle">3</text>
+    <text x="50" y="840">热力图恢复「周 × 小时」二维矩阵 + 色阶图例，点击单元格真正过滤明细</text>
+    <circle cx="643" cy="792" r="9" fill="#1A6BC1"/><text x="643" y="796" font-size="10" fill="#FFFFFF" text-anchor="middle">4</text>
+    <text x="660" y="796">优先级分布使用语义色圆点，与任务列表优先级色一致</text>
+    <circle cx="643" cy="814" r="9" fill="#1A6BC1"/><text x="643" y="818" font-size="10" fill="#FFFFFF" text-anchor="middle">5</text>
+    <text x="660" y="818">明细表：可排序表头 + 计划 / 预计 / 实际投入 / 完成时间 / 状态，替代按钮列表</text>
+  </g>
+  <text x="24" y="862" font-size="10" fill="#6E737C">图 04 · 事件统计分解层与明细层（设计示意；色值仅示意，实现一律走 CSS 变量）</text>
+</svg>

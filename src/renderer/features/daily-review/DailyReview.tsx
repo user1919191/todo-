@@ -1,59 +1,117 @@
-import { useEffect, useState } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { RefreshCw } from 'lucide-react';
 import { useUIStore } from '../settings/uiStore';
 import { useTaskStore } from '../tasks/store';
 import { useLocalDay } from '../tasks/use-workspace-tasks';
+import { dateDay } from '../tasks/task-selectors';
 import { DayMetrics } from './DayMetrics';
 import { DayActivityChart } from './DayActivityChart';
 import { PagedCollection } from '../tasks/components/PagedCollection';
 import type { MetricTask, StatisticsResult } from '../../../../types/features';
 
-export default function DailyReview({ onClose }: { onClose?: () => void }) {
+export default function DailyReview({ onClose, headerActions }: { onClose?: () => void; headerActions?: HTMLElement | null }) {
   const today = useLocalDay();
+  const tasks = useTaskStore(state => state.tasks);
   const [result, setResult] = useState<StatisticsResult | null>(null);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [token, setToken] = useState('');
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const pendingRef = useRef(new Set<string>());
+  const [notice, setNotice] = useState('');
   useEffect(() => {
-    let active=true;
+    let active = true;
     setLoading(true); setError('');
-    const date=new Date(today+'T12:00:00'); date.setDate(date.getDate()-1);
-    const day=`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
-    window.electronAPI.features.statistics({mode:'day',date:day,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone})
-      .then(data=>{if(active)setResult(data);}).catch(()=>{if(active)setError('昨日小结暂时无法生成，请重试。');}).finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;};
+    const date = new Date(today + 'T12:00:00'); date.setDate(date.getDate() - 1);
+    const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    void window.electronAPI.features.statistics({ mode: 'day', date: day, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      .then(data => { if (active) setResult(data); }).catch(() => { if (active) setError('昨日小结暂时无法生成，请重试。'); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [today, reload]);
-  useEffect(()=>{
-    if(!result || token)return;
-    const pending=sessionStorage.getItem('dolist-review-token'); if(!pending)return;
-    sessionStorage.removeItem('dolist-review-token');setToken(pending);
-    void window.electronAPI.features.reviewMark(pending,false).catch(()=>{});
-  },[result,token]);
-  const open=(id:string)=>{
-    if(useTaskStore.getState().tasks.some(t=>t.id===id))useUIStore.getState().selectTask(id);
-    else setError('该任务已归档或删除，历史记录仍保留在小结中。');
+  useEffect(() => {
+    if (!result || token) return;
+    const claimed = sessionStorage.getItem('dolist-review-token'); if (!claimed) return;
+    sessionStorage.removeItem('dolist-review-token'); setToken(claimed);
+    void window.electronAPI.features.reviewMark(claimed, false).catch(() => {});
+  }, [result, token]);
+  const eligible = useMemo(() => new Set(tasks.filter(task => task.status === 'todo' && !task.deletedAt && !task.isArchived && task.plannedDate !== today).map(task => task.id)), [tasks, today]);
+  const addable = useMemo(() => result?.daily.unfinished.filter(task => eligible.has(task.id)).map(task => task.id) ?? [], [result, eligible]);
+  const open = (id: string) => {
+    if (useTaskStore.getState().tasks.some(task => task.id === id)) useUIStore.getState().selectTask(id);
+    else setActionError('该任务已归档或删除，历史记录仍保留在小结中。');
   };
+  async function addToday(ids: string[]) {
+    const members = ids.filter(id => eligible.has(id) && !pendingRef.current.has(id));
+    if (!members.length) return;
+    members.forEach(id => pendingRef.current.add(id)); setPending(new Set(pendingRef.current)); setActionError(''); setNotice('');
+    let succeeded = 0;
+    try {
+      for (const id of members) {
+        const task = useTaskStore.getState().tasks.find(task => task.id === id);
+        if (task?.status === 'todo' && !task.isArchived && !task.deletedAt && task.plannedDate !== today) {
+          await useTaskStore.getState().updateTask(id, { plannedDate: today }); succeeded++;
+        }
+      }
+      setNotice(`已将 ${succeeded} 项任务加入今天`);
+    } catch { setActionError(`已加入 ${succeeded} 项，其余任务暂未更新，请重试。`); }
+    finally { members.forEach(id => pendingRef.current.delete(id)); setPending(new Set(pendingRef.current)); }
+  }
+  const actions = <>
+    <button type="button" aria-label="重新生成" disabled={loading} onClick={() => setReload(value => value + 1)}><RefreshCw size={17} aria-hidden="true" /></button>
+    {onClose && <button type="button" className="review-back" onClick={() => { if (token) void window.electronAPI.features.reviewMark(token, true).catch(() => {}); onClose(); }}>回到今天</button>}
+  </>;
   return <section className="feature-page daily-review-page">
-    <header className="feature-heading"><div><h2>昨日小结</h2><p>{result?.from ?? '昨天'}，回看完成的事与投入的时间。</p></div><div className="review-header-actions"><button aria-label="重新生成" disabled={loading} onClick={()=>setReload(n=>n+1)}><RefreshCw size={17}/></button>{onClose&&<button aria-label="关闭" onClick={()=>{if(token)void window.electronAPI.features.reviewMark(token,true).catch(()=>{});onClose();}}><X size={18}/></button>}</div></header>
-    {loading&&<p role="status">正在整理昨日记录…</p>}
-    {error&&<p role="alert" className="inline-error">{error}</p>}
-    {result&&<>
-      <DayMetrics prefix="昨日" completed={result.completed} unfinished={result.daily.unfinished.length} focusSeconds={result.focusSeconds} partial={result.partial}/>
-      {result.partial&&<p className="review-coverage">此日期的历史记录不完整，以下仅展示已有记录。</p>}
-      <DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open}/>
-      <div className="review-task-groups"><ReviewTasks title="昨日完成的任务" items={result.tasks.completed} onOpen={open}/><ReviewTasks title="昨日未完成的任务" items={result.daily.unfinished} onOpen={open}/></div>
-      <p className="review-coverage">未完成包含截至昨日结束仍未完成的计划或到期任务（含逾期），以及未安排日期的任务；已取消不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
+    {headerActions ? createPortal(actions, headerActions) : <div className="review-header-actions">{actions}</div>}
+    {loading && <p role="status">正在整理昨日记录…</p>}
+    {error && <p role="alert" className="inline-error">{error}</p>}
+    {actionError && <p role="alert" className="inline-error">{actionError}</p>}
+    {notice && <p role="status" className="review-notice">{notice}</p>}
+    {result && <>
+      <DayMetrics prefix="昨日" completed={result.completed} unfinished={result.daily.unfinished.length} focusSeconds={result.daily.totalSeconds} breakdown={result.daily} partial={result.partial}
+        notes={{ unfinished: '未安排日期的任务不计入', rate: '完成 ÷（完成 + 未完成）' }} />
+      {result.partial && <p className="review-coverage">此日期的历史记录不完整，以下仅展示已有记录。</p>}
+      <div className="review-task-groups is-stacked">
+        <ReviewTasks title="昨天完成了什么" items={result.tasks.completed} onOpen={open} timeline />
+        <ReviewTasks title="没做完的" items={result.daily.unfinished} onOpen={open} onAddToday={id => void addToday([id])}
+          onAddAll={() => void addToday(addable)} addable={eligible} pending={pending} today={today} />
+      </div>
+      <div className="archive-divider review-archive">
+        <details className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
+        <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
+          <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
+          <p>专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布中，任务优先使用自定义起止时间，否则按完成时间与预估时长推算；番茄钟按实际专注时段显示。</p>
+          <p>本版本起，未安排日期的未完成任务不计入昨日小结。</p>
+        </details>
+      </div>
     </>}
   </section>;
 }
-export function ReviewTasks({title,items,onOpen}:{title:string;items:MetricTask[];onOpen:(id:string)=>void}) {
-  const sorted=[...items].sort((a,b)=>(b.completedAt??'').localeCompare(a.completedAt??'')||a.title.localeCompare(b.title));
-  return <section className="review-task-section"><div className="review-section-heading"><h3>{title}</h3><span>{items.length} 项</span></div>
-    <div className="review-task-columns"><span>任务 / 归属项目集</span><span>完成时间 / 日期</span></div>
-    <PagedCollection label={title} items={sorted} renderItem={task=>{
-      const date=task.plannedDate??(task.dueDate?new Date(task.dueDate).toLocaleDateString('sv-SE'):task.completedAt?new Date(task.completedAt).toLocaleDateString('sv-SE'):null);
-      return <button className="review-task-row" onClick={()=>onOpen(task.id)}><span><strong>{task.title}</strong><small>{task.groupName} / {task.listName}</small></span><span><time>{task.completedAt?new Date(task.completedAt).toLocaleString('zh-CN',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未完成'}</time><small>{date?`${Number(date.slice(5,7))}月${Number(date.slice(8,10))}日`:'未安排日期'}</small></span></button>;
-    }}/>
+
+export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday, onAddAll, addable, pending, today }: {
+  title: string; items: MetricTask[]; onOpen: (id: string) => void; timeline?: boolean;
+  onAddToday?: (id: string) => void; onAddAll?: () => void; addable?: Set<string>; pending?: Set<string>; today?: string;
+}) {
+  const sorted = useMemo(() => [...items].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '') || a.title.localeCompare(b.title)), [items]);
+  return <section className={'review-task-section' + (timeline ? ' is-timeline' : '')}>
+    <div className="review-section-heading"><h3><i className="section-dot" aria-hidden="true" />{title}<span className="section-count">{items.length}</span></h3>
+      {onAddAll && <button type="button" disabled={!!pending?.size || !items.some(task => addable?.has(task.id))} onClick={onAddAll}>全部加入今天</button>}
+    </div>
+    <PagedCollection label={title} items={sorted} renderItem={task => {
+      const due = dateDay(task.dueDate), overdue = task.status === 'todo' && due && today && due < today;
+      return <div className={'review-task-row' + (overdue ? ' is-overdue' : '')}>
+        {timeline && <time className="review-completion-time" dateTime={task.completedAt ?? undefined}>{task.completedAt ? new Date(task.completedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
+        <button type="button" className="review-task-open" onClick={() => onOpen(task.id)} aria-label={'打开任务：' + task.title}>
+          <strong>{task.title}</strong><small>{task.groupName} / {task.listName}{!timeline && task.plannedDate ? ' · 计划 ' + task.plannedDate.slice(5) : ''}
+            {!timeline && task.estimatedMinutes != null ? ` · ${task.estimatedMinutes} 分钟` : ''}{overdue && <span className="overdue-pill">已过期</span>}</small>
+        </button>
+        {timeline && <span className="review-task-duration">{Math.round(task.taskSeconds / 60)} 分钟</span>}
+        {onAddToday && <button type="button" className="review-add-today" aria-label={'加入今天：' + task.title} disabled={!addable?.has(task.id) || pending?.has(task.id)} onClick={() => onAddToday(task.id)}>
+          {pending?.has(task.id) ? '正在加入…' : addable?.has(task.id) ? '加入今天' : '已安排或已结束'}
+        </button>}
+      </div>;
+    }} />
   </section>;
 }

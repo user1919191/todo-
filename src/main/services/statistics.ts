@@ -1,28 +1,42 @@
 import { dbAll, dbGet } from '../db/client';
-import type { HistorySnapshot } from '../db/history';
+import { snapshotTask, type HistorySnapshot } from '../db/history';
 import type { MetricBucket, MetricTask, StatisticsQuery, StatisticsResult } from '../../../types/features';
 import { addLocalDays, dayStart, dayInZone, periodDays, zonedParts } from './local-time';
+import { explicitTaskInterval,taskDurationSeconds } from '../../../types/task-time';
 interface State { snapshot: HistorySnapshot; completion: HistorySnapshot | null; }
+type PeriodTasks=Record<'created'|'completed'|'dueOpen'|'overdue',HistorySnapshot[]>;
 export function queryStatistics(query: StatisticsQuery, now = new Date()): StatisticsResult {
  const range=periodDays(query.mode,query.date), start=dayStart(range.from,query.timeZone), end=dayStart(range.to,query.timeZone);
  const cutoff=Math.min(end,now.getTime()+1);
+ const today=dayInZone(now.getTime(),query.timeZone);
+ const todayStart=dayStart(today,query.timeZone);
  const coverage=dbGet("SELECT value FROM app_metadata WHERE key='historyAvailableFrom'")?.value ?? now.toISOString();
  const focusFrom=dbGet("SELECT value FROM app_metadata WHERE key='focusAvailableFrom'")?.value ?? now.toISOString();
- const events=dbAll("SELECT * FROM task_events WHERE occurred_at < ? OR kind='baseline' ORDER BY occurred_at,seq",[new Date(Math.max(cutoff,start)).toISOString()]);
+ const events=start>=todayStart?[]:dbAll("SELECT * FROM task_events WHERE occurred_at < ? OR kind='baseline' ORDER BY occurred_at,seq",[new Date(Math.min(Math.max(cutoff,start),todayStart)).toISOString()]);
  const states=new Map<string,State>();
  for(const event of events) if(event.kind==='baseline') states.set(event.task_id,{snapshot:JSON.parse(event.snapshot_json),completion:event.completion_snapshot_json?JSON.parse(event.completion_snapshot_json):null});
  const currentRows = new Map(dbAll('SELECT id,title,status,estimated_minutes,deleted_at,is_archived,time_source,focus_seconds FROM tasks').map(row=>[row.id,row]));
  const current = new Map([...currentRows].map(([id,row])=>[id,row.deleted_at?'回收站':row.is_archived?'已归档':row.status]));
+ // Today's fields always come from the task tables, including completed tasks.
+ // Earlier days retain their event and completion records, even after later edits.
+ const liveStates=new Map<string,State>();
+ if(cutoff>todayStart)for(const id of currentRows.keys()){
+  const task=snapshotTask(id);
+  if(task)liveStates.set(id,{snapshot:task,completion:task.status==='done'?task:null});
+ }
  let cursor=0;
  function selected(s:HistorySnapshot) { return (!query.listId||s.listId===query.listId) && (query.priority===undefined||s.priority===query.priority) && (!query.tagId || (query.tagId==='__none__'?!s.tags.length:s.tags.some(t=>t.id===query.tagId))); }
- function at(instant:number, from:number) {
-  while(cursor<events.length && Date.parse(events[cursor].occurred_at)<instant) { const e=events[cursor++]; states.set(e.task_id,{snapshot:JSON.parse(e.snapshot_json),completion:e.completion_snapshot_json?JSON.parse(e.completion_snapshot_json):null}); }
+ function at(instant:number, from:number):PeriodTasks {
+  const live=instant>todayStart;
+  const history=live&&from<todayStart?at(todayStart,from):null;
+  if(!live)while(cursor<events.length && Date.parse(events[cursor].occurred_at)<instant) { const e=events[cursor++]; states.set(e.task_id,{snapshot:JSON.parse(e.snapshot_json),completion:e.completion_snapshot_json?JSON.parse(e.completion_snapshot_json):null}); }
   const day=dayInZone(instant-1,query.timeZone);
-  const result:{created:HistorySnapshot[];completed:HistorySnapshot[];dueOpen:HistorySnapshot[];overdue:HistorySnapshot[]}={created:[],completed:[],dueOpen:[],overdue:[]};
-  for(const {snapshot:s,completion} of states.values()) {
+  const result:{created:HistorySnapshot[];completed:HistorySnapshot[];dueOpen:HistorySnapshot[];overdue:HistorySnapshot[]}={created:[...(history?.created??[])],completed:[...(history?.completed??[])],dueOpen:[],overdue:[]};
+  const periodStart=live?Math.max(from,todayStart):from;
+  for(const {snapshot:s,completion} of (live?liveStates:states).values()) {
    if(Date.parse(s.createdAt)>=instant || s.isArchived || s.deletedAt) continue;
-   if(selected(s) && Date.parse(s.createdAt)>=from) result.created.push(s);
-   if(s.status==='done' && s.completedAt && Date.parse(s.completedAt)>=from && Date.parse(s.completedAt)<instant && selected(completion??s)) result.completed.push(completion??s);
+   if(selected(s) && Date.parse(s.createdAt)>=periodStart) result.created.push(s);
+   if(s.status==='done' && s.completedAt && Date.parse(s.completedAt)>=periodStart && Date.parse(s.completedAt)<instant && selected(completion??s)) result.completed.push(completion??s);
    if(s.status==='todo' && s.dueDate && selected(s)) {
     const due=dayInZone(s.dueDate,query.timeZone);
     if(due===day) result.dueOpen.push(s); else if(due<day) result.overdue.push(s);
@@ -41,11 +55,12 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
   trends.push({key:bucket.key,label:bucket.label,created:data.created.length,completed:data.completed.length,overdue:bucket.start<Date.parse(coverage)?null:data.overdue.length});
  }
  const final=at(Math.max(cutoff,start),start), partial=start<Date.parse(coverage);
- const estimate=(s:HistorySnapshot)=>s.estimatedMinutes === undefined ? currentRows.get(s.id)?.estimated_minutes ?? null : s.estimatedMinutes;
- const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? (s.groupId ? dbGet('SELECT name FROM project_groups WHERE id=?',[s.groupId])?.name ?? '未分组' : '未分组'),plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,currentStatus:current.get(s.id)??'已删除'}));
+ const finalStates=cutoff>todayStart?liveStates:states;
+ const estimate=(s:HistorySnapshot)=>s.estimatedMinutes??null;
+ const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,currentStatus:current.get(s.id)??'已删除',taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
  const finalDay=dayInZone(Math.max(cutoff,start+1)-1,query.timeZone);
- const unfinished=[...states.values()].map(v=>v.snapshot).filter(s=>Date.parse(s.createdAt)<cutoff && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
-   (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay) || (!s.plannedDate && !s.dueDate)
+ const unfinished=[...finalStates.values()].map(v=>v.snapshot).filter(s=>Date.parse(s.createdAt)<cutoff && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
+   (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay)
  ));
  const activities:StatisticsResult['daily']['activities']=[];
  const addActivity=(id:string,taskId:string|null,title:string,kind:'task'|'focus',from:number,to:number,estimated:boolean)=>{
@@ -53,10 +68,11 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
   if(Number.isFinite(left)&&Number.isFinite(right)&&right>left) activities.push({id,taskId,title,kind,start:new Date(left).toISOString(),end:new Date(right).toISOString(),estimated});
  };
  if(query.mode==='day') for(const s of final.completed) {
-  const minutes=estimate(s),completed=Date.parse(s.completedAt!);
+  const duration=taskDurationSeconds(s),completed=Date.parse(s.completedAt!);
   // Missing estimates are shown as completion markers, never invented as work time.
-  const source=s.timeSource??currentRows.get(s.id)?.time_source??'estimate';
-  if(minutes&&source!=='pomodoro') addActivity('task:'+s.id,s.id,s.title,'task',completed-minutes*60000,completed,true);
+  const explicit=explicitTaskInterval(s);
+  if(explicit)addActivity('task:'+s.id,s.id,s.title,'task',explicit.start,explicit.end,false);
+  else if(duration) addActivity('task:'+s.id,s.id,s.title,'task',completed-duration*1000,completed,true);
   else activities.push({id:'task:'+s.id,taskId:s.id,title:s.title,kind:'task',start:s.completedAt!,end:s.completedAt!,estimated:false});
  }
  function distribution(kind:'lists'|'tags'|'priorities'):MetricBucket[] {
@@ -73,26 +89,30 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  let recordedFocusSeconds=0;
  const clock=JSON.parse(dbGet("SELECT value FROM app_metadata WHERE key='pomodoroState'")?.value??'null');
  for(const i of dbAll('SELECT i.*,s.task_id,s.status AS session_status FROM focus_intervals i JOIN focus_sessions s ON s.id=i.session_id WHERE i.started_at < ?',[new Date(Math.max(cutoff,start)).toISOString()])) {
-  if(query.listId||query.tagId||query.priority!==undefined) {const s=states.get(i.task_id)?.snapshot;if(!s||!selected(s))continue;}
+  if(query.listId||query.tagId||query.priority!==undefined) {const source=query.mode==='day'?finalStates:Date.parse(i.started_at)<todayStart?states:liveStates;const s=source.get(i.task_id)?.snapshot;if(!s||!selected(s))continue;}
   const running=i.session_status==='running';
   let intervalEnd=Date.parse(i.ended_at??(running?new Date(Math.max(cutoff,start)).toISOString():i.checkpoint_at));
   if(!i.ended_at&&running&&clock?.status==='running'&&clock.phase==='work'&&clock.currentTaskId===(i.task_id??null))intervalEnd=Math.min(intervalEnd,clock.deadline);
   const seconds=Math.max(0,Math.min(cutoff,intervalEnd)-Math.max(start,Date.parse(i.started_at)))/1000;
   recordedFocusSeconds+=seconds;if(focusSeconds!==null)focusSeconds+=seconds;
-  if(query.mode==='day') addActivity('focus:'+i.id,i.task_id,states.get(i.task_id)?.snapshot.title ?? currentRows.get(i.task_id)?.title ?? '自由专注','focus',Date.parse(i.started_at),intervalEnd,false);
+  if(query.mode==='day') addActivity('focus:'+i.id,i.task_id,finalStates.get(i.task_id)?.snapshot.title ?? (start>=todayStart?currentRows.get(i.task_id)?.title:undefined) ?? '自由专注','focus',Date.parse(i.started_at),intervalEnd,false);
  }
  const overdue=partial?null:final.overdue.length;
- const boardSnapshots=[...states.values()].map(v=>v.snapshot).filter(s=>!s.isArchived&&!s.deletedAt&&selected(s)&&(
+ const boardSnapshots=[...finalStates.values()].map(v=>v.snapshot).filter(s=>!s.isArchived&&!s.deletedAt&&selected(s)&&(
    s.status==='done'?!!s.completedAt&&dayInZone(s.completedAt,query.timeZone)===finalDay:
    s.status==='todo'&&(s.plannedDate===finalDay||!!s.dueDate&&dayInZone(s.dueDate,query.timeZone)===finalDay)
  ));
- const boardEstimatedSeconds=boardSnapshots.reduce((sum,s)=>sum+((s.timeSource??currentRows.get(s.id)?.time_source)==='pomodoro'?0:(estimate(s)??0)*60),0);
+ const boardEstimatedSeconds=boardSnapshots.reduce((sum,s)=>sum+taskDurationSeconds(s),0);
  const boardCompleted=final.completed,boardUnfinished=boardSnapshots.filter(s=>s.status==='todo');
+ // Review totals cover the same completed and unfinished tasks shown in the review.
+ // Focus intervals are counted once for the day, not again from task lifetime totals.
+ const reviewTasks=new Map([...final.completed,...unfinished].map(task=>[task.id,task]));
+ const reviewTaskSeconds=[...reviewTasks.values()].reduce((sum,task)=>sum+taskDurationSeconds(task),0);
  return {query,from:range.from,to:range.to,asOf:new Date(Math.max(cutoff,start)).toISOString(),version:dbGet('PRAGMA user_version').user_version,coverageFrom:coverage,partial,
  created:final.created.length,completed:final.completed.length,dueOpen:partial?null:final.dueOpen.length,overdue,
  rate:overdue===null||final.completed.length+overdue===0?null:final.completed.length/(final.completed.length+overdue),focusSeconds,
  trends,lists:distribution('lists'),tags:distribution('tags'),priorities:distribution('priorities'),heatmap,
  tasks:{created:metric(final.created),completed:metric(final.completed),dueOpen:partial?[]:metric(final.dueOpen),overdue:partial?[]:metric(final.overdue)},
- daily:{unfinished:metric(unfinished),rate:final.completed.length+unfinished.length ? final.completed.length/(final.completed.length+unfinished.length) : null,activities:activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id))},
+ daily:{unfinished:metric(unfinished),rate:final.completed.length+unfinished.length ? final.completed.length/(final.completed.length+unfinished.length) : null,activities:activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id)),estimatedSeconds:reviewTaskSeconds,pomodoroSeconds:recordedFocusSeconds,totalSeconds:reviewTaskSeconds+recordedFocusSeconds},
  board:{estimatedSeconds:boardEstimatedSeconds,pomodoroSeconds:recordedFocusSeconds,totalSeconds:boardEstimatedSeconds+recordedFocusSeconds,completed:metric(boardCompleted),unfinished:metric(boardUnfinished)}};
 }

@@ -1,6 +1,7 @@
 import { AGENT_MIGRATION, AGENT_SQL } from './schema-agent';
 import { AGENT_HISTORY_MIGRATION, AGENT_HISTORY_SQL } from './schema-agent-history';
 import { TODAY_MIGRATION, TODAY_SQL } from './schema-today';
+import { TASK_TIME_MIGRATION, TASK_TIME_SQL, recoverIndependentEstimates } from './schema-task-time';
 import { publishChange } from '../application/events';
 import { V6_MIGRATION, V6_SQL } from './schema-v6';
 import { beginHistory, trackHistory, finishHistory, initializeHistory, enableHistory } from './history';
@@ -307,6 +308,7 @@ function runMigrations(): void {
     { name: AGENT_MIGRATION, sql: AGENT_SQL },
     { name: AGENT_HISTORY_MIGRATION, sql: AGENT_HISTORY_SQL },
     { name: TODAY_MIGRATION, sql: TODAY_SQL },
+    { name: TASK_TIME_MIGRATION, sql: TASK_TIME_SQL },
   ];
 
   let migrated = false;
@@ -338,6 +340,7 @@ function applyMigration(name: string, sql: string): void {
   try {
     db.run('BEGIN TRANSACTION');
     db.exec(sql);
+    if(name===TASK_TIME_MIGRATION)recoverIndependentEstimates(db);
     db.run('INSERT INTO migrations (name) VALUES (?)', [name]);
     db.run('COMMIT');
     console.log(`Applied migration: ${name}`);

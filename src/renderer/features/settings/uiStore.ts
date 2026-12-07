@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { StatFocus } from '../statistics/statisticsDerive';
 
 export type ViewMode = 'list' | 'calendar' | 'kanban' | 'timeline';
 type Theme = 'light' | 'dark' | 'system';
@@ -60,6 +61,10 @@ interface UIState {
   isSettingsOpen: boolean;
   requestedSettingsPage: string | null;
 
+  // 事件统计焦点：仅用于「项目集 → 事件统计」跨页跳转，不持久化
+  statisticsFocus: StatFocus | null;
+  setStatisticsFocus: (focus: StatFocus | null) => void;
+
   // Actions
   toggleSidebar: () => void;
   setSidebarWidth: (width: number) => void;
@@ -104,6 +109,7 @@ export const useUIStore = create<UIState>()(
       isShortcutsHelpOpen: false,
       isSettingsOpen: false,
       requestedSettingsPage: null,
+      statisticsFocus: null,
 
       // Actions
       toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
@@ -166,6 +172,8 @@ export const useUIStore = create<UIState>()(
       toggleShortcutsHelp: () => set((state) => ({ isShortcutsHelpOpen: !state.isShortcutsHelpOpen })),
 
       toggleSettings: () => set((state) => ({ isSettingsOpen: !state.isSettingsOpen })),
+
+      setStatisticsFocus: (focus) => set({ statisticsFocus: focus }),
     }),
     {
       name: 'dolist-ui-storage',

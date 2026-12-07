@@ -42,8 +42,8 @@ export function VirtualCardList({ tasks, renderTask, activeId, label, itemHeight
       virtualizer.scrollToIndex(index, { align: 'auto' });
     }}>
     <div className="card-list-inner" style={{ height: virtualizer.getTotalSize() }}>
-      {items.map(item => <div key={item.key} className="card-list-item" role="listitem" aria-posinset={item.index + 1} aria-setsize={tasks.length}
-        style={{ height: itemHeight, transform: 'translateY(' + item.start + 'px)' }}>{renderTask(tasks[item.index])}</div>)}
+      {items.map(item => <div key={item.key} ref={virtualizer.measureElement} data-index={item.index} className="card-list-item" role="listitem" aria-posinset={item.index + 1} aria-setsize={tasks.length}
+        style={{ transform: 'translateY(' + item.start + 'px)' }}>{renderTask(tasks[item.index])}</div>)}
     </div>
   </div>;
 }

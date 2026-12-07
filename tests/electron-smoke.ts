@@ -93,6 +93,12 @@ app.whenReady().then(async () => {
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
     await window.loadFile(path.join(root,'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length >= 4");
+    if(process.env.DOLIST_UI_SUITE==='day'){
+      await runDayWorkspaceUI({window,evaluate,until,click,screenshot,outputs});
+      assert.equal(outputs.filter(item=>item.type==='console').length,0,JSON.stringify(outputs));
+      fs.writeFileSync(path.join(root,'.audit/ui-day-results.json'),JSON.stringify(outputs,null,2));
+      console.log(JSON.stringify(outputs,null,2));clearTimeout(deadline);closeDatabase();window.destroy();app.exit(0);return;
+    }
     await screenshot('today-light');
     await evaluate(`document.querySelector('[data-task-id="${planned.id}"] .task-body').click()`);
     await until("document.querySelector('.detail-panel textarea') !== null");

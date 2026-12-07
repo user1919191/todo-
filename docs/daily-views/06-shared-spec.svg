@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1290" viewBox="0 0 1200 1290" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <rect width="1200" height="1290" fill="#FFFFFF"/>
+  <text x="24" y="36" font-size="18" font-weight="650" fill="#2B2E36">共享规范 · 四页统一的结构与令牌</text>
+  <text x="24" y="58" font-size="12" fill="#6E737C">图 06 — 今天 / 任务总览 / 今日看板 / 昨日小结 共用；色值仅为示意，实现一律走 CSS 变量</text>
+
+  <!-- ================= A 四层结构 ================= -->
+  <rect x="24" y="80" width="380" height="320" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="44" y="108" font-size="13" font-weight="650" fill="#2B2E36">A · 四层信息结构</text>
+  <rect x="44" y="124" width="340" height="52" rx="10" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <text x="60" y="146" font-size="12" font-weight="650" fill="#1F5FAD">L1 页头</text>
+  <text x="60" y="164" font-size="11" fill="#6E737C">我在哪 · 这一页管什么</text>
+  <text x="368" y="146" font-size="11" fill="#6E737C" text-anchor="end">H1 30px</text>
+
+  <rect x="44" y="184" width="340" height="44" rx="10" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <text x="60" y="205" font-size="12" font-weight="650" fill="#1F5FAD">L2 概览带</text>
+  <text x="60" y="221" font-size="11" fill="#6E737C">一眼状态</text>
+  <text x="368" y="210" font-size="11" fill="#6E737C" text-anchor="end">高度 ≤ 120px</text>
+
+  <rect x="44" y="236" width="340" height="64" rx="10" fill="#FFFFFF" stroke="#1F5FAD" stroke-opacity=".45"/>
+  <text x="60" y="258" font-size="12" font-weight="650" fill="#1F5FAD">L3 主工作区</text>
+  <text x="60" y="276" font-size="11" fill="#6E737C">我现在要做什么</text>
+  <text x="368" y="268" font-size="11" fill="#1F5FAD" text-anchor="end">首屏第一眼</text>
+
+  <rect x="44" y="308" width="340" height="44" rx="10" fill="#F4F6F9" stroke="#E6E4E1" stroke-dasharray="4 4"/>
+  <text x="60" y="329" font-size="12" font-weight="650" fill="#6E737C">L4 归档区</text>
+  <text x="60" y="345" font-size="11" fill="#6E737C">已经过去的</text>
+  <text x="368" y="334" font-size="11" fill="#6E737C" text-anchor="end">12px · 默认折叠</text>
+
+  <text x="44" y="374" font-size="11" fill="#6E737C">规则：同一页只用一种概览带形态；L3 与 L4 之间</text>
+  <text x="44" y="390" font-size="11" fill="#6E737C">用 1px 虚线分隔；说明性内容一律进 L4。</text>
+
+  <!-- ================= B 页头规范 ================= -->
+  <rect x="424" y="80" width="752" height="320" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="444" y="108" font-size="13" font-weight="650" fill="#2B2E36">B · 页头规范</text>
+  <text x="444" y="160" font-size="30" font-weight="730" fill="#2B2E36">今天</text>
+  <text x="444" y="184" font-size="13" fill="#6E737C">12月7日 周一 · 5 件待办</text>
+  <rect x="1004" y="128" width="132" height="40" rx="9" fill="#1F5FAD"/>
+  <text x="1026" y="153" font-size="13" fill="#FFFFFF">+ 添加任务</text>
+  <rect x="1104" y="140" width="18" height="16" rx="4" fill="none" stroke="#FFFFFF" stroke-opacity=".7"/>
+  <text x="1113" y="152" font-size="10" fill="#FFFFFF" text-anchor="middle">N</text>
+  <text x="444" y="224" font-size="13" font-weight="600" fill="#1F5FAD">列表</text>
+  <text x="500" y="224" font-size="13" fill="#6E737C">今天时间线</text>
+  <line x1="444" y1="233" x2="1136" y2="233" stroke="#E6E4E1"/>
+  <line x1="444" y1="232" x2="476" y2="232" stroke="#1F5FAD" stroke-width="2"/>
+
+  <g font-size="10" fill="#6E737C">
+    <line x1="516" y1="152" x2="546" y2="152" stroke="#C9C5C1"/>
+    <text x="552" y="156">30px / 730 / -0.04em，单行</text>
+    <line x1="616" y1="180" x2="646" y2="180" stroke="#C9C5C1"/>
+    <text x="652" y="184">13px · 单行 · 超出省略</text>
+    <text x="1004" y="120">40px 高 · 圆角 9px · 主色实底</text>
+    <line x1="600" y1="220" x2="630" y2="220" stroke="#C9C5C1"/>
+    <text x="636" y="224">激活态：主色 + 2px 下划线</text>
+    <path d="M1146 233 V257" stroke="#1F5FAD"/>
+    <path d="M1142 239 L1146 233 L1150 239" stroke="#1F5FAD" fill="none"/>
+    <path d="M1142 251 L1146 257 L1150 251" stroke="#1F5FAD" fill="none"/>
+    <text x="1136" y="250" text-anchor="end">页头 → 内容 24px</text>
+    <text x="444" y="286">无 tabs 的页面（看板 / 小结）：1px 底边 + padding-bottom 16px</text>
+    <text x="444" y="306" fill="#C62A2A">禁止：页面内出现第二个页面标题；用 eyebrow 重复 H1 语义</text>
+    <text x="444" y="326" fill="#C62A2A">禁止：有文字语义的动作使用纯图标（如用 X 表示「回到今天」）</text>
+  </g>
+
+  <!-- ================= C 概览带 ================= -->
+  <rect x="24" y="420" width="1152" height="250" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="44" y="448" font-size="13" font-weight="650" fill="#2B2E36">C · 概览带（同一页只用一种形态）</text>
+
+  <rect x="44" y="464" width="560" height="72" rx="12" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <text x="64" y="488" font-size="12" fill="#6E737C">今日进度</text>
+  <rect x="64" y="498" width="200" height="6" rx="3" fill="#E6E4E1"/>
+  <rect x="64" y="498" width="75" height="6" rx="3" fill="#1F5FAD"/>
+  <text x="280" y="506" font-size="18" font-weight="650" fill="#2B2E36">37.5%</text>
+  <text x="344" y="506" font-size="12" fill="#6E737C">已完成 3 / 8</text>
+  <line x1="444" y1="480" x2="444" y2="520" stroke="#E6E4E1"/>
+  <text x="464" y="488" font-size="11" fill="#6E737C">待办</text>
+  <text x="464" y="512" font-size="18" font-weight="650" fill="#2B2E36">5</text>
+  <text x="530" y="488" font-size="11" fill="#C62A2A">已逾期</text>
+  <text x="530" y="512" font-size="18" font-weight="650" fill="#C62A2A">2</text>
+
+  <text x="624" y="484" font-size="12" font-weight="650" fill="#2B2E36">形态 A · 紧凑条（今天 / 今日看板）</text>
+  <g font-size="11" fill="#6E737C">
+    <text x="624" y="504">高 72px · 圆角 12px · 1px border · 底 --card</text>
+    <text x="624" y="522">进度条 6px / 圆角 3px，100% 时用 --success</text>
+    <text x="624" y="540">数值 18px tabular-nums；逾期用 --destructive</text>
+  </g>
+
+  <g>
+    <rect x="44" y="556" width="128" height="84" rx="11" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="58" y="578" font-size="11" fill="#6E737C">待办</text>
+    <text x="58" y="612" font-size="22" font-weight="650" fill="#2B2E36">42</text>
+    <rect x="184" y="556" width="128" height="84" rx="11" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="198" y="578" font-size="11" fill="#6E737C">今日到期</text>
+    <text x="198" y="612" font-size="22" font-weight="650" fill="#2B2E36">6</text>
+    <rect x="324" y="556" width="128" height="84" rx="11" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="338" y="578" font-size="11" fill="#C62A2A">已逾期</text>
+    <text x="338" y="612" font-size="22" font-weight="650" fill="#C62A2A">3</text>
+    <rect x="464" y="556" width="128" height="84" rx="11" fill="#FFFFFF" stroke="#E6E4E1"/>
+    <text x="478" y="578" font-size="11" fill="#6E737C">近 7 日完成</text>
+    <text x="478" y="612" font-size="22" font-weight="650" fill="#2B2E36">18</text>
+  </g>
+  <text x="624" y="580" font-size="12" font-weight="650" fill="#2B2E36">形态 B · 指标卡组（任务总览 / 昨日小结）</text>
+  <g font-size="11" fill="#6E737C">
+    <text x="624" y="600">4 列 · gap 14px · 卡高 96px（图中压缩显示）</text>
+    <text x="624" y="618">标签 12px + 17px 图标；数值 28px / 650；单位 11px baseline 对齐</text>
+    <text x="624" y="636">卡底 11px 放对比或口径补充，无内容时不占位</text>
+  </g>
+
+  <!-- ================= D 分组与任务行 ================= -->
+  <rect x="24" y="690" width="1152" height="250" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="44" y="718" font-size="13" font-weight="650" fill="#2B2E36">D · 分组与任务行</text>
+  <circle cx="50" cy="744" r="4" fill="#1F5FAD"/>
+  <text x="62" y="749" font-size="15" font-weight="650" fill="#2B2E36">接下来</text>
+  <rect x="122" y="736" width="26" height="18" rx="9" fill="#2B2E36" fill-opacity=".06"/>
+  <text x="135" y="749" font-size="11" fill="#2B2E36" text-anchor="middle">5</text>
+  <text x="1136" y="749" font-size="12" fill="#6E737C" text-anchor="end">按优先级排序 ▾</text>
+  <text x="164" y="748" font-size="10" fill="#6E737C">15px / 650 · 8px 色点 · 胶囊计数 11px（底 --foreground/.045）· 分组间距 20px</text>
+
+  <rect x="44" y="768" width="1092" height="62" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <g fill="#6E737C"><circle cx="58" cy="792" r="1.5"/><circle cx="58" cy="799" r="1.5"/><circle cx="58" cy="806" r="1.5"/></g>
+  <rect x="80" y="790" width="18" height="18" rx="6" fill="none" stroke="#D06459" stroke-width="1.5"/>
+  <text x="110" y="795" font-size="14" font-weight="560" fill="#2B2E36">打包与签名</text>
+  <text x="110" y="815" font-size="11" fill="#6E737C">官网改版 · 今日计划 · 45 分钟 · +2</text>
+  <circle cx="286" cy="811" r="3.5" fill="#D06459"/>
+  <text x="1100" y="795" font-size="10" fill="#6E737C" text-anchor="end">行高 62px · 间距 6px · 圆角 8px · 1px border</text>
+
+  <rect x="44" y="838" width="1092" height="62" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <rect x="44" y="838" width="3" height="62" rx="1.5" fill="#C62A2A"/>
+  <g fill="#6E737C"><circle cx="58" cy="862" r="1.5"/><circle cx="58" cy="869" r="1.5"/><circle cx="58" cy="876" r="1.5"/></g>
+  <rect x="80" y="860" width="18" height="18" rx="6" fill="none" stroke="#6E737C" stroke-opacity=".45" stroke-width="1.5"/>
+  <text x="110" y="865" font-size="14" font-weight="560" fill="#2B2E36">上传并发布</text>
+  <text x="110" y="885" font-size="11" fill="#6E737C">官网改版 · 计划 12/05 · 20 分钟</text>
+  <rect x="274" y="873" width="52" height="17" rx="8.5" fill="#C62A2A" fill-opacity=".1"/>
+  <text x="300" y="885" font-size="10" fill="#C62A2A" text-anchor="middle">已过期</text>
+  <text x="1100" y="865" font-size="10" fill="#6E737C" text-anchor="end">逾期：左侧 3px 红条 + 胶囊，不整行染红</text>
+
+  <text x="44" y="924" font-size="11" fill="#6E737C">meta 固定顺序：1 项目 → 2 计划 → 3 截止 → 4 时长 → 5 优先级 → 6 子任务 → 7 标签；最多显示 4 项，超出合并为「+N」</text>
+
+  <!-- ================= E 归档区与口径说明 ================= -->
+  <rect x="24" y="960" width="1152" height="150" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="44" y="988" font-size="13" font-weight="650" fill="#2B2E36">E · 归档区与口径说明</text>
+  <line x1="44" y1="1004" x2="1136" y2="1004" stroke="#E6E4E1" stroke-dasharray="4 4"/>
+  <text x="48" y="1030" font-size="11" fill="#6E737C">▸</text>
+  <text x="66" y="1030" font-size="12" font-weight="600" fill="#6E737C">已完成</text>
+  <rect x="112" y="1018" width="22" height="16" rx="8" fill="#2B2E36" fill-opacity=".06"/>
+  <text x="123" y="1030" font-size="11" fill="#6E737C" text-anchor="middle">3</text>
+  <text x="1136" y="1030" font-size="11" fill="#6E737C" text-anchor="end">3 项 · 最近 18:20</text>
+
+  <rect x="44" y="1048" width="540" height="40" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <text x="60" y="1073" font-size="12" fill="#2B2E36">▸ 口径说明</text>
+  <text x="568" y="1073" font-size="11" fill="#6E737C" text-anchor="end">默认折叠</text>
+
+  <rect x="600" y="1048" width="536" height="52" rx="8" fill="#FFFFFF" stroke="#E6E4E1"/>
+  <text x="616" y="1068" font-size="12" fill="#2B2E36">▾ 口径说明</text>
+  <text x="616" y="1086" font-size="11" fill="#6E737C">未完成 = 计划日期或截止日期 ≤ 昨日且仍未完成（含逾期）；未安排日期不计入</text>
+  <text x="616" y="1100" font-size="11" fill="#6E737C">完成率 = 完成 ÷（完成 + 未完成）；专注时间不含暂停</text>
+
+  <!-- ================= F 令牌 ================= -->
+  <rect x="24" y="1130" width="1152" height="140" rx="12" fill="#F4F6F9" stroke="#E6E4E1"/>
+  <text x="44" y="1158" font-size="13" font-weight="650" fill="#2B2E36">F · 字号阶梯与语义色</text>
+  <g fill="#2B2E36">
+    <text x="44" y="1196" font-size="30" font-weight="730">30</text>
+    <text x="140" y="1196" font-size="28" font-weight="650">28</text>
+    <text x="230" y="1196" font-size="18" font-weight="650">18</text>
+    <text x="310" y="1196" font-size="15" font-weight="650">15</text>
+    <text x="390" y="1196" font-size="14" font-weight="560">14</text>
+    <text x="470" y="1196" font-size="13">13</text>
+    <text x="550" y="1196" font-size="12">12</text>
+    <text x="630" y="1196" font-size="11">11</text>
+  </g>
+  <g font-size="10" fill="#6E737C">
+    <text x="44" y="1214">H1</text>
+    <text x="140" y="1214">指标数值</text>
+    <text x="230" y="1214">紧凑条数值</text>
+    <text x="310" y="1214">分组标题</text>
+    <text x="390" y="1214">任务标题</text>
+    <text x="470" y="1214">正文 / 按钮</text>
+    <text x="550" y="1214">副标题</text>
+    <text x="630" y="1214">meta / 徽标</text>
+  </g>
+  <g font-size="10" fill="#6E737C">
+    <rect x="720" y="1180" width="14" height="14" rx="4" fill="#1F5FAD"/><text x="738" y="1191">--primary</text>
+    <rect x="810" y="1180" width="14" height="14" rx="4" fill="#2E8459"/><text x="828" y="1191">--success</text>
+    <rect x="900" y="1180" width="14" height="14" rx="4" fill="#C1840B"/><text x="918" y="1191">--warning</text>
+    <rect x="990" y="1180" width="14" height="14" rx="4" fill="#C62A2A"/><text x="1008" y="1191">--destructive</text>
+    <rect x="1086" y="1180" width="14" height="14" rx="4" fill="#168575"/><text x="1104" y="1191">--focus</text>
+    <rect x="720" y="1204" width="14" height="14" rx="4" fill="#E6E4E1" stroke="#C9C5C1"/><text x="738" y="1215">--border</text>
+    <rect x="810" y="1204" width="14" height="14" rx="4" fill="#6E737C"/><text x="828" y="1215">--muted-foreground</text>
+    <rect x="990" y="1204" width="14" height="14" rx="4" fill="#E8EEF7" stroke="#C9C5C1"/><text x="1008" y="1215">--accent</text>
+  </g>
+  <text x="44" y="1240" font-size="11" fill="#6E737C">间距：4 / 6 / 10 / 14 / 16 / 20 / 24 / 32；页面横向内边距 40px；内容区 max-width 1120px</text>
+  <text x="44" y="1258" font-size="11" fill="#6E737C">圆角：卡片 12px · 指标卡 11px · 任务行 8px · 徽标 999px；不使用原生 progress，数字一律 tabular-nums</text>
+</svg>

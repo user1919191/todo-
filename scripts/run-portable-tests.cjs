@@ -84,8 +84,8 @@ async function quit() {
   assert.equal(unzip.status, 0, unzip.stderr);
   const archive = JSON.parse(unzip.stdout);
   for (const file of ['DoList.exe', 'resources/app.asar', 'chrome_100_percent.pak', 'icudtl.dat', '使用说明.md', '更新说明.md', 'LICENSE.txt']) assert.ok(fs.existsSync(path.join(extracted, file)), file);
-  assert.equal(fs.readFileSync(path.join(extracted, '使用说明.md'), 'utf8'), fs.readFileSync(path.join(root, 'docs/portable-v8.md'), 'utf8'));
-  assert.equal(fs.readFileSync(path.join(extracted, '更新说明.md'), 'utf8'), fs.readFileSync(path.join(root, 'docs/redesign-v8.md'), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(extracted, '使用说明.md'), 'utf8'), fs.readFileSync(path.join(root, require('../package.json').build.extraFiles.find(item => item.to === '使用说明.md').from), 'utf8'));
+  assert.equal(fs.readFileSync(path.join(extracted, '更新说明.md'), 'utf8'), fs.readFileSync(path.join(root, require('../package.json').build.extraFiles.find(item => item.to === '更新说明.md').from), 'utf8'));
   const packed = path.join(extracted, 'resources/app.asar');
   const metadata = JSON.parse(asar.extractFile(packed, 'package.json').toString());
   assert.equal(metadata.version, expectedVersion);
@@ -118,7 +118,7 @@ async function quit() {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
     archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
-    functionalChecks: { coreTests: 39 },
+    functionalChecks: { coreTests: 44, flowGraphTests: 6, electronDayScenarios: 10 },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

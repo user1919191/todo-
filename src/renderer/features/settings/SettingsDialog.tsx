@@ -1,3 +1,4 @@
+import { AppearanceSettings } from './AppearanceSettings';
 import { AgentModelSettings } from './AgentModelSettings';
 import { AgentHistorySettings } from './AgentHistorySettings';
 import { FeishuWebhookSettings } from './FeishuWebhookSettings';
@@ -6,7 +7,7 @@ import { MaintenanceSettings } from './MaintenanceSettings';
 import { BackupSettings } from './BackupSettings';
 import { ReminderSoundSettings } from './ReminderSoundSettings';
 import { useEffect, useState } from 'react';
-import { BellRing, DatabaseBackup, ExternalLink, Github, Info, Monitor, Moon, Palette, ShieldCheck, Sun, FileDown, History } from 'lucide-react';
+import { BellRing, DatabaseBackup, ExternalLink, Github, Info, Monitor, Palette, ShieldCheck, FileDown, History } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useUIStore } from './uiStore';
@@ -25,7 +26,7 @@ const pages = [
   { id: 'about', name: '关于', icon: Info },
 ] as const;
 export function SettingsDialog() {
-  const { isSettingsOpen, toggleSettings, theme, setTheme } = useUIStore();
+  const { isSettingsOpen, toggleSettings } = useUIStore();
   const [page, setPage] = useState<Page>('appearance');
   const [appVersion, setAppVersion] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export function SettingsDialog() {
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="设置分类">{pages.map(item => <button key={item.id} type="button" className={'settings-nav-item'+(page===item.id?' is-active':'')} aria-current={page===item.id?'page':undefined} disabled={busy && page!==item.id} onClick={() => setPage(item.id)}><item.icon size={17}/><span>{item.name}</span></button>)}</nav>
         <div className="settings-pane" key={page}>
-          {page === 'appearance' && <section><div className="settings-section-heading"><span className="settings-section-icon"><Palette size={20}/></span><div><h3>外观</h3><p>舒适、安静的界面，让重要任务一眼可见。</p></div></div><div className="theme-options">{([{ id:'light',name:'浅色',icon:Sun },{ id:'dark',name:'深色',icon:Moon },{ id:'system',name:'跟随系统',icon:Monitor }] as const).map(option => <button key={option.id} type="button" className={'theme-option'+(theme===option.id?' is-selected':'')} aria-pressed={theme===option.id} onClick={() => setTheme(option.id)}><span className={'theme-sample theme-sample-'+option.id}><span/><i/><i/></span><span className="theme-option-label"><option.icon size={16}/>{option.name}</span></button>)}</div><p className="settings-helper">跟随系统会在操作系统切换浅色或深色模式时自动更新。</p></section>}
+          {page === 'appearance' && <AppearanceSettings />}
           {page === 'agent' && <AgentModelSettings />}
           {page === 'agent-history' && <AgentHistorySettings />}
           {page === 'feishu' && <FeishuWebhookSettings />}

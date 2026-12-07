@@ -9,26 +9,27 @@ import { buildCalendarIndex, calendarDayTasks } from './calendar-index';
 import { MonthGrid, TimeGrid } from './CalendarGrids';
 import { CalendarDayDialog } from './CalendarDayDialog';
 
-const viewLabels = { month: '月视图', multiWeek: '双周视图', week: '周视图', multiDay: '3日视图', day: '日视图' } as const;
+const viewLabels = { month: '月视图', multiWeek: '双周视图', week: '周视图', day: '日视图' } as const;
 
 export function CalendarView() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [agendaDay, setAgendaDay] = useState<string | null>(null);
   const tasks = useWorkspaceTasks();
-  const view = useUIStore(s => s.calendarViewType);
+  const savedView = useUIStore(s => s.calendarViewType);
+  const view = savedView === 'multiDay' ? 'day' : savedView;
   const setView = useUIStore(s => s.setCalendarViewType);
   const index = useMemo(() => buildCalendarIndex(tasks), [tasks]);
   const days = useMemo(() => {
     const start = view === 'month' ? startOfWeek(startOfMonth(currentDate), { weekStartsOn: 1 })
       : view === 'week' || view === 'multiWeek' ? startOfWeek(currentDate, { weekStartsOn: 1 }) : currentDate;
     const end = view === 'month' ? endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 })
-      : addDays(start, view === 'multiWeek' ? 13 : view === 'week' ? 6 : view === 'multiDay' ? 2 : 0);
+      : addDays(start, view === 'multiWeek' ? 13 : view === 'week' ? 6 : 0);
     return eachDayOfInterval({ start, end });
   }, [view, currentDate]);
   const periodCount = useMemo(() => days.reduce((count, day) => count + calendarDayTasks(index, localDay(day)).length, 0), [days, index]);
   const agendaTasks = useMemo(() => agendaDay ? calendarDayTasks(index, agendaDay) : [], [agendaDay, index]);
   const navigate = (direction: number) => setCurrentDate(date => view === 'month' ? addMonths(date, direction)
-    : addDays(date, direction * (view === 'multiWeek' ? 14 : view === 'week' ? 7 : view === 'multiDay' ? 3 : 1)));
+    : addDays(date, direction * (view === 'multiWeek' ? 14 : view === 'week' ? 7 : 1)));
   const title = view === 'month' ? format(currentDate, 'yyyy年M月') : view === 'day' ? format(currentDate, 'yyyy年M月d日')
     : format(days[0], 'M月d日') + ' — ' + format(days[days.length - 1], 'M月d日');
 
@@ -39,7 +40,7 @@ export function CalendarView() {
         <select aria-label="日历展示范围" value={view} onChange={event => setView(event.target.value as keyof typeof viewLabels)}>{Object.entries(viewLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
       </div>
     </div>
-    <div className="calendar-legend"><span>计划日期优先 · 未设计划时显示截止时间</span><span>{periodCount} 项任务</span></div>
+    <div className="calendar-legend"><span>起始时间优先 · 同日截止时间按小时展示 · 无时间显示全天</span><span>{periodCount} 项任务</span></div>
     <TaskViewFeedback />
     {view === 'month' || view === 'multiWeek' ? <MonthGrid days={days} currentDate={currentDate} index={index} onOpenDay={setAgendaDay} />
       : <TimeGrid days={days} index={index} onOpenDay={setAgendaDay} />}

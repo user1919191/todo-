@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="620" viewBox="0 0 1060 620" font-family="'Segoe UI','Microsoft YaHei',system-ui,sans-serif">
+  <defs>
+    <clipPath id="clipSpec"><rect x="0" y="0" width="400" height="290" rx="11"/></clipPath>
+    <clipPath id="clipMini"><rect x="0" y="0" width="248" height="128" rx="11"/></clipPath>
+  </defs>
+  <rect width="1060" height="620" fill="#FFFFFF"/>
+
+  <text x="32" y="40" font-size="16" font-weight="600" fill="#2B2E36">节点卡片规格（推荐方案）</text>
+  <text x="32" y="62" font-size="12" fill="#6E737C">圆角、字号、边框、阴影沿用现有 CSS 变量体系；仅新增 success / warning 两个语义色</text>
+
+  <!-- 展开态节点 -->
+  <g transform="translate(40,96)">
+    <rect width="400" height="290" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipSpec)"><rect width="400" height="3" fill="#1A6BC1"/></g>
+
+    <circle cx="16" cy="24" r="4" fill="#1A6BC1"/>
+    <text x="26" y="28" font-size="11" fill="#6E737C">进行中</text>
+
+    <rect x="332" y="12" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <rect x="339" y="18" width="8" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <rect x="342" y="21" width="8" height="10" rx="2" fill="#FFFFFF" stroke="#6E737C"/>
+    <rect x="360" y="12" width="24" height="24" rx="6" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <path d="M368 28 L376 20 M371 20 H376 V25" stroke="#6E737C" fill="none"/>
+
+    <text x="14" y="62" font-size="15" font-weight="600" fill="#2B2E36">打包与签名</text>
+
+    <rect x="14" y="80" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="29" y="90" font-size="11" fill="#6E737C">12-07</text>
+    <circle cx="74" cy="85" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M74 82.5 V85 H76.5" stroke="#6E737C" fill="none"/>
+    <text x="84" y="90" font-size="11" fill="#6E737C">45 分钟</text>
+
+    <path d="M14 106 H386" stroke="#E5E3E1"/>
+
+    <text x="14" y="128" font-size="11" font-weight="650" fill="#6E737C">子任务</text>
+    <rect x="52" y="122" width="260" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="122" width="130" height="4" rx="2" fill="#1A6BC1"/>
+    <text x="362" y="128" font-size="11" fill="#6E737C" text-anchor="end">2/4</text>
+    <text x="386" y="128" font-size="11" fill="#6E737C" text-anchor="end">▾</text>
+
+    <rect x="14" y="146" width="12" height="12" rx="3" fill="#1A6BC1"/>
+    <path d="M16.5 152 L19 154.5 L23.5 149" stroke="#FFFFFF" stroke-width="1.5" fill="none"/>
+    <text x="34" y="156" font-size="12" fill="#6E737C">配置签名证书</text>
+
+    <rect x="14" y="172" width="12" height="12" rx="3" fill="#1A6BC1"/>
+    <path d="M16.5 178 L19 180.5 L23.5 175" stroke="#FFFFFF" stroke-width="1.5" fill="none"/>
+    <text x="34" y="182" font-size="12" fill="#6E737C">生成安装包</text>
+
+    <rect x="14" y="198" width="12" height="12" rx="3" fill="#FFFFFF" stroke="#C9C5C1"/>
+    <text x="34" y="208" font-size="12" fill="#2B2E36">校验文件哈希</text>
+
+    <rect x="14" y="224" width="12" height="12" rx="3" fill="#FFFFFF" stroke="#C9C5C1"/>
+    <text x="34" y="234" font-size="12" fill="#2B2E36">编写更新说明</text>
+
+    <text x="14" y="266" font-size="11" fill="#1A6BC1">还有 2 项</text>
+
+    <!-- 标注 -->
+    <g font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle">
+      <circle cx="210" cy="11" r="9" fill="#C62A2A"/><text x="210" y="14.5">1</text>
+      <circle cx="72" cy="24" r="9" fill="#C62A2A"/><text x="72" y="27.5">2</text>
+      <circle cx="318" cy="24" r="9" fill="#C62A2A"/><text x="318" y="27.5">3</text>
+      <circle cx="104" cy="58" r="9" fill="#C62A2A"/><text x="104" y="61.5">4</text>
+      <circle cx="140" cy="86" r="9" fill="#C62A2A"/><text x="140" y="89.5">5</text>
+      <circle cx="330" cy="124" r="9" fill="#C62A2A"/><text x="330" y="127.5">6</text>
+      <circle cx="210" cy="178" r="9" fill="#C62A2A"/><text x="210" y="181.5">7</text>
+      <circle cx="86" cy="262" r="9" fill="#C62A2A"/><text x="86" y="265.5">8</text>
+    </g>
+  </g>
+
+  <!-- 规格说明 -->
+  <g font-size="12" fill="#2B2E36">
+    <text x="500" y="118"><tspan fill="#C62A2A" font-weight="600">1</tspan>　顶部 3px 状态色条：灰 / 主色 / 琥珀 / 绿</text>
+    <text x="500" y="144"><tspan fill="#C62A2A" font-weight="600">2</tspan>　状态徽标：4px 圆点 + 11px 文案</text>
+    <text x="500" y="170"><tspan fill="#C62A2A" font-weight="600">3</tspan>　hover 操作区：复制 ID、打开详情（默认隐藏）</text>
+    <text x="500" y="196"><tspan fill="#C62A2A" font-weight="600">4</tspan>　标题 13–15px / 600，最多两行截断</text>
+    <text x="500" y="222"><tspan fill="#C62A2A" font-weight="600">5</tspan>　元信息 chips：图标 + 数值，11px muted</text>
+    <text x="500" y="248"><tspan fill="#C62A2A" font-weight="600">6</tspan>　子任务进度：4px 进度条 + 已完成 / 总数</text>
+    <text x="500" y="274"><tspan fill="#C62A2A" font-weight="600">7</tspan>　展开清单：12px 勾选框；已完成用弱化色</text>
+    <text x="500" y="300"><tspan fill="#C62A2A" font-weight="600">8</tspan>　溢出折叠：「还有 N 项」</text>
+    <text x="500" y="326"><tspan fill="#C62A2A" font-weight="600">9</tspan>　阻塞态：虚线边框 + 「等待前置完成」徽标</text>
+    <text x="500" y="352"><tspan fill="#C62A2A" font-weight="600">10</tspan>　选中态：2px 主色外环</text>
+  </g>
+
+  <!-- 阻塞态 -->
+  <g transform="translate(40,420)">
+    <rect width="248" height="128" rx="11" fill="#FBFAF9" stroke="#D8D5D2" stroke-dasharray="4 3"/>
+    <g clip-path="url(#clipMini)"><rect width="248" height="3" fill="#6E737C" fill-opacity=".45"/></g>
+    <circle cx="16" cy="21" r="4" fill="#6E737C" fill-opacity=".6"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">待办</text>
+    <rect x="150" y="11" width="86" height="20" rx="10" fill="#FFF4E0" stroke="#E8C27A"/>
+    <text x="193" y="25" font-size="10" fill="#9A6B00" text-anchor="middle">等待前置完成</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">接口联调</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-11</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">90 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">0/3</text>
+  </g>
+
+  <!-- 选中态 -->
+  <g transform="translate(320,420)">
+    <rect x="-3" y="-3" width="254" height="134" rx="14" fill="none" stroke="#1A6BC1" stroke-opacity=".45" stroke-width="2"/>
+    <rect width="248" height="128" rx="11" fill="#FFFFFF" stroke="#E5E3E1"/>
+    <g clip-path="url(#clipMini)"><rect width="248" height="3" fill="#C2850B"/></g>
+    <circle cx="16" cy="21" r="4" fill="#C2850B"/>
+    <text x="26" y="25" font-size="11" fill="#6E737C">待验收</text>
+    <text x="12" y="50" font-size="13" font-weight="600" fill="#2B2E36">设计稿评审</text>
+    <rect x="12" y="68" width="10" height="10" rx="2" fill="none" stroke="#6E737C"/>
+    <text x="27" y="78" font-size="11" fill="#6E737C">12-06</text>
+    <circle cx="72" cy="73" r="5" fill="none" stroke="#6E737C"/>
+    <path d="M72 70.5 V73 H74.5" stroke="#6E737C" fill="none"/>
+    <text x="82" y="78" font-size="11" fill="#6E737C">60 分钟</text>
+    <text x="12" y="96" font-size="11" fill="#6E737C">子任务</text>
+    <rect x="52" y="90" width="132" height="4" rx="2" fill="#E5E3E1"/>
+    <rect x="52" y="90" width="99" height="4" rx="2" fill="#C2850B"/>
+    <text x="236" y="96" font-size="11" fill="#6E737C" text-anchor="end">3/4</text>
+  </g>
+
+  <g font-size="10" font-weight="600" fill="#FFFFFF" text-anchor="middle">
+    <circle cx="304" cy="434" r="9" fill="#C62A2A"/><text x="304" y="437.5">9</text>
+    <circle cx="592" cy="434" r="9" fill="#C62A2A"/><text x="592" y="437.5">10</text>
+  </g>
+
+  <!-- 连线图例 -->
+  <g font-size="11" fill="#6E737C">
+    <text x="40" y="588">依赖连线</text>
+    <path d="M104 584 H140" stroke="#1A6BC1" stroke-opacity=".55" stroke-width="1.5"/>
+    <polygon points="148,584 140,580 140,588" fill="#1A6BC1" fill-opacity=".55"/>
+    <text x="156" y="588">前置已完成 → 实线</text>
+    <path d="M290 584 H326" stroke="#C9C5C1" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <polygon points="334,584 326,580 326,588" fill="#C9C5C1"/>
+    <text x="342" y="588">前置未完成 → 虚线 + 「等待前置」</text>
+  </g>
+</svg>

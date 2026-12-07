@@ -1,17 +1,288 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { format } from 'date-fns';
+import { Folder, Plus } from 'lucide-react';
 import { useListStore } from '../navigation/listStore';
+import { useTaskStore } from '../tasks/store';
 import { useUIStore } from '../settings/uiStore';
-import { Plus,Trash2 } from 'lucide-react';
-export default function ProjectManagement(){
- const {lists,projectGroups,createProjectGroup,updateProjectGroup,deleteProjectGroup,updateList}=useListStore();
- const [name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
- async function run(action:()=>Promise<unknown>){setBusy(true);setError('');try{await action()}catch(e){setError(String((e as Error).message??'操作未完成'))}finally{setBusy(false)}}
- return <section className="feature-page"><header className="feature-heading"><div><h2>管理项目集</h2><p>按项目组整理清单。无项目任务保留在任务总览。</p></div></header>
- <form className="feature-toolbar" onSubmit={e=>{e.preventDefault();if(!name.trim())return;void run(async()=>{await createProjectGroup({name:name.trim()});setName('')})}}><input aria-label="新项目组名称" placeholder="项目组名称" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.nativeEvent.isComposing&&e.key==='Enter')e.preventDefault()}} maxLength={1000} disabled={busy} className="detail-small-input"/><button type="submit" disabled={busy||!name.trim()}><Plus size={14}/>新建项目组</button></form>
- {error&&<p role="alert" className="inline-error">{error}</p>}
- {projectGroups.map(group=><section className="distribution" key={group.id}><div className="feature-toolbar"><input aria-label={'项目组名称：'+group.name} defaultValue={group.name} key={group.name} disabled={busy} maxLength={1000} onBlur={e=>{const value=e.target.value.trim();if(value&&value!==group.name)void run(()=>updateProjectGroup(group.id,{name:value}))}} className="detail-small-input"/><input aria-label={'项目组颜色：'+group.name} type="color" value={group.color??'#0f766e'} onChange={e=>void run(()=>updateProjectGroup(group.id,{color:e.target.value}))} disabled={busy}/>{group.id!=='default-group'&&<button type="button" title="删除项目组，项目迁至默认项目组" aria-label={'删除项目组：'+group.name} disabled={busy} onClick={()=>{if(window.confirm('删除项目组“'+group.name+'”？其中项目将移动到默认项目组。'))void run(()=>deleteProjectGroup(group.id))}}><Trash2 size={14}/></button>}</div>
- {lists.filter(l=>l.id!=='inbox'&&l.groupId===group.id).map(list=><div className="feature-toolbar" key={list.id}><button onClick={()=>{useListStore.getState().setActiveList(list.id);useUIStore.getState().setCurrentView('list')}}>{list.name}</button><select aria-label={'移动项目：'+list.name} value={group.id} disabled={busy} onChange={e=>void run(()=>updateList(list.id,{groupId:e.target.value||null}))}><option value="">未分组</option>{projectGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>)}
- </section>)}
- <section className="distribution"><h3>未分组项目</h3>{lists.filter(l=>l.id!=='inbox'&&!l.groupId).map(list=><div key={list.id} className="feature-toolbar"><span>{list.name}</span><select aria-label={'移动项目：'+list.name} value="" disabled={busy} onChange={e=>void run(()=>updateList(list.id,{groupId:e.target.value||null}))}><option value="">未分组</option>{projectGroups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div>)}</section>
- </section>
+import type { StatisticsResult } from '../../../../types/features';
+import ProjectGroupCard from './ProjectGroupCard';
+import GroupDetailPanel from './GroupDetailPanel';
+import GroupCreateCard from './GroupCreateCard';
+import GroupConfirmDialog from './GroupConfirmDialog';
+import {
+  buildPortfolio,
+  collectGroupTasks,
+  periodDayRange,
+  UNGROUPED_ID,
+  type GroupCard,
+  type PortfolioMetric,
+  type PortfolioPeriod,
+} from './portfolioDerive';
+
+export default function ProjectManagement() {
+  const lists = useListStore((state) => state.lists);
+  const projectGroups = useListStore((state) => state.projectGroups);
+  const listError = useListStore((state) => state.error);
+  const tasks = useTaskStore((state) => state.tasks);
+
+  const [period, setPeriod] = useState<PortfolioPeriod>('week');
+  const [stats, setStats] = useState<StatisticsResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [statsError, setStatsError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [focus, setFocus] = useState<{ groupId: string; metric: PortfolioMetric } | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<GroupCard | null>(null);
+
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const periodLabel = period === 'week' ? '本周' : '本月';
+  const weekDays = useMemo(() => periodDayRange(period, today), [period, today]);
+
+  // 每个周期只发起一次 statistics 调用；失败后通过 reload 手动重试。
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setStatsError('');
+    window.electronAPI.features
+      .statistics({ mode: period, date: format(new Date(), 'yyyy-MM-dd'), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+      .then((result) => {
+        if (!alive) return;
+        setStats(result);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setStats(null);
+        setStatsError('统计暂时无法加载，请重试。');
+        setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [period, reload]);
+
+  useEffect(() => {
+    if (!lists.length && !projectGroups.length) void useListStore.getState().fetchLists();
+  }, []);
+
+  const run = useCallback(async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (cause) {
+      setError(String((cause as Error).message ?? '操作未完成'));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const { cards, summary } = useMemo(
+    () => buildPortfolio({ groups: projectGroups, lists, tasks, stats, today, weekDays }),
+    [projectGroups, lists, tasks, stats, today, weekDays]
+  );
+
+  const listNames = useMemo(() => new Map(lists.map((list) => [list.id, list.name])), [lists]);
+  const existingIds = useMemo(() => new Set(tasks.map((task) => task.id)), [tasks]);
+  const orderedIds = useMemo(() => [...projectGroups].sort((a, b) => a.sortOrder - b.sortOrder).map((group) => group.id), [projectGroups]);
+
+  const focusCard = focus ? cards.find((card) => card.id === focus.groupId) ?? null : null;
+  const panelRows = useMemo(() => {
+    if (!focus || !focusCard) return [];
+    return collectGroupTasks(
+      focus.metric,
+      focusCard.projects.map((project) => project.id),
+      tasks,
+      stats,
+      today,
+      listNames
+    );
+  }, [focus, focusCard, tasks, stats, today, listNames]);
+
+  const focusMetric = (groupId: string, metric: PortfolioMetric) =>
+    setFocus((current) => (current && current.groupId === groupId && current.metric === metric ? null : { groupId, metric }));
+
+  const reorder = (ids: string[]) =>
+    run(async () => {
+      await window.electronAPI.projectGroups.reorder(ids);
+      await useListStore.getState().fetchProjectGroups();
+    });
+
+  const moveGroup = (id: string, direction: -1 | 1) => {
+    const ids = [...orderedIds];
+    const index = ids.indexOf(id);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    void reorder(ids);
+  };
+
+
+  const moveList = (listId: string, groupId: string | null) => {
+    const list = lists.find((entry) => entry.id === listId);
+    if (!list || (list.groupId ?? null) === groupId) return;
+    void run(() => useListStore.getState().updateList(listId, { groupId }));
+  };
+
+  const jumpToStatistics = (card: GroupCard) => {
+    const metric = focus && focus.groupId === card.id && focus.metric === 'overdue' ? 'overdue' : focus && focus.groupId === card.id && focus.metric === 'todo' ? 'created' : 'completed';
+    useUIStore.getState().setStatisticsFocus({
+      metric,
+      groupName: card.isUngrouped ? UNGROUPED_ID : card.name,
+      listId: null,
+      tagId: null,
+      priority: null,
+      day: null,
+      weekday: null,
+      hour: null,
+    });
+    useUIStore.getState().setCurrentView('statistics');
+  };
+
+  const statsAvailable = stats !== null;
+
+  return (
+    <section className="feature-page">
+      <header className="feature-heading">
+        <div>
+          <h2>项目集</h2>
+          <p>
+            {summary.groupCount} 个项目组 · {summary.projectCount} 个项目 · 待办 {summary.todoCount} · 逾期 {summary.overdueCount}
+          </p>
+        </div>
+        <button type="button" className="pset-btn-primary" disabled={busy} onClick={() => setCreating(true)}>
+          <Plus size={14} />
+          新建项目组
+        </button>
+      </header>
+
+      {(error || listError) && (
+        <p role="alert" className="inline-error">
+          {error || listError}
+        </p>
+      )}
+      {statsError && (
+        <p role="alert" className="inline-error">
+          {statsError}
+          <button type="button" onClick={() => setReload((value) => value + 1)}>
+            重试
+          </button>
+        </p>
+      )}
+
+      <div className="pset-summary">
+        <div className="pset-summary-item">
+          <span>待办任务</span>
+          <strong>{summary.todoCount}</strong>
+        </div>
+        <div className="pset-summary-item">
+          <span>{periodLabel}完成</span>
+          <strong>{statsAvailable ? summary.completedWeek : '—'}</strong>
+        </div>
+        <div className={`pset-summary-item${summary.overdueCount > 0 ? ' is-warning' : ''}`}>
+          <span>逾期未完成</span>
+          <strong>{summary.overdueCount}</strong>
+        </div>
+        <div className="pset-summary-item">
+          <span>{periodLabel}完成率</span>
+          <strong>{summary.completionRate === null ? (statsAvailable ? '未记录' : '—') : `${Math.round(summary.completionRate * 100)}%`}</strong>
+        </div>
+        <span className="pset-summary-hint">组顺序：使用卡片菜单 ↑↓ 调整</span>
+        <div className="pset-summary-period" role="group" aria-label="统计周期">
+          {(['week', 'month'] as PortfolioPeriod[]).map((item) => (
+            <button key={item} type="button" aria-pressed={period === item} disabled={busy} onClick={() => setPeriod(item)}>
+              {item === 'week' ? '本周' : '本月'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {projectGroups.length === 0 && !creating ? (
+        <div className="pset-empty">
+          <Folder size={28} />
+          <p>还没有项目组</p>
+          <button type="button" className="pset-btn-primary" disabled={busy} onClick={() => setCreating(true)}>
+            <Plus size={14} />
+            创建第一个项目组
+          </button>
+        </div>
+      ) : (
+        <div className={`pset-body${focusCard ? ' has-focus' : ''}`}>
+          <div className="pset-grid">
+            {creating && (
+              <GroupCreateCard
+                busy={busy}
+                onCancel={() => setCreating(false)}
+                onCreate={(name, color) => {
+                  setCreating(false);
+                  void run(() => useListStore.getState().createProjectGroup({ name, color }));
+                }}
+              />
+            )}
+            {loading && !stats && !cards.length &&
+              [0, 1].map((index) => (
+                <div className="pset-skeleton" key={index} aria-hidden="true">
+                  <i style={{ width: '40%' }} />
+                  <i style={{ width: '100%' }} />
+                  <i style={{ width: '70%' }} />
+                  <i style={{ width: '90%' }} />
+                  <i style={{ width: '60%' }} />
+                </div>
+              ))}
+            {cards.map((card) => (
+              <ProjectGroupCard
+                key={card.id}
+                card={card}
+                groups={projectGroups.map((group) => ({ id: group.id, name: group.name }))}
+                periodLabel={periodLabel}
+                statsAvailable={statsAvailable}
+                focusMetric={focus && focus.groupId === card.id ? focus.metric : null}
+                busy={busy}
+                onFocusMetric={(metric) => focusMetric(card.id, metric)}
+                onRename={(id, name) => void run(() => useListStore.getState().updateProjectGroup(id, { name }))}
+                onRecolor={(id, color) => void run(() => useListStore.getState().updateProjectGroup(id, { color }))}
+                onMoveGroup={moveGroup}
+                onRequestDelete={setPendingDelete}
+                onMoveList={moveList}
+                onAddList={(groupId, name) => void run(() => useListStore.getState().createList({ name, groupId }))}
+                onOpenList={(listId) => {
+                  useListStore.getState().setActiveList(listId);
+                  useUIStore.getState().setCurrentView('list');
+                }}
+                onJump={jumpToStatistics}
+              />
+            ))}
+          </div>
+          {focus && focusCard && (
+            <GroupDetailPanel
+              groupName={focusCard.name}
+              metric={focus.metric}
+              rows={panelRows}
+              existingIds={existingIds}
+              busy={busy}
+              onOpenTask={(id) => useUIStore.getState().selectTask(id)}
+              onJump={() => jumpToStatistics(focusCard)}
+              onClear={() => setFocus(null)}
+            />
+          )}
+        </div>
+      )}
+
+      {pendingDelete && (
+        <GroupConfirmDialog
+          name={pendingDelete.name}
+          busy={busy}
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            const target = pendingDelete;
+            setPendingDelete(null);
+            setFocus((current) => (current?.groupId === target.id ? null : current));
+            void run(() => useListStore.getState().deleteProjectGroup(target.id));
+          }}
+        />
+      )}
+    </section>
+  );
 }

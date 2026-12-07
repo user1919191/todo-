@@ -1,33 +1,410 @@
-import { useEffect,useMemo,useState } from 'react';
-import { addDays,addMonths,addWeeks,format } from 'date-fns';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { addDays, addMonths, addWeeks, format, parseISO } from 'date-fns';
+import { AlertTriangle } from 'lucide-react';
 import { useListStore } from '../navigation/listStore';
 import { useTaskStore } from '../tasks/store';
 import { useUIStore } from '../settings/uiStore';
-import { useTagStore } from '../tags/tagStore';
-import type { StatisticsQuery,StatisticsResult } from '../../../../types/features';
-type Mode=StatisticsQuery['mode'];
-export default function StatisticsView(){
- const [mode,setMode]=useState<Mode>('week'),[date,setDate]=useState(()=>format(new Date(),'yyyy-MM-dd')),[result,setResult]=useState<StatisticsResult|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[metric,setMetric]=useState<'created'|'completed'|'dueOpen'|'overdue'|null>(null),[selectedIds,setSelectedIds]=useState<string[]|null>(null);
- const [listId,setListId]=useState(''),[tagId,setTagId]=useState(''),[priority,setPriority]=useState(''),[notice,setNotice]=useState('');const lists=useListStore(s=>s.lists),tags=useTagStore(s=>s.tags),tasks=useTaskStore(s=>s.tasks);
- const query=useMemo(()=>({mode,date,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(listId?{listId}:{}),...(tagId?{tagId}:{}),...(priority!==''?{priority:Number(priority)}:{})}),[mode,date,listId,tagId,priority]);
- const load=async()=>{setBusy(true);setError('');try{setResult(await window.electronAPI.features.statistics(query));}catch{setError('统计暂时无法加载，请重试。');}finally{setBusy(false);}};
- useEffect(()=>{void useTagStore.getState().fetchTags();},[]);
- useEffect(()=>{void load();},[JSON.stringify(query)]);
- const shift=(delta:number)=>setDate(d=>{const base=new Date(d+'T12:00:00');return format(mode==='day'?addDays(base,delta):mode==='week'?addWeeks(base,delta):addMonths(base,delta),'yyyy-MM-dd');});
- const values=result?.trends.map(p=>Math.max(p.created??0,p.completed??0))??[],max=Math.max(1,...values);
- const line=(key:'created'|'completed')=>result?.trends.map((p,i)=>{const value=p[key]??0;const x=result.trends.length<2?50:i/(result.trends.length-1)*100;const y=100-value/max*90;return x+','+y}).join(' ');
- const items=metric&&result?result.tasks[metric].filter(item=>!selectedIds||selectedIds.includes(item.id)):[];
- const overdueMax=Math.max(1,...(result?.trends.map(point=>point.overdue??0)??[]));
- const overduePoints=result?.trends.flatMap((point,index)=>point.overdue===null?[]:[(result.trends.length<2?50:index/(result.trends.length-1)*100)+','+(100-point.overdue/overdueMax*90)])?.join(' ')??'';
- return <div className="feature-page"><header className="feature-heading"><div><h2>事件统计</h2><p>{result?.from} 至 {result?.to} · {query.timeZone}{result?.partial?' · 历史记录部分可用':''}</p></div></header>
- <div className="feature-toolbar"><div role="group" aria-label="统计周期">{(['day','week','month'] as Mode[]).map(m=><button aria-pressed={mode===m} className={mode===m?'is-active':''} onClick={()=>setMode(m)} key={m}>{m==='day'?'日':m==='week'?'周':'月'}</button>)}</div><button aria-label="上一周期" onClick={()=>shift(-1)}>‹</button><button onClick={()=>setDate(format(new Date(),'yyyy-MM-dd'))}>当前</button><button aria-label="下一周期" onClick={()=>shift(1)}>›</button><select aria-label="筛选项目" value={listId} onChange={e=>setListId(e.target.value)}><option value="">全部项目</option><option value="inbox">无项目</option>{lists.filter(l=>l.id!=='inbox').map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select><select aria-label="筛选标签" value={tagId} onChange={e=>setTagId(e.target.value)}><option value="">全部标签</option><option value="__none__">无标签</option>{tags.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select><select aria-label="筛选优先级" value={priority} onChange={e=>setPriority(e.target.value)}><option value="">全部优先级</option><option value="0">无优先级</option><option value="1">低</option><option value="2">中</option><option value="3">高</option></select></div>
- {error&&<p role="alert">{error}<button onClick={()=>void load()}>重试</button></p>}{busy&&<p role="status">正在计算…</p>}
- {result&&<><div className="metric-grid">{[['新增',result.created,'created'],['完成',result.completed,'completed'],['逾期未完成',result.overdue,'overdue'],['完成率',result.rate===null?'—':(result.rate*100).toFixed(1)+'%','completed']].map(([label,value,key])=><button key={String(label)} className="metric-cell" onClick={()=>{setMetric(key as typeof metric);setSelectedIds(null)}}><span>{label}</span><strong>{value===null?'未记录':value}</strong></button>)}</div>
- <div className="statistics-grid"><section className="chart-section"><h3>新增与完成趋势</h3><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="新增与完成任务趋势折线图"><polyline points={line('created')} fill="none" stroke="#3182ce" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/><polyline points={line('completed')} fill="none" stroke="#198754" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/></svg><div className="chart-legend"><span>新增</span><span>完成</span></div><div className="chart-labels">{result.trends.map(p=><span key={p.key}>{p.label}</span>)}</div></section>
- <section className="chart-section"><h3>逾期数量趋势</h3><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="逾期未完成任务趋势折线图"><polyline points={overduePoints} fill="none" stroke="#d97706" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/></svg><div className="chart-labels">{result.trends.map(p=><button key={p.key} title={p.overdue===null?'未记录':p.overdue+' 件'} onClick={()=>setMetric('overdue')}>{p.label}</button>)}</div></section></div>
- <div className="statistics-grid"><Distribution label="按清单完成" items={result.lists} onPick={ids=>{setMetric("completed");setSelectedIds(ids)}}/><Distribution label="按标签完成" items={result.tags} onPick={ids=>{setMetric("completed");setSelectedIds(ids)}}/><Distribution label="按优先级完成" items={result.priorities} onPick={ids=>{setMetric("completed");setSelectedIds(ids)}}/></div>
- <section className="chart-section"><h3>完成时段（小时）</h3><div className="hour-grid">{Array.from({length:24},(_,hour)=>{const count=result.heatmap.filter(c=>c.hour===hour).reduce((n,c)=>n+c.count,0);return <button key={hour} title={hour+':00 · '+count+' 件'} onClick={()=>setMetric('completed')} style={{opacity:.25+Math.min(count,5)*.15}}>{hour}</button>})}</div></section>
- {notice&&<p role="status">{notice}</p>}{metric&&<section className="distribution"><h3>{metric==='created'?'新增任务':metric==='completed'?'完成任务':metric==='dueOpen'?'昨日到期未完成':'逾期任务'}</h3>{items.length?items.map(item=><button key={item.id} onClick={()=>{const task=tasks.find(t=>t.id===item.id);if(task)useUIStore.getState().selectTask(item.id);else setNotice('该任务已归档或删除，暂时无法打开详情。');}}>{item.title}{metric==='completed'&&item.completedAt?' · 完成于 '+new Date(item.completedAt).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}):''} · 当前状态：{item.currentStatus}</button>):<p>{result.partial?'该时段的历史记录尚不完整':'该周期没有对应任务'}</p>}</section>}</>}
- </div>;
+import type { MetricBucket, MetricTask, StatisticsQuery, StatisticsResult } from '../../../../types/features';
+import StatFilterBar from './StatFilterBar';
+import StatFocusBar, { type FocusChip } from './StatFocusBar';
+import StatKpiRow from './StatKpiRow';
+import TrendChart from './TrendChart';
+import OverdueBarChart from './OverdueBarChart';
+import DistributionCard from './DistributionCard';
+import HourHeatmap from './HourHeatmap';
+import StatTaskTable, { type TableSegment } from './StatTaskTable';
+import StatSkeleton from './StatSkeleton';
+import {
+  applyGroupFilter,
+  bucketLabel,
+  buildGroupDistribution,
+  buildHeatmap,
+  buildOverdueSnapshot,
+  buildTrendView,
+  dailyAverage,
+  dayFilterUnsupported,
+  EMPTY_FOCUS,
+  METRIC_LABEL,
+  normalizeGroupName,
+  overdueMax,
+  recordedOverdueInfo,
+  selectTasks,
+  trendMax,
+  UNGROUPED_KEY,
+  UNGROUPED_LABEL,
+  WEEKDAY_LABEL,
+  type StatFocus,
+  type StatMetric,
+} from './statisticsDerive';
+
+type Mode = StatisticsQuery['mode'];
+
+const PRIORITY_LABEL = ['无优先级', '低', '中', '高'];
+
+function hasDims(focus: StatFocus): boolean {
+  return (
+    focus.groupName !== null ||
+    focus.listId !== null ||
+    focus.priority !== null ||
+    focus.day !== null ||
+    focus.weekday !== null ||
+    focus.hour !== null
+  );
 }
-function Distribution({label,items,onPick}:{label:string;items:{key:string;label:string;count:number;taskIds:string[]}[];onPick:(ids:string[])=>void}){return <section className="distribution"><h3>{label}</h3>{items.length?items.map(x=><button key={x.key} onClick={()=>onPick(x.taskIds)}><span>{x.label}</span><strong>{x.count}</strong></button>):<p>暂无覆盖范围内的数据</p>}</section>}
+
+export default function StatisticsView() {
+  const [mode, setMode] = useState<Mode>('week');
+  const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
+  const [result, setResult] = useState<StatisticsResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [groupName, setGroupName] = useState('');
+  const [listId, setListId] = useState('');
+  const [priority, setPriority] = useState('');
+  const [focus, setFocus] = useState<StatFocus | null>(null);
+
+  const lists = useListStore((state) => state.lists);
+  const projectGroups = useListStore((state) => state.projectGroups);
+  const tasks = useTaskStore((state) => state.tasks);
+
+  const query = useMemo(
+    () => ({
+      mode,
+      date,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ...(listId ? { listId } : {}),
+      ...(priority !== '' ? { priority: Number(priority) } : {}),
+    }),
+    [mode, date, listId, priority]
+  );
+
+  const load = useCallback(async () => {
+    setBusy(true);
+    setError('');
+    try {
+      setResult(await window.electronAPI.features.statistics(query));
+    } catch {
+      setError('统计暂时无法加载，请重试。');
+    } finally {
+      setBusy(false);
+    }
+  }, [query]);
+
+
+  useEffect(() => {
+    void load();
+  }, [JSON.stringify(query)]);
+
+  // 跨页跳转：项目集页写入 statisticsFocus，这里读取后立即清空，避免下次进入残留。
+  useEffect(() => {
+    const incoming = useUIStore.getState().statisticsFocus;
+    if (!incoming) return;
+    setFocus(incoming);
+    if (incoming.listId) setListId(incoming.listId);
+    useUIStore.getState().setStatisticsFocus(null);
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFocus(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const shift = (delta: number) =>
+    setDate((current) => {
+      const base = new Date(`${current}T12:00:00`);
+      return format(mode === 'day' ? addDays(base, delta) : mode === 'week' ? addWeeks(base, delta) : addMonths(base, delta), 'yyyy-MM-dd');
+    });
+
+  const groupKey = groupName ? normalizeGroupName(groupName) : null;
+  const view = useMemo(() => {
+    const base = result ? applyGroupFilter(result, groupKey) : null;
+    if (!base) return null;
+    // partial 时服务层不给逾期 / 完成率，这里从趋势的已记录桶与任务快照还原（口径与服务层一致）。
+    const info = recordedOverdueInfo(buildTrendView(base));
+    const snapshot =
+      base.tasks.overdue.length || !info.day
+        ? []
+        : buildOverdueSnapshot(tasks, lists, projectGroups, {
+            listId: query.listId,
+            priority: query.priority,
+            asOfDay: info.day,
+          }).filter((task) => !groupKey || normalizeGroupName(task.groupName) === groupKey);
+    const overdueRows = base.tasks.overdue.length ? base.tasks.overdue : snapshot;
+    const overdueTotal = base.overdue ?? info.value;
+    const rate =
+      base.rate ?? (overdueTotal === null || base.completed + overdueTotal === 0 ? null : base.completed / (base.completed + overdueTotal));
+    return {
+      ...base,
+      overdue: overdueTotal,
+      rate,
+      tasks: { ...base.tasks, overdue: overdueRows },
+      coverageFromDay: info.from,
+      overdueFromSnapshot: overdueRows !== base.tasks.overdue,
+    };
+  }, [result, groupKey, tasks, lists, projectGroups, query]);
+  const points = useMemo(() => (view ? buildTrendView(view) : []), [view]);
+  const groupBuckets = useMemo(() => (view ? buildGroupDistribution(view) : []), [view]);
+  const heatCells = useMemo(() => (view ? buildHeatmap(view) : []), [view]);
+
+  const effectiveFocus = focus;
+
+  const detail = useMemo(() => (view && effectiveFocus ? selectTasks(view, effectiveFocus) : null), [view, effectiveFocus]);
+
+  const segments = useMemo<TableSegment[]>(() => {
+    if (!detail || !effectiveFocus) return [];
+    if (effectiveFocus.metric === 'rate') {
+      return [
+        { key: 'completed', label: METRIC_LABEL.completed, rows: detail.completed },
+        { key: 'overdue', label: METRIC_LABEL.overdue, rows: detail.overdue },
+      ];
+    }
+    return [{ key: effectiveFocus.metric, label: METRIC_LABEL[effectiveFocus.metric], rows: detail[effectiveFocus.metric] }];
+  }, [detail, effectiveFocus]);
+
+  const count = segments.reduce((sum, segment) => sum + segment.rows.length, 0);
+
+  const pickMetric = (metric: StatMetric) =>
+    setFocus((current) => {
+      if (current && current.metric === metric && !hasDims(current)) return null;
+      return { ...(current ?? EMPTY_FOCUS), metric };
+    });
+
+  const pickDay = (key: string, metricOverride?: StatMetric) =>
+    setFocus((current) => {
+      const base = current ?? EMPTY_FOCUS;
+      const metric = metricOverride ?? base.metric;
+      const same = base.day === key && base.metric === metric;
+      return { ...base, metric, day: same ? null : key };
+    });
+
+  const pickBucket = (dimension: 'groupName' | 'listId' | 'priority', value: string | number) =>
+    setFocus((current) => {
+      const base = { ...(current ?? EMPTY_FOCUS), metric: 'completed' as StatMetric };
+      if (dimension === 'groupName') return { ...base, groupName: base.groupName === value ? null : (value as string) };
+      if (dimension === 'listId') return { ...base, listId: base.listId === value ? null : (value as string) };
+      return { ...base, priority: base.priority === value ? null : (value as number) };
+    });
+
+  const pickHeat = (weekday: number, hour: number) =>
+    setFocus((current) => {
+      const base = current ?? EMPTY_FOCUS;
+      const same = base.weekday === weekday && base.hour === hour;
+      return { ...base, metric: 'completed', weekday: same ? null : weekday, hour: same ? null : hour };
+    });
+
+  const removeDim = (dimension: 'metric' | 'groupName' | 'listId' | 'priority' | 'day' | 'time') =>
+    setFocus((current) => {
+      if (!current) return null;
+      if (dimension === 'metric') return hasDims(current) ? { ...current, metric: 'completed' } : null;
+      if (dimension === 'time') return { ...current, weekday: null, hour: null };
+      if (dimension === 'groupName') return { ...current, groupName: null };
+      if (dimension === 'listId') return { ...current, listId: null };
+      if (dimension === 'priority') return { ...current, priority: null };
+      return { ...current, day: null };
+    });
+
+  const chips: FocusChip[] = [];
+  if (effectiveFocus) {
+    chips.push({ key: 'metric', label: `指标：${METRIC_LABEL[effectiveFocus.metric]}`, onRemove: () => removeDim('metric') });
+    if (effectiveFocus.groupName) {
+      chips.push({
+        key: 'groupName',
+        label: `项目组：${effectiveFocus.groupName === UNGROUPED_KEY ? UNGROUPED_LABEL : effectiveFocus.groupName}`,
+        onRemove: () => removeDim('groupName'),
+      });
+    }
+    if (effectiveFocus.listId) {
+      chips.push({
+        key: 'listId',
+        label: `项目：${lists.find((list) => list.id === effectiveFocus.listId)?.name ?? '无项目'}`,
+        onRemove: () => removeDim('listId'),
+      });
+    }
+
+    if (effectiveFocus.priority !== null) {
+      chips.push({
+        key: 'priority',
+        label: `优先级：${PRIORITY_LABEL[effectiveFocus.priority] ?? '无优先级'}`,
+        onRemove: () => removeDim('priority'),
+      });
+    }
+    if (effectiveFocus.day) {
+      chips.push({ key: 'day', label: `日期：${bucketLabel(effectiveFocus.day, effectiveFocus.day)}`, onRemove: () => removeDim('day') });
+    }
+    if (effectiveFocus.weekday !== null && effectiveFocus.hour !== null) {
+      chips.push({
+        key: 'time',
+        label: `时段：${WEEKDAY_LABEL[effectiveFocus.weekday]} ${effectiveFocus.hour} 时`,
+        onRemove: () => removeDim('time'),
+      });
+    }
+  }
+
+  const overdueSnapshotHint =
+    view?.overdueFromSnapshot && (effectiveFocus?.metric === 'overdue' || effectiveFocus?.metric === 'rate')
+      ? '历史记录不完整：逾期明细取自当前任务快照'
+      : null;
+  const detailHint = effectiveFocus && dayFilterUnsupported(effectiveFocus) ? '该指标不支持按日期下钻' : overdueSnapshotHint;
+  const emptyText = !effectiveFocus ? '选择上方任意指标查看明细' : view?.partial ? '该时段的历史记录尚不完整' : '该周期没有对应任务';
+
+  const openTask = (item: MetricTask) => {
+    const task = tasks.find((entry) => entry.id === item.id);
+    if (task) useUIStore.getState().selectTask(item.id);
+    else setNotice('该任务已归档或删除，暂时无法打开详情。');
+  };
+
+  const peak = points.reduce<{ label: string; value: number }>(
+    (best, point) => {
+      const value = Math.max(point.created ?? 0, point.completed ?? 0);
+      return value > best.value ? { label: point.label, value } : best;
+    },
+    { label: '—', value: 0 }
+  );
+
+  // 服务层的 `to` 是区间结束（开区间），展示时回退一天，避免出现「12-07 至 12-14」这种越界读数。
+  const displayTo = view ? format(addDays(parseISO(view.to), -1), 'yyyy-MM-dd') : date;
+
+  return (
+    <div className="feature-page stat-page">
+      <header className="feature-heading">
+        <div>
+          <h2>事件统计</h2>
+          <p>
+            {view ? `${view.from} 至 ${displayTo}` : date} · {query.timeZone}
+          </p>
+        </div>
+        {view?.partial && (
+          <span className="stat-partial-chip">
+            <AlertTriangle size={12} />
+            历史记录部分可用
+          </span>
+        )}
+      </header>
+
+      <div className="stat-sticky">
+        <StatFilterBar
+          mode={mode}
+          onMode={setMode}
+          rangeLabel={view ? `${view.from} – ${displayTo}` : date}
+          onShift={shift}
+          onToday={() => setDate(format(new Date(), 'yyyy-MM-dd'))}
+          groupName={groupName}
+          onGroupName={setGroupName}
+          listId={listId}
+          onListId={setListId}
+          priority={priority}
+          onPriority={setPriority}
+          groups={projectGroups}
+          lists={lists}
+          busy={busy}
+        />
+
+        <StatFocusBar chips={chips} count={count} note={null} onClear={() => setFocus(null)} />
+      </div>
+
+      {error ? (
+        <div className="stat-error" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load()}>
+            重试
+          </button>
+        </div>
+      ) : !view ? (
+        <StatSkeleton />
+      ) : (
+        <>
+          <StatKpiRow
+            created={view.created}
+            completed={view.completed}
+            overdue={view.overdue}
+            rate={view.rate}
+            partial={view.partial}
+            coverageFrom={view.coverageFromDay}
+            focusMetric={effectiveFocus?.metric ?? null}
+            averageCreated={dailyAverage(view.created, points)}
+            averageCompleted={dailyAverage(view.completed, points)}
+            sparkCreated={points.map((point) => (point.state === 'value' ? point.created : null))}
+            sparkCompleted={points.map((point) => (point.state === 'value' ? point.completed : null))}
+            sparkOverdue={points.map((point) => (point.overdueState === 'value' ? point.overdue : null))}
+            busy={busy}
+            onPick={pickMetric}
+          />
+
+          <section className="stat-charts">
+            <TrendChart
+              points={points}
+              max={trendMax(points, ['created', 'completed'])}
+              selectedDay={effectiveFocus?.day ?? null}
+              hint={groupKey ? '趋势：全部项目' : null}
+              busy={busy}
+              summary={`区间 ${view.from} 至 ${displayTo}；新增 ${view.created} 件，完成 ${view.completed} 件；峰值 ${peak.label} 共 ${peak.value} 件`}
+              onPickDay={(key) => pickDay(key)}
+            />
+            <OverdueBarChart
+              points={points}
+              max={overdueMax(points)}
+              selectedDay={effectiveFocus?.day ?? null}
+              busy={busy}
+              summary={`区间 ${view.from} 至 ${displayTo}；逾期未完成 ${view.overdue ?? '未记录'} 件`}
+              onPickDay={(key) => pickDay(key, 'overdue')}
+            />
+          </section>
+
+          <section className="stat-distributions">
+            <DistributionCard
+              title="按项目组完成"
+              items={groupBuckets}
+              selectedKey={effectiveFocus?.groupName ?? null}
+              busy={busy}
+              footer="点击条形 → 焦点加入该维度，明细表同步过滤"
+              onPick={(bucket: MetricBucket) => pickBucket('groupName', bucket.key)}
+            />
+            <DistributionCard
+              title="按项目完成"
+              items={view.lists}
+              selectedKey={effectiveFocus?.listId ?? null}
+              busy={busy}
+              footer="点击条形 → 焦点加入该项目"
+              onPick={(bucket: MetricBucket) => pickBucket('listId', bucket.key)}
+            />
+          </section>
+
+          <section className="stat-heatrow">
+            <HourHeatmap
+              cells={heatCells}
+              selected={effectiveFocus && effectiveFocus.weekday !== null && effectiveFocus.hour !== null ? { weekday: effectiveFocus.weekday, hour: effectiveFocus.hour } : null}
+              busy={busy}
+              onPick={pickHeat}
+            />
+            <DistributionCard
+              title="按优先级完成"
+              items={view.priorities}
+              selectedKey={effectiveFocus?.priority === null || effectiveFocus?.priority === undefined ? null : String(effectiveFocus.priority)}
+              busy={busy}
+              variant="priority"
+              footer="圆点沿用任务列表的优先级语义色 · 点击条形 → 焦点加入该优先级"
+              onPick={(bucket: MetricBucket) => pickBucket('priority', Number(bucket.key))}
+            />
+          </section>
+
+          {notice && <p role="status">{notice}</p>}
+
+          <section className="stat-detail">
+            <StatTaskTable
+              title={`明细 · ${effectiveFocus ? METRIC_LABEL[effectiveFocus.metric] : '未选择'}`}
+              segments={segments}
+              hint={detailHint}
+              emptyText={emptyText}
+              busy={busy}
+              onOpenTask={openTask}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

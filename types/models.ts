@@ -50,6 +50,8 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
   estimatedMinutes: number | null;
+  workStartedAt?: string | null;
+  workEndedAt?: string | null;
   timeSource?:'estimate'|'pomodoro';
   focusSeconds?:number;
   workflowStage: WorkflowStage;
@@ -130,6 +132,8 @@ export interface Reminder {
 
 // Create/Update DTOs
 export interface CreateTaskDto {
+  workStartedAt?: string | null;
+  workEndedAt?: string | null;
   listId: string;
   title: string;
   notes?: string;
@@ -145,6 +149,8 @@ export interface CreateTaskDto {
 }
 
 export interface UpdateTaskDto {
+  workStartedAt?: string | null;
+  workEndedAt?: string | null;
   tags?: string[];
   /** Restore the original completion time when undoing a status change. */
   restoreCompletedAt?: string;

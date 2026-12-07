@@ -5,6 +5,7 @@ export interface HistorySnapshot {
  priority: number; deletedAt: string | null; isArchived: boolean; tags: { id: string; name: string }[];
  estimatedMinutes?: number | null; groupName?: string;
  timeSource?:'estimate'|'pomodoro';focusSeconds?:number;
+ workStartedAt?:string|null;workEndedAt?:string|null;independentFocus?:boolean;
 }
 let candidates = new Map<string, string | null>();
 let enabled = false;
@@ -14,6 +15,7 @@ export function snapshotTask(id: string): HistorySnapshot | null {
  const row = dbGet('SELECT t.*, l.name AS list_name, l.project_group_id, l.is_archived AS list_archived FROM tasks t JOIN lists l ON t.list_id = l.id WHERE t.id = ?', [id]);
  if (!row) return null;
  return { id, title: row.title, status: row.status, workflowStage: row.workflow_stage ?? 'todo', createdAt: row.created_at,
+ workStartedAt:row.work_started_at??null,workEndedAt:row.work_ended_at??null,independentFocus:true,
  completedAt: row.completed_at, dueDate: row.due_date, plannedDate: row.planned_date, listId: row.list_id,
  listName: row.list_id === 'inbox' ? '无项目' : row.list_name, groupId: row.project_group_id,
  estimatedMinutes: row.estimated_minutes ?? null, groupName: row.project_group_id ? dbGet('SELECT name FROM project_groups WHERE id=?', [row.project_group_id])?.name ?? '未分组' : '未分组',

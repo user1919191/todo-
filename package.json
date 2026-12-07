@@ -1,7 +1,7 @@
 {
   "name": "dolist",
   "productName": "DoList",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "description": "DoList - 简洁高效的任务管理应用",
   "main": "dist/main/index.js",
   "scripts": {
@@ -90,11 +90,11 @@
         "to": "TodoAgent.md"
       },
       {
-        "from": "docs/portable-v8.md",
+        "from": "docs/portable-1.0.10.md",
         "to": "使用说明.md"
       },
       {
-        "from": "docs/redesign-v8.md",
+        "from": "docs/release-1.0.10.md",
         "to": "更新说明.md"
       },
       {
