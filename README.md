@@ -13,11 +13,13 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/user1919191/todo-/releases/tag/v1.0.11">下载与安装</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#功能介绍">功能介绍</a> ·
   <a href="#使用-todoagent">使用 TodoAgent</a>
 </p>
 
+  
 DoList 适合管理个人待办、学习计划和多个并行项目。你可以先记下一件事，再安排日期、拆分子任务、设置提醒，通过日历、看板和每日回顾了解进度。
 
 基础任务管理无需注册账号，可以离线使用，数据保存在本机。需要对话助手时，可自行配置模型服务并启用 TodoAgent。
