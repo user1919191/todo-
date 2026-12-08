@@ -85,8 +85,6 @@ Agent 默认关闭，没有内置公共 API Key。使用前需要配置自己的
 
 适用系统：**Windows 10 / 11，64 位**。免安装版无需安装 Node.js、npm 或 Electron。
 
-最新发行版：[DoList 1.0.10](https://github.com/user1919191/todo-/releases/tag/v1.0.10)。下载 [Windows x64 免安装 ZIP](https://github.com/user1919191/todo-/releases/download/v1.0.10/DoList-1.0.10-win-x64.zip)，完整解压后运行 `DoList.exe`。更新内容见 [1.0.10 版本说明](docs/release-1.0.10.md)。
-
 1. 将 ZIP 完整解压到固定文件夹，例如 `D:\Apps\DoList`。
 2. 双击 `DoList.exe`。保留同目录中的 `resources`、`locales`、DLL 等文件，不要在压缩软件中直接运行 EXE。
 3. 按 `N` 创建第一件任务，填写标题和计划日期；需要时再补充项目、预计耗时与提醒。
