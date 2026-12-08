@@ -18,6 +18,9 @@ import { exportBackup, inspectBackup, restoreBackup } from '../src/main/backup/s
 import { recordUndo, undoTaskChange, clearUndo } from '../src/main/db/repositories/task-undo';
 import { groupBoardTasks } from '../src/renderer/features/kanban/kanban-model';
 import { getTimelineEntry } from '../src/renderer/features/timeline/TimelineView';
+import { ReviewTasks } from '../src/renderer/features/daily-review/DailyReview';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { groupPlannedTasks } from '../src/renderer/features/tasks/plan-groups';
 import { getMatrixQuadrantUpdates } from '../src/renderer/features/matrix/matrix-utils';
 import { test, after } from 'node:test';
@@ -31,7 +34,7 @@ import { subtaskRepo } from '../src/main/db/repositories/subtasks.repo';
 import { reminderRepo } from '../src/main/db/repositories/reminders.repo';
 import { tagRepo } from '../src/main/db/repositories/tags.repo';
 import { taskRepo } from '../src/main/db/repositories/tasks.repo';
-import { localDay, selectScope, isTodayTask, needsReschedule } from '../src/renderer/features/tasks/task-selectors';
+import { localDay, selectScope, isTodayTask, needsReschedule, isTodayBoardTask } from '../src/renderer/features/tasks/task-selectors';
 import { buildCalendarIndex } from '../src/renderer/features/calendar/calendar-index';
 import { useTaskStore } from '../src/renderer/features/tasks/store';
 import { upgradeTaskTimeSnapshot } from '../src/main/db/schema-task-time';
@@ -175,6 +178,42 @@ test('昨日直接读取最新任务，编辑同步至小结和周月统计，�
   taskRepo.update(item.id,{plannedDate:'2026-09-08'});
   taskRepo.trash([item.id]);
   assert.equal(queryStatistics(query,now).daily.unfinished.length,0);
+});
+
+test('小结、看板与时间线统一截止优先，跨日归属、时间标签、排序及预计区间一致',()=>{
+  const project=listRepo.create({name:'统一时间归属'});
+  const make=(title:string,dueDate:string|null,completedAt:string,minutes=30)=>{
+    const item=taskRepo.create({title,listId:project.id,dueDate,estimatedMinutes:minutes||null});
+    dbRun('UPDATE tasks SET created_at=?,status=?,completed_at=? WHERE id=?',['2026-09-07T01:00:00Z','done',completedAt,item.id]);
+    return taskRepo.findById(item.id)!;
+  };
+  const dueYesterday=make('截止昨天今天才点完成','2026-09-08T07:00:00Z','2026-09-09T01:00:00Z');
+  const fallback=make('无截止按点击完成',null,'2026-09-08T06:00:00Z',0);
+  const dueToday=make('截止今天昨天提前完成','2026-09-09T10:00:00Z','2026-09-08T02:00:00Z');
+  const query={mode:'day' as const,date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id};
+  const now=new Date('2026-09-09T04:00:00Z');
+  const yesterday=queryStatistics(query,now),todayStats=queryStatistics({...query,date:'2026-09-09'},now);
+  assert.deepEqual(new Set(yesterday.tasks.completed.map(t=>t.id)),new Set([dueYesterday.id,fallback.id]));
+  assert.deepEqual(todayStats.board.completed.map(t=>t.id),[dueToday.id]);
+  assert.equal(todayStats.board.estimatedSeconds,30*60);
+  assert.equal(todayStats.trends.reduce((n,t)=>n+(t.completed??0),0),1);
+  assert.equal(yesterday.tasks.completed.find(t=>t.id===dueYesterday.id)?.completedAt,dueYesterday.completedAt);
+  for(const [stats,item,anchor] of [[yesterday,dueYesterday,dueYesterday.dueDate!],[yesterday,fallback,fallback.completedAt!],[todayStats,dueToday,dueToday.dueDate!]] as const){
+    assert.equal(getTimelineEntry(item)?.sortTime,Date.parse(anchor));
+    const activity=stats.daily.activities.find(a=>a.taskId===item.id)!;
+    assert.equal(Date.parse(activity.end),Date.parse(anchor));
+    assert.equal(Date.parse(activity.start),Date.parse(anchor)-(item.estimatedMinutes??0)*60000);
+    assert.ok(stats.heatmap.some(cell=>cell.taskIds.includes(item.id)&&cell.hour===new Date(anchor).getUTCHours()+8));
+  }
+  assert.equal(isTodayBoardTask(dueYesterday,'2026-09-09'),false);
+  assert.equal(isTodayBoardTask(dueToday,'2026-09-09'),true);
+  assert.equal(selectScope([dueYesterday,dueToday],'today',null,'2026-09-09')[0].id,dueToday.id);
+  const html=renderToStaticMarkup(createElement(ReviewTasks,{title:'已完成',items:yesterday.tasks.completed,onOpen:()=>{},timeline:true}));
+  assert.ok(html.indexOf(fallback.title)<html.indexOf(dueYesterday.title));
+  assert.ok(html.includes('dateTime="2026-09-08T07:00:00.000Z"')||html.includes('dateTime="2026-09-08T07:00:00Z"'));
+  taskRepo.update(dueYesterday.id,{dueDate:null});
+  assert.equal(queryStatistics(query,now).completed,1);
+  assert.ok(queryStatistics({...query,date:'2026-09-09'},now).board.completed.some(t=>t.id===dueYesterday.id));
 });
 
 test('流程总览只显示依赖链和含子任务的任务，不让独立任务触发500项限制',()=>{

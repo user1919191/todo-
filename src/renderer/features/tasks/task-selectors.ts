@@ -1,5 +1,6 @@
 import { validDay } from '../../../../types/validation';
 import type { Task } from '../../../../types/models';
+import { taskTimelineTime } from '../../../../types/task-time';
 export function localDay(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
@@ -28,7 +29,7 @@ export function needsReschedule(task: Task, today: string): boolean {
   return Boolean((task.plannedDate && task.plannedDate < today) || (due && due < today));
 }
 export function selectScope(tasks: Task[], view: string, listId: string | null, today: string): Task[] {
-  if (view === 'today') return tasks.filter(t => isTodayTask(t, today) || needsReschedule(t, today) || (t.status === 'done' && dateDay(t.completedAt) === today));
+  if (view === 'today') return tasks.filter(t => isTodayTask(t, today) || needsReschedule(t, today) || (t.status === 'done' && dateDay(taskTimelineTime(t)) === today));
   if (view === 'overview') return tasks;
   if (view === 'inbox') return tasks.filter(t => t.listId === 'inbox');
   if (view === 'kanban') return tasks.filter(t => isTodayBoardTask(t,today));
@@ -37,7 +38,7 @@ export function selectScope(tasks: Task[], view: string, listId: string | null, 
   return tasks;
 }
 export function isTodayBoardTask(t: Task, today: string): boolean {
-  if (t.status === 'done') return dateDay(t.completedAt) === today;
+  if (t.status === 'done') return dateDay(taskTimelineTime(t)) === today;
   if (t.status === 'canceled') return t.plannedDate === today || dateDay(t.dueDate) === today;
   return isTodayTask(t,today);
 }

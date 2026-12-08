@@ -35,6 +35,7 @@ import { localDay } from '@/features/tasks/task-selectors';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../types/models';
 import { TaskTags } from '../tasks/components/TaskTags';
+import { taskTimelineTime } from '../../../../types/task-time';
 
 type TimelineViewType = 'week' | 'month' | 'custom' | 'all';
 export type TimelineEventType = 'completed' | 'planned' | 'due' | 'start';
@@ -118,8 +119,7 @@ export function getTimelineEntry(task: Task): TimelineEntry | null {
 
   // 已完成任务：有截止时间按截止时间落位，否则按点击完成的时间落位。
   const due = toTimelineDate(task.dueDate);
-  const completedAt = toTimelineDate(task.completedAt);
-  const anchor = due ?? completedAt;
+  const anchor = toTimelineDate(taskTimelineTime(task));
   if (!anchor) return null;
 
   return {

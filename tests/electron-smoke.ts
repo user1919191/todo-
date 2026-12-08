@@ -3,6 +3,7 @@ import { registerAgent } from '../src/main/windows/agent';
 import { initPomodoro } from '../src/main/services/pomodoro';
 import { runFollowupUI } from './followup-ui';
 import { runDayWorkspaceUI } from './day-workspace-ui';
+import { runTimePlacementUI } from './time-placement-ui';
 import { runFullAuditUI } from './full-audit-ui';
 import { registerPersistenceHandlers } from '../src/main/ipc/persistence';
 import { registerBackupHandlers } from '../src/main/ipc/backup';
@@ -93,8 +94,9 @@ app.whenReady().then(async () => {
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
     await window.loadFile(path.join(root,'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length >= 4");
-    if(process.env.DOLIST_UI_SUITE==='day'){
-      await runDayWorkspaceUI({window,evaluate,until,click,screenshot,outputs});
+    if(['day','placement'].includes(process.env.DOLIST_UI_SUITE??'')){
+      const run=process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
+      await run({window,evaluate,until,click,screenshot,outputs});
       assert.equal(outputs.filter(item=>item.type==='console').length,0,JSON.stringify(outputs));
       fs.writeFileSync(path.join(root,'.audit/ui-day-results.json'),JSON.stringify(outputs,null,2));
       console.log(JSON.stringify(outputs,null,2));clearTimeout(deadline);closeDatabase();window.destroy();app.exit(0);return;

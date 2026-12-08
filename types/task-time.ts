@@ -2,6 +2,13 @@ export interface TaskTimeFields {
   workStartedAt?:string|null;workEndedAt?:string|null;estimatedMinutes?:number|null;
   timeSource?:'estimate'|'pomodoro';independentFocus?:boolean;
 }
+// Shared placement time for completed tasks; preserve the actual completion record.
+export function taskTimelineTime(task:{dueDate?:string|null;completedAt?:string|null}):string|null{
+  for(const value of [task.dueDate,task.completedAt]){
+    if(value&&Number.isFinite(Date.parse(value)))return value;
+  }
+  return null;
+}
 export function explicitTaskInterval(task:TaskTimeFields):{start:number;end:number}|null{
   if(!task.workStartedAt||!task.workEndedAt)return null;
   const start=Date.parse(task.workStartedAt),end=Date.parse(task.workEndedAt);

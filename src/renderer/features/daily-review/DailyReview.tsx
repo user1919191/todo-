@@ -9,6 +9,7 @@ import { DayMetrics } from './DayMetrics';
 import { DayActivityChart } from './DayActivityChart';
 import { PagedCollection } from '../tasks/components/PagedCollection';
 import type { MetricTask, StatisticsResult } from '../../../../types/features';
+import { taskTimelineTime } from '../../../../types/task-time';
 
 export default function DailyReview({ onClose, headerActions }: { onClose?: () => void; headerActions?: HTMLElement | null }) {
   const today = useLocalDay();
@@ -82,7 +83,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
         <details className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
-          <p>专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布中，任务优先使用自定义起止时间，否则按完成时间与预估时长推算；番茄钟按实际专注时段显示。</p>
+          <p>已完成任务优先按截止时间归属日期、排序和展示，无截止时间时按点击完成时间。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布中，任务优先使用自定义起止时间，否则从截止时间（未设置时用点击完成时间）向前推算预估区间；番茄钟按实际专注时段显示。</p>
           <p>今天和昨天按任务最新保存的数据动态展示；前天及更早使用历史快照。未安排日期的未完成任务不计入昨日小结。</p>
         </details>
       </div>
@@ -94,7 +95,7 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
   title: string; items: MetricTask[]; onOpen: (id: string) => void; timeline?: boolean;
   onAddToday?: (id: string) => void; onAddAll?: () => void; addable?: Set<string>; pending?: Set<string>; today?: string;
 }) {
-  const sorted = useMemo(() => [...items].sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '') || a.title.localeCompare(b.title)), [items]);
+  const sorted = useMemo(() => [...items].sort((a, b) => (Date.parse(taskTimelineTime(a) ?? '') || 0) - (Date.parse(taskTimelineTime(b) ?? '') || 0) || a.title.localeCompare(b.title)), [items]);
   return <section className={'review-task-section' + (timeline ? ' is-timeline' : '')}>
     <div className="review-section-heading"><h3><i className="section-dot" aria-hidden="true" />{title}<span className="section-count">{items.length}</span></h3>
       {onAddAll && <button type="button" disabled={!!pending?.size || !items.some(task => addable?.has(task.id))} onClick={onAddAll}>全部加入今天</button>}
@@ -102,7 +103,7 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
     <PagedCollection label={title} items={sorted} renderItem={task => {
       const due = dateDay(task.dueDate), overdue = task.status === 'todo' && due && today && due < today;
       return <div className={'review-task-row' + (overdue ? ' is-overdue' : '')}>
-        {timeline && <time className="review-completion-time" dateTime={task.completedAt ?? undefined}>{task.completedAt ? new Date(task.completedAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
+        {timeline && <time className="review-completion-time" dateTime={taskTimelineTime(task) ?? undefined}>{taskTimelineTime(task) ? new Date(taskTimelineTime(task)!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
         <button type="button" className="review-task-open" onClick={() => onOpen(task.id)} aria-label={'打开任务：' + task.title}>
           <strong>{task.title}</strong><small>{task.groupName} / {task.listName}{!timeline && task.plannedDate ? ' · 计划 ' + task.plannedDate.slice(5) : ''}
             {!timeline && task.estimatedMinutes != null ? ` · ${task.estimatedMinutes} 分钟` : ''}{overdue && <span className="overdue-pill">已过期</span>}</small>
