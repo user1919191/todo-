@@ -1,0 +1,29 @@
+{
+  "release": "1.0.11",
+  "version": "1.0.11",
+  "platform": "win32",
+  "arch": "x64",
+  "verifiedAt": "2026-12-08T03:28:01.503Z",
+  "artifact": "release/DoList-1.0.11-win-x64.zip",
+  "bytes": 164471341,
+  "sha256": "3058f7764411111eb4b11d778638bb6dc0691de0def62b990aee7cd75a4def05",
+  "archive": {
+    "entries": 78,
+    "crcPassed": true
+  },
+  "checks": {
+    "bundledRuntime": true,
+    "bundledDocsMatch": true,
+    "currentBuildMatches": true,
+    "noTestData": true,
+    "extractedExeStarted": true,
+    "taskEndScreenshotRegression": true,
+    "versionMatches": true,
+    "taskAndTagSaved": true,
+    "packagedExportWorker": true,
+    "cleanExit": true,
+    "restartPersistence": true
+  },
+  "screenshot": ".audit/portable-1-0-11-running.png",
+  "isolatedData": ".audit/portable-1-0-11-dnv7yL/profile"
+}
