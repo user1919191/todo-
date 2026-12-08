@@ -3,8 +3,8 @@ export interface TaskTimeFields {
   timeSource?:'estimate'|'pomodoro';independentFocus?:boolean;
 }
 // Shared placement time for completed tasks; preserve the actual completion record.
-export function taskTimelineTime(task:{dueDate?:string|null;completedAt?:string|null}):string|null{
-  for(const value of [task.dueDate,task.completedAt]){
+export function taskTimelineTime(task:{workEndedAt?:string|null;dueDate?:string|null;completedAt?:string|null}):string|null{
+  for(const value of [task.workEndedAt,task.dueDate,task.completedAt]){
     if(value&&Number.isFinite(Date.parse(value)))return value;
   }
   return null;

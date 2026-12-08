@@ -96,6 +96,31 @@ async function quit() {
   assert.ok(!files.some(file => /(?:reminder-test|crash-probe|benchmark)\.cjs$/.test(file)), 'No generated test harness in ZIP');
   console.log('ZIP CRC, runtime, documentation, version and build contents verified.');
   await launch();
+  const seeded=await evaluate("Promise.all(['ZIP-end-23:59','ZIP-end-18:50'].map(title=>window.electronAPI.tasks.create({title,listId:'inbox'})))");
+  await quit();
+  const SQL=await require('sql.js')(),dbFile=path.join(profile,'ticklike.db');
+  const db=new SQL.Database(fs.readFileSync(dbFile));
+  const day=new Date();day.setDate(day.getDate()-1);const yesterday=day.toLocaleDateString('sv-SE');
+  const at=(hour,minute=0)=>new Date(yesterday+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':00').toISOString();
+  for(const [index,item] of seeded.entries())db.run('UPDATE tasks SET created_at=?,status=?,completed_at=?,work_started_at=?,work_ended_at=? WHERE id=?',[at(0),'done',index?at(21,7):new Date(new Date(yesterday+'T00:00:00').getTime()+86400000+32*60000).toISOString(),index?at(17,21):at(21),index?at(18,50):at(23,59),item.id]);
+  fs.writeFileSync(dbFile,Buffer.from(db.export()));db.close();
+  await launch();
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='昨日小结').click()");
+  await until(()=>evaluate("document.querySelector('.daily-review-page .review-task-groups')?.textContent.includes('ZIP-end-23:59')"),'screenshot tasks in yesterday review');
+  const rows=await evaluate("Array.from(document.querySelectorAll('.is-timeline .review-task-row')).map(r=>({title:r.querySelector('strong').textContent,time:r.querySelector('time').textContent}))");
+  assert.equal(rows.find(r=>r.title==='ZIP-end-23:59').time,'23:59');
+  assert.equal(rows.find(r=>r.title==='ZIP-end-18:50').time,'18:50');
+  const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(audit,'zip-task-end-yesterday.png'),Buffer.from(shot.data,'base64'));
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今日看板').click()");
+  await until(()=>evaluate("!!document.querySelector('.today-board-view .board-columns')"),'today board');
+  assert.equal(await evaluate("document.querySelector('.today-board-view').textContent.includes('ZIP-end-')"),false);
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今天').click()");
+  await until(()=>evaluate("Array.from(document.querySelectorAll('button')).some(b=>b.textContent.trim()==='今天时间线')"),'today tabs');
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今天时间线').click()");
+  await until(()=>evaluate("!!document.querySelector('.paged-collection')"),'today timeline');
+  assert.equal(await evaluate("Array.from(document.querySelectorAll('.timeline-entry')).some(r=>r.textContent.includes('ZIP-end-'))"),false);
+  console.log('Actual ZIP screenshot regression passed: yesterday 23:59 and 18:50, neither in today timeline.');
+
   const created = await evaluate(`(async()=>{
     const tag=await window.electronAPI.tags.create('ZIP 多标签验证','#245CA8');
     const task=await window.electronAPI.tasks.create({title:'ZIP 解压运行验证',listId:'inbox',estimatedMinutes:120,tags:[tag.id]});
@@ -117,8 +142,7 @@ async function quit() {
   const report = {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
-    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
-    functionalChecks: { coreTests: 44, flowGraphTests: 6, electronDayScenarios: 10 },
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

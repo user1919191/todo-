@@ -64,7 +64,7 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const final=at(Math.max(cutoff,start),start,Math.min(end,dayStart(addLocalDays(today,1),query.timeZone))), partial=start<Date.parse(coverage);
  const finalStates=cutoff>liveStart?liveStates:states;
  const estimate=(s:HistorySnapshot)=>s.estimatedMinutes??null;
- const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,currentStatus:current.get(s.id)??'已删除',taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
+ const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,workEndedAt:s.workEndedAt??null,currentStatus:current.get(s.id)??'已删除',taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
  const finalDay=dayInZone(Math.max(cutoff,start+1)-1,query.timeZone);
  const unfinished=[...finalStates.values()].map(v=>v.snapshot).filter(s=>Date.parse(s.createdAt)<cutoff && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
    (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay)

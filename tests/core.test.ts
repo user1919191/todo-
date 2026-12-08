@@ -216,6 +216,38 @@ test('小结、看板与时间线统一截止优先，跨日归属、时间标�
   assert.ok(queryStatistics({...query,date:'2026-09-09'},now).board.completed.some(t=>t.id===dueYesterday.id));
 });
 
+test('截图回归：终止23:59次日00:32点完成仍归昨天，终止18:50不显示点击21:07',()=>{
+  const project=listRepo.create({name:'用户截图终止时间回归'});
+  const cases=[
+    {title:'跨午夜任务',start:'2026-09-08T21:00:00+08:00',end:'2026-09-08T23:59:00+08:00',clicked:'2026-09-09T00:32:00+08:00'},
+    {title:'功能界面优化',start:'2026-09-08T17:21:00+08:00',end:'2026-09-08T18:50:00+08:00',clicked:'2026-09-08T21:07:00+08:00'},
+  ];
+  const items=cases.map(c=>{
+    const item=taskRepo.create({title:c.title,listId:project.id,workStartedAt:c.start,workEndedAt:c.end});
+    dbRun('UPDATE tasks SET created_at=?,status=?,completed_at=? WHERE id=?',['2026-09-08T00:00:00+08:00','done',c.clicked,item.id]);
+    return taskRepo.findById(item.id)!;
+  });
+  const query={mode:'day' as const,date:'2026-09-08',timeZone:'Asia/Shanghai',listId:project.id};
+  const now=new Date('2026-09-09T04:00:00Z'),review=queryStatistics(query,now);
+  assert.equal(review.completed,2);assert.equal(review.daily.totalSeconds,(179+89)*60);
+  assert.equal(queryStatistics({...query,date:'2026-09-09'},now).board.completed.length,0);
+  for(const [i,item] of items.entries()){
+    assert.equal(getTimelineEntry(item)?.sortTime,Date.parse(cases[i].end));
+    assert.equal(isTodayBoardTask(item,'2026-09-09'),false);
+    assert.equal(isTodayBoardTask(item,'2026-09-08'),true);
+    const metric=review.tasks.completed.find(t=>t.id===item.id)!;
+    assert.equal(Date.parse(metric.workEndedAt!),Date.parse(cases[i].end));
+    assert.equal(metric.completedAt,cases[i].clicked);
+  }
+  const html=renderToStaticMarkup(createElement(ReviewTasks,{title:'已完成',items:review.tasks.completed,onOpen:()=>{},timeline:true}));
+  assert.ok(html.includes('2026-09-08T15:59:00.000Z'));assert.ok(html.includes('2026-09-08T10:50:00.000Z'));
+  assert.ok(!html.includes('2026-09-08T13:07:00'));
+  // A configured task end also takes priority when a separate deadline exists.
+  taskRepo.update(items[0].id,{dueDate:'2026-09-09T10:00:00+08:00'});
+  assert.equal(queryStatistics(query,now).completed,2);
+  assert.equal(getTimelineEntry(taskRepo.findById(items[0].id)!)?.sortTime,Date.parse(cases[0].end));
+});
+
 test('流程总览只显示依赖链和含子任务的任务，不让独立任务触发500项限制',()=>{
   const project=listRepo.create({name:'流程过滤专项'}),root=taskRepo.create({title:'链首',listId:project.id}),child=taskRepo.create({title:'链尾',listId:project.id,predecessorId:root.id});
   const withSub=taskRepo.create({title:'子任务根',listId:project.id});subtaskRepo.create({taskId:withSub.id,title:'步骤'});

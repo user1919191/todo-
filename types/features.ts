@@ -1,6 +1,6 @@
 import type { Task } from './models';
 export interface StatisticsQuery { mode: 'day' | 'week' | 'month'; date: string; timeZone: string; listId?: string; tagId?: string; priority?: number; }
-export interface MetricTask { id: string; title: string; status: string; listId: string; listName: string; groupName: string; plannedDate: string | null; estimatedMinutes: number | null; completedAt: string | null; dueDate: string | null; currentStatus: string; taskSeconds:number;focusSeconds:number;totalSeconds:number; }
+export interface MetricTask { id: string; title: string; status: string; listId: string; listName: string; groupName: string; plannedDate: string | null; estimatedMinutes: number | null; completedAt: string | null; dueDate: string | null; workEndedAt?:string|null; currentStatus: string; taskSeconds:number;focusSeconds:number;totalSeconds:number; }
 export interface DayActivity { id: string; taskId: string | null; title: string; kind: 'task' | 'focus'; start: string; end: string; estimated: boolean; }
 export interface MetricBucket { key: string; label: string; count: number; taskIds: string[]; }
 export interface TrendPoint { key: string; label: string; created: number | null; completed: number | null; overdue: number | null; }

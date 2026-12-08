@@ -83,7 +83,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
         <details className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
-          <p>已完成任务优先按截止时间归属日期、排序和展示，无截止时间时按点击完成时间。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布中，任务优先使用自定义起止时间，否则从截止时间（未设置时用点击完成时间）向前推算预估区间；番茄钟按实际专注时段显示。</p>
+          <p>已完成任务依次按终止时间、截止时间、点击完成时间归属日期、排序和展示。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示自定义起止区间，否则按上述时间向前推算预估区间；番茄钟按实际专注时段显示。</p>
           <p>今天和昨天按任务最新保存的数据动态展示；前天及更早使用历史快照。未安排日期的未完成任务不计入昨日小结。</p>
         </details>
       </div>

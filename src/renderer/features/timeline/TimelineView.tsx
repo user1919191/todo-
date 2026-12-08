@@ -117,7 +117,7 @@ export function getEventWeight(type: TimelineEventType): number {
 export function getTimelineEntry(task: Task): TimelineEntry | null {
   if (task.status !== 'done') return null;
 
-  // 已完成任务：有截止时间按截止时间落位，否则按点击完成的时间落位。
+  // 与小结和看板共用：终止时间、截止时间、点击完成时间。
   const due = toTimelineDate(task.dueDate);
   const anchor = toTimelineDate(taskTimelineTime(task));
   if (!anchor) return null;
@@ -125,7 +125,7 @@ export function getTimelineEntry(task: Task): TimelineEntry | null {
   return {
     task,
     date: startOfDay(anchor),
-    type: due ? 'due' : 'completed',
+    type: due && due.getTime() === anchor.getTime() ? 'due' : 'completed',
     sortTime: anchor.getTime(),
   };
 }
@@ -281,7 +281,7 @@ export function TimelineView({todayOnly=false}:{todayOnly?:boolean}) {
         <div>
           <h2 className="text-lg font-semibold">{todayOnly?'今天时间线':'时间线'}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            {todayOnly?'仅显示今天截止或完成的任务，按时间从早到晚排列。':'已完成任务按时间从早到晚串联：有截止时间的按截止时间，没有的按点击完成的时间。未完成的任务不显示；自定义范围最多一年。'}
+            {todayOnly?'已完成任务依次按终止、截止、点击完成时间归属今天，按时间从早到晚排列。':'已完成任务按时间从早到晚串联：优先按终止时间，其次截止时间，最后点击完成时间。未完成的任务不显示；自定义范围最多一年。'}
           </p>
         </div>
 
