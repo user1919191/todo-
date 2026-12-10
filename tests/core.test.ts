@@ -180,6 +180,35 @@ test('昨日直接读取最新任务，编辑同步至小结和周月统计，�
   assert.equal(queryStatistics(query,now).daily.unfinished.length,0);
 });
 
+test('今天补录昨日任务即时计入完成、未完成、耗时和趋势，创建数仍归今天',()=>{
+  const project=listRepo.create({name:'补录昨天回归'});
+  const done=taskRepo.create({title:'今天补录昨天完成',listId:project.id,workStartedAt:'2026-12-09T10:01:00+08:00',workEndedAt:'2026-12-09T12:21:00+08:00'});
+  const pending=taskRepo.create({title:'今天补录昨天未完成',listId:project.id,plannedDate:'2026-12-09',estimatedMinutes:20});
+  const dueOnly=taskRepo.create({title:'今天补录昨天到期',listId:project.id,dueDate:'2026-12-09T18:00:00+08:00',estimatedMinutes:30});
+  taskRepo.update(done.id,{status:'done'});
+  // Creation stays on today, after yesterday's cutoff, as in a real backfill.
+  const created='2026-12-10T01:00:00Z',clock=new Date('2026-12-10T04:00:00Z');
+  for(const item of [done,pending,dueOnly])dbRun('UPDATE tasks SET created_at=? WHERE id=?',[created,item.id]);
+  const query={mode:'day' as const,date:'2026-12-09',timeZone:'Asia/Shanghai',listId:project.id};
+  const result=queryStatistics(query,clock);
+  assert.equal(result.completed,1);assert.equal(result.created,0);
+  assert.deepEqual(new Set(result.daily.unfinished.map(t=>t.id)),new Set([pending.id,dueOnly.id]));
+  assert.equal(result.daily.totalSeconds,190*60);assert.equal(result.daily.rate,1/3);
+  assert.equal(result.trends.reduce((n,t)=>n+(t.completed??0),0),1);
+  assert.equal(result.board.completed[0].id,done.id);assert.equal(result.board.estimatedSeconds,190*60);
+  assert.equal(result.daily.activities.find(a=>a.taskId===done.id)?.end,'2026-12-09T04:21:00.000Z');
+  for(const mode of ['week','month'] as const){
+    const mixed=queryStatistics({...query,mode},clock);
+    assert.equal(mixed.created,3);assert.equal(mixed.completed,1);
+    assert.equal(mixed.trends.find(t=>t.key==='2026-12-09')?.completed,1);
+  }
+  taskRepo.update(done.id,{title:'补录后继续改名',workEndedAt:'2026-12-09T13:21:00+08:00'});
+  const updated=queryStatistics(query,clock);
+  assert.equal(updated.tasks.completed[0].title,'补录后继续改名');assert.equal(updated.daily.totalSeconds,250*60);
+  const historical=queryStatistics(query,new Date('2026-12-11T04:00:00Z'));
+  assert.equal(historical.completed,0);assert.equal(historical.daily.unfinished.length,0);
+});
+
 test('小结、看板与时间线统一截止优先，跨日归属、时间标签、排序及预计区间一致',()=>{
   const project=listRepo.create({name:'统一时间归属'});
   const make=(title:string,dueDate:string|null,completedAt:string,minutes=30)=>{

@@ -34,8 +34,10 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
   const result:{created:HistorySnapshot[];completed:HistorySnapshot[];dueOpen:HistorySnapshot[];overdue:HistorySnapshot[]}={created:[...(history?.created??[])],completed:[...(history?.completed??[])],dueOpen:[],overdue:[]};
   const periodStart=live?Math.max(from,liveStart):from;
   for(const {snapshot:s,completion} of (live?liveStates:states).values()) {
-   if(Date.parse(s.createdAt)>=instant || s.isArchived || s.deletedAt) continue;
-   if(selected(s) && Date.parse(s.createdAt)>=periodStart) result.created.push(s);
+   // Live days allow tasks entered later and assigned back to yesterday.
+   // Creation metrics still belong to the actual creation time.
+   if((!live&&Date.parse(s.createdAt)>=instant) || s.isArchived || s.deletedAt) continue;
+   if(selected(s) && Date.parse(s.createdAt)>=periodStart && Date.parse(s.createdAt)<instant) result.created.push(s);
    const completedTask=completion??s,placement=taskTimelineTime(completedTask);
    if(s.status==='done' && placement && Date.parse(placement)>=periodStart && Date.parse(placement)<completionEnd && selected(completedTask)) result.completed.push(completedTask);
    if(s.status==='todo' && s.dueDate && selected(s)) {
@@ -66,7 +68,7 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  const estimate=(s:HistorySnapshot)=>s.estimatedMinutes??null;
  const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,workEndedAt:s.workEndedAt??null,currentStatus:current.get(s.id)??'已删除',taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
  const finalDay=dayInZone(Math.max(cutoff,start+1)-1,query.timeZone);
- const unfinished=[...finalStates.values()].map(v=>v.snapshot).filter(s=>Date.parse(s.createdAt)<cutoff && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
+ const unfinished=[...finalStates.values()].map(v=>v.snapshot).filter(s=>(cutoff>liveStart||Date.parse(s.createdAt)<cutoff) && !s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
    (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay)
  ));
  const activities:StatisticsResult['daily']['activities']=[];

@@ -27,6 +27,15 @@ export async function runTimePlacementUI({window,evaluate,until,click,screenshot
   await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details summary').click()");
   assert.ok(await evaluate(`Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(dueYesterday.title)})&&bar.title.includes('14:00–15:00'))`));
   await screenshot('time-priority-yesterday');
+  // Add a task while the review stays mounted. Do not backdate created_at.
+  await evaluate(`(async()=>{
+    const task=await window.electronAPI.tasks.create({title:'今天补录昨日验收',listId:${JSON.stringify(project.id)},workStartedAt:${JSON.stringify(at(yesterday,16))},workEndedAt:${JSON.stringify(at(yesterday,17))}});
+    await window.electronAPI.tasks.update(task.id,{status:'done'});
+  })()`);
+  await until("document.querySelector('.daily-review-page .is-timeline')?.textContent.includes('今天补录昨日验收')");
+  await until("Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes('今天补录昨日验收')&&bar.title.includes('16:00–17:00'))");
+  await screenshot('backfilled-yesterday-live');
+  outputs.push({test:'task-created-today-backfilled-to-yesterday-refreshes-mounted-review-and-chart',passed:true});
   await click('今日看板');await until(`document.querySelector('.board-view')?.textContent.includes(${JSON.stringify(dueToday.title)})`);
   assert.equal(await evaluate(`document.querySelector('.board-view').textContent.includes(${JSON.stringify(dueYesterday.title)})`),false);
   await until("!!document.querySelector('.today-board-review summary')");

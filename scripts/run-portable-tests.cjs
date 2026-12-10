@@ -110,6 +110,14 @@ async function quit() {
   const rows=await evaluate("Array.from(document.querySelectorAll('.is-timeline .review-task-row')).map(r=>({title:r.querySelector('strong').textContent,time:r.querySelector('time').textContent}))");
   assert.equal(rows.find(r=>r.title==='ZIP-end-23:59').time,'23:59');
   assert.equal(rows.find(r=>r.title==='ZIP-end-18:50').time,'18:50');
+  await evaluate(`(async()=>{
+    const task=await window.electronAPI.tasks.create({title:'ZIP-backfill-today',listId:'inbox',workStartedAt:${JSON.stringify(at(10,1))},workEndedAt:${JSON.stringify(at(12,21))}});
+    await window.electronAPI.tasks.update(task.id,{status:'done'});
+  })()`);
+  await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')).some(row=>row.textContent.includes('ZIP-backfill-today')&&row.querySelector('time')?.textContent==='12:21')"),'new task created today included in yesterday review without refresh');
+  assert.ok(await evaluate("document.querySelectorAll('.daily-review-page .day-metric')[0].querySelector('strong').textContent==='3'"));
+  await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details summary').click()");
+  await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes('ZIP-backfill-today')&&bar.title.includes('10:01–12:21'))"),'backfilled task activity chart');
   const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(audit,'zip-task-end-yesterday.png'),Buffer.from(shot.data,'base64'));
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今日看板').click()");
   await until(()=>evaluate("!!document.querySelector('.today-board-view .board-columns')"),'today board');
