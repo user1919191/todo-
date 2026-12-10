@@ -4,6 +4,7 @@ import { initPomodoro } from '../src/main/services/pomodoro';
 import { runFollowupUI } from './followup-ui';
 import { runDayWorkspaceUI } from './day-workspace-ui';
 import { runTimePlacementUI } from './time-placement-ui';
+import { runCreationUI } from './creation-ui';
 import { runFullAuditUI } from './full-audit-ui';
 import { registerPersistenceHandlers } from '../src/main/ipc/persistence';
 import { registerBackupHandlers } from '../src/main/ipc/backup';
@@ -35,7 +36,7 @@ const deadline = setTimeout(() => { console.error('Smoke timeout'); app.exit(1);
 async function evaluate(code: string) { try { return await window.webContents.executeJavaScript(code, true); } catch (e) { throw new Error(code + '\n' + String(e) + '\n' + JSON.stringify(outputs)); } }
 async function until(code: string) {
   for (let i = 0; i < 150; i++) { if (await evaluate(code)) return; await new Promise(r => setTimeout(r, 40)); }
-  throw new Error('Condition not reached: ' + code + '\n' + await evaluate("document.body.innerText") + '\n' + JSON.stringify(outputs));
+  throw new Error('Condition not reached: ' + code + '\n' + await evaluate("JSON.stringify({body:document.body.style.cssText,dialogs:[...document.querySelectorAll('[role=dialog],[role=menu]')].map(e=>({role:e.getAttribute('role'),state:e.getAttribute('data-state'),style:e.getAttribute('style')})),focus:document.activeElement?.outerHTML.slice(0,500)})") + '\n' + await evaluate("document.body.innerText") + '\n' + JSON.stringify(outputs));
 }
 async function click(text: string) {
   await until(`(() => { const button=[...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)} || b.getAttribute('aria-label') === ${JSON.stringify(text)}); return button && !button.disabled; })()`);
@@ -94,11 +95,11 @@ app.whenReady().then(async () => {
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
     await window.loadFile(path.join(root,'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length >= 4");
-    if(['day','placement'].includes(process.env.DOLIST_UI_SUITE??'')){
-      const run=process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
-      await run({window,evaluate,until,click,screenshot,outputs});
+    if(['day','placement','creation'].includes(process.env.DOLIST_UI_SUITE??'')){
+      const run=process.env.DOLIST_UI_SUITE==='creation'?runCreationUI:process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
+      await run({window,evaluate,until,click,screenshot,pointerClick,outputs});
       assert.equal(outputs.filter(item=>item.type==='console').length,0,JSON.stringify(outputs));
-      fs.writeFileSync(path.join(root,'.audit/ui-day-results.json'),JSON.stringify(outputs,null,2));
+      fs.writeFileSync(path.join(root,`.audit/ui-${process.env.DOLIST_UI_SUITE}-results.json`),JSON.stringify(outputs,null,2));
       console.log(JSON.stringify(outputs,null,2));clearTimeout(deadline);closeDatabase();window.destroy();app.exit(0);return;
     }
     await screenshot('today-light');

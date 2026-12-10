@@ -20,6 +20,7 @@ interface ListState {
   setActiveList: (id: string | null) => void;
   setActiveProjectGroup: (id: string | null) => void;
 }
+let listFetchSequence=0,groupFetchSequence=0,catalogRevision=0;
 
 export const useListStore = create<ListState>((set, get) => ({
   lists: [],
@@ -30,30 +31,38 @@ export const useListStore = create<ListState>((set, get) => ({
   error: null,
 
   fetchLists: async () => {
+    const sequence=++listFetchSequence,revision=catalogRevision,groupSequence=++groupFetchSequence;
     set({ isLoading: true, error: null });
     try {
       const [lists, projectGroups] = await Promise.all([
         window.electronAPI.lists.list(),
         window.electronAPI.projectGroups.list(),
       ]);
-
-      set((state) => ({
-        lists,
-        projectGroups,
-        isLoading: false,
-        activeProjectGroupId:
-          state.activeProjectGroupId && projectGroups.some((group) => group.id === state.activeProjectGroupId)
-            ? state.activeProjectGroupId
-            : projectGroups[0]?.id ?? null,
-      }));
+      if(sequence!==listFetchSequence)return;
+      if(revision!==catalogRevision)return get().fetchLists();
+      set((state) => {
+        const groups=groupSequence===groupFetchSequence?projectGroups:state.projectGroups;
+        return {
+          lists,
+          projectGroups:groups,
+          isLoading: false,
+          activeProjectGroupId:
+            state.activeProjectGroupId && groups.some((group) => group.id === state.activeProjectGroupId)
+              ? state.activeProjectGroupId
+              : groups[0]?.id ?? null,
+        };
+      });
     } catch (error) {
-      set({ isLoading: false, error: '项目列表加载失败，请重试。' });
+      if(sequence===listFetchSequence)set({ isLoading: false, error: '项目列表加载失败，请重试。' });
     }
   },
 
   fetchProjectGroups: async () => {
+    const sequence=++groupFetchSequence,revision=catalogRevision;
     try {
       const projectGroups = await window.electronAPI.projectGroups.list();
+      if(sequence!==groupFetchSequence)return;
+      if(revision!==catalogRevision)return get().fetchProjectGroups();
       set((state) => ({
         projectGroups,
         activeProjectGroupId:
@@ -62,14 +71,16 @@ export const useListStore = create<ListState>((set, get) => ({
             : projectGroups[0]?.id ?? null,
       }));
     } catch (error) {
-      set({ error: '项目组加载失败，请重试。' });
+      if(sequence===groupFetchSequence)set({ error: '项目组加载失败，请重试。' });
     }
   },
 
   createList: async (data: CreateListDto) => {
     const list = await window.electronAPI.lists.create(data);
+    catalogRevision++;
     set((state) => ({
-      lists: [...state.lists, list],
+      lists: [...state.lists.filter(entry=>entry.id!==list.id), list],
+      error:null,
       activeProjectGroupId: list.groupId ?? state.activeProjectGroupId,
     }));
     return list;
@@ -77,6 +88,7 @@ export const useListStore = create<ListState>((set, get) => ({
 
   updateList: async (id: string, data: Partial<List>) => {
     const list = await window.electronAPI.lists.update(id, data);
+    catalogRevision++;
     set((state) => ({
       lists: state.lists.map((entry) => (entry.id === id ? list : entry)),
     }));
@@ -85,6 +97,7 @@ export const useListStore = create<ListState>((set, get) => ({
 
   deleteList: async (id: string) => {
     await window.electronAPI.lists.delete(id);
+    catalogRevision++;
     set((state) => ({
       lists: state.lists.filter((entry) => entry.id !== id),
       activeListId: state.activeListId === id ? null : state.activeListId,
@@ -93,8 +106,10 @@ export const useListStore = create<ListState>((set, get) => ({
 
   createProjectGroup: async (data: CreateProjectGroupDto) => {
     const projectGroup = await window.electronAPI.projectGroups.create(data);
+    catalogRevision++;
     set((state) => ({
-      projectGroups: [...state.projectGroups, projectGroup],
+      projectGroups: [...state.projectGroups.filter(entry=>entry.id!==projectGroup.id), projectGroup],
+      error:null,
       activeProjectGroupId: projectGroup.id,
     }));
     return projectGroup;
@@ -102,6 +117,7 @@ export const useListStore = create<ListState>((set, get) => ({
 
   updateProjectGroup: async (id: string, data: Partial<ProjectGroup>) => {
     const projectGroup = await window.electronAPI.projectGroups.update(id, data);
+    catalogRevision++;
     set((state) => ({
       projectGroups: state.projectGroups.map((entry) => (entry.id === id ? projectGroup : entry)),
     }));
@@ -110,6 +126,7 @@ export const useListStore = create<ListState>((set, get) => ({
 
   deleteProjectGroup: async (id: string) => {
     await window.electronAPI.projectGroups.delete(id);
+    catalogRevision++;
     await get().fetchLists();
     set((state) => ({
       activeProjectGroupId:

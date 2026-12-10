@@ -30,10 +30,17 @@ async function evaluate(expression) {
   if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
   return result.result.value;
 }
+async function pointerClick(selector){
+  const point=await evaluate(`(()=>{const button=document.querySelector(${JSON.stringify(selector)});if(!button||button.disabled)throw Error('Button unavailable');button.scrollIntoView({block:'center'});const r=button.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;if(!button.contains(document.elementFromPoint(x,y)))throw Error('Button blocked: '+document.body.style.pointerEvents);return {x,y};})()`);
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',buttons:1,clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});
+}
 async function until(check, label, timeout = 25000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) { if (await check()) return; await delay(100); }
-  throw new Error('Timed out: ' + label);
+  const detail=socket?await evaluate("JSON.stringify({body:document.body.style.cssText,menus:Array.from(document.querySelectorAll('[role=menu],[role=dialog]')).map(e=>({role:e.getAttribute('role'),state:e.getAttribute('data-state')})),text:document.body.innerText.slice(-1800)})"):'';
+  throw new Error('Timed out: ' + label+' '+detail);
 }
 async function launch() {
   let stderr = '';
@@ -63,6 +70,8 @@ async function launch() {
   await until(() => evaluate("!!document.querySelector('.app-shell') && !!window.electronAPI"), 'packaged UI');
   assert.ok(fs.existsSync(path.join(profile, 'ticklike.db')), 'The application must use the isolated profile');
   assert.equal(await evaluate('window.electronAPI.app.getVersion()'), expectedVersion);
+  await send('Page.bringToFront');
+  await until(()=>evaluate('document.hasFocus()'),'packaged window focus');
 }
 async function quit() {
   // The invocation may be interrupted by normal shutdown after app.quit().
@@ -128,6 +137,20 @@ async function quit() {
   await until(()=>evaluate("!!document.querySelector('.paged-collection')"),'today timeline');
   assert.equal(await evaluate("Array.from(document.querySelectorAll('.timeline-entry')).some(r=>r.textContent.includes('ZIP-end-'))"),false);
   console.log('Actual ZIP screenshot regression passed: yesterday 23:59 and 18:50, neither in today timeline.');
+  for(let index=0;index<5;index++){
+    await pointerClick('[aria-label="新建项目或项目组"]');
+    await until(()=>evaluate("!!document.querySelector('[role=menu][data-state=open]')"),'project menu opened');
+    assert.notEqual(await evaluate('getComputedStyle(document.body).pointerEvents'),'none');
+    // One real click must both dismiss the menu and open task creation.
+    await pointerClick('.workspace-add');
+    await until(()=>evaluate("!!document.querySelector('.quick-dialog [aria-label=新任务标题]')"),'task form after menu');
+    await evaluate(`(()=>{const input=document.querySelector('[aria-label=新任务标题]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'ZIP-create-'+${index});input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await pointerClick('.quick-dialog button[type=submit]');
+    await until(()=>evaluate("!document.querySelector('.quick-dialog')&&getComputedStyle(document.body).pointerEvents!=='none'"),'task saved and pointer lock released');
+    const tasks=await evaluate(`window.electronAPI.tasks.search('ZIP-create-'+${index})`);
+    assert.equal(tasks.filter(t=>t.title==='ZIP-create-'+index).length,1);
+  }
+  console.log('Actual ZIP real-pointer creation passed after menu transitions (5 tasks, no duplicates or pointer locks).');
 
   const created = await evaluate(`(async()=>{
     const tag=await window.electronAPI.tags.create('ZIP 多标签验证','#245CA8');
@@ -150,7 +173,7 @@ async function quit() {
   const report = {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
-    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

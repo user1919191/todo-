@@ -2,8 +2,13 @@ import * as React from 'react';
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
 import { Check, ChevronRight, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { preserveDialogFocus } from './use-menu-state';
 
-const ContextMenu = ContextMenuPrimitive.Root;
+function ContextMenu({modal=false,onOpenChange,...props}:React.ComponentProps<typeof ContextMenuPrimitive.Root>){
+  // ContextMenu.Root owns its open state; dismiss through its content on a
+  // dialog transition, and avoid locking every background button meanwhile.
+  return <ContextMenuPrimitive.Root {...props} modal={modal} onOpenChange={onOpenChange} />;
+}
 const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 const ContextMenuGroup = ContextMenuPrimitive.Group;
 const ContextMenuPortal = ContextMenuPrimitive.Portal;
@@ -49,7 +54,7 @@ ContextMenuSubContent.displayName = ContextMenuPrimitive.SubContent.displayName;
 const ContextMenuContent = React.forwardRef<
   React.ElementRef<typeof ContextMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Content>
->(({ className, ...props }, ref) => (
+>(({ className, onCloseAutoFocus, ...props }, ref) => (
   <ContextMenuPrimitive.Portal>
     <ContextMenuPrimitive.Content
       ref={ref}
@@ -58,6 +63,7 @@ const ContextMenuContent = React.forwardRef<
         className
       )}
       {...props}
+      onCloseAutoFocus={event=>{onCloseAutoFocus?.(event);preserveDialogFocus(event);}}
     />
   </ContextMenuPrimitive.Portal>
 ));

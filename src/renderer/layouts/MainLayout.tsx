@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { useLocalDay } from '@/features/tasks/use-workspace-tasks';
 import { isTodayTask } from '@/features/tasks/task-selectors';
 import { cn } from '@/lib/utils';
+import { restoreFocusIfIdle } from '@/components/ui/use-menu-state';
 const TaskDetail = lazy(() => import('@/features/tasks/components/TaskDetail').then(m => ({ default: m.TaskDetail })));
 const QuickAdd = lazy(() => import('@/features/tasks/components/QuickAdd').then(m => ({ default: m.QuickAdd })));
 const SearchPanel = lazy(() => import('@/features/tasks/components/SearchPanel').then(m => ({ default: m.SearchPanel })));
@@ -154,7 +155,7 @@ export function MainLayout() {
           <DialogContent className="detail-dialog" aria-describedby={undefined}><DialogTitle className="sr-only">任务详情</DialogTitle><Suspense fallback={<p role="status" className="p-6 text-sm">正在打开任务详情…</p>}><TaskDetail key={activeTaskId} mode="inline" /></Suspense></DialogContent>
         </Dialog>
         {quickOpen && <Dialog open onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }}>
-          <DialogContent className="quick-dialog" onPointerDownOutside={event => event.preventDefault()} onCloseAutoFocus={event => { event.preventDefault(); quickTriggerRef.current?.focus(); }}><div className="quick-dialog-heading"><span className="quick-dialog-icon" aria-hidden="true"><Plus size={22} /></span><div><DialogTitle>添加任务</DialogTitle><DialogDescription className="mt-2">先记下来，再一步步完成。</DialogDescription></div></div><Suspense fallback={<p role="status">正在打开任务输入…</p>}><QuickAdd onSavingChange={saving => { quickSaving.current = saving; }} isOpen={true} onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }} /></Suspense></DialogContent>
+          <DialogContent className="quick-dialog" onPointerDownOutside={event => event.preventDefault()} onCloseAutoFocus={event => { event.preventDefault(); restoreFocusIfIdle(quickTriggerRef.current); }}><div className="quick-dialog-heading"><span className="quick-dialog-icon" aria-hidden="true"><Plus size={22} /></span><div><DialogTitle>添加任务</DialogTitle><DialogDescription className="mt-2">先记下来，再一步步完成。</DialogDescription></div></div><Suspense fallback={<p role="status">正在打开任务输入…</p>}><QuickAdd onSavingChange={saving => { quickSaving.current = saving; }} isOpen={true} onOpenChange={open => { if (!open && !quickSaving.current) closeQuick(); }} /></Suspense></DialogContent>
         </Dialog>}
         <Suspense fallback={<div role="status" className="lazy-status">正在打开…</div>}>
           {searchOpen && <SearchPanel />}{pomodoroLoaded.current && <PomodoroTimer />}{settingsOpen && <SettingsDialog />}

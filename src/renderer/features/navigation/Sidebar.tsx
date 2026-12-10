@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Sun, History, Inbox, CalendarDays, Folder, Plus, Search, Settings, Timer, Grid2X2, BarChart3, MoreHorizontal, Trash2, Kanban, GitBranch } from 'lucide-react';
 import { useUIStore } from '@/features/settings/uiStore';
 import { useTaskStore } from '@/features/tasks/store';
@@ -24,17 +24,18 @@ export function Sidebar() {
   const [creating, setCreating] = useState<{ kind: 'group' | 'project'; groupId?: string } | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef=useRef(false);
   const [error, setError] = useState('');
   const counts = useMemo(() => ({ today: tasks.filter(t => isTodayTask(t, today)).length, inbox: tasks.filter(t => t.status === 'todo').length }), [tasks, today]);
   const sections = [...groups.map(g => ({ ...g, projects: lists.filter(l => l.id !== 'inbox' && l.groupId === g.id) })), { id: '__ungrouped__', name: '未分组', color: null, projects: lists.filter(l => l.id !== 'inbox' && !l.groupId) }].filter(g => g.id !== '__ungrouped__' || g.projects.length);
   const beginCreate = (kind: 'group' | 'project', groupId?: string) => { setCreating({ kind, groupId }); setName(''); setError(''); };
   const create = async (event: React.FormEvent) => {
-    event.preventDefault(); if (!creating || busy || !name.trim()) return; setBusy(true); setError('');
+    event.preventDefault(); if (!creating || busyRef.current || !name.trim()) return; busyRef.current=true;setBusy(true); setError('');
     try {
       if (creating.kind === 'group') { const group = await useListStore.getState().createProjectGroup({ name: name.trim() }); setExpanded(s => ({ ...s, [group.id]: true })); }
       else { const list = await useListStore.getState().createList({ name: name.trim(), groupId: creating.groupId === '__ungrouped__' ? null : creating.groupId ?? 'default-group' }); useListStore.getState().setActiveList(list.id); navigate('list'); }
       setCreating(null); setName('');
-    } catch { setError('未能创建，请重试。'); } finally { setBusy(false); }
+    } catch { setError('未能创建，名称已保留，请重试。'); } finally { busyRef.current=false;setBusy(false); }
   };
   const remove = async (kind: 'project' | 'group', id: string, label: string) => {
     if (!window.confirm(kind === 'project' ? '删除项目“' + label + '”？项目本身无法恢复，其中任务移入回收站，恢复后归入收件箱。' : '删除项目组“' + label + '”？其中项目将移到默认项目组。')) return;

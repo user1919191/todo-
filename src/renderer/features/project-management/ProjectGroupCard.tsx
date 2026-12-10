@@ -21,7 +21,7 @@ interface ProjectGroupCardProps {
   onMoveGroup: (id: string, direction: -1 | 1) => void;
   onRequestDelete: (card: GroupCard) => void;
   onMoveList: (listId: string, groupId: string | null) => void;
-  onAddList: (groupId: string | null, name: string) => void;
+  onAddList: (groupId: string | null, name: string) => Promise<boolean>;
   onOpenList: (listId: string) => void;
   onJump: (card: GroupCard) => void;
 }
@@ -42,6 +42,17 @@ export default function ProjectGroupCard(props: ProjectGroupCardProps) {
   const [adding, setAdding] = useState(false);
   const [addName, setAddName] = useState('');
   const cardRef = useRef<HTMLElement>(null);
+  const addingRef=useRef(false);
+  const submitProject=async()=>{
+    const value=addName.trim();
+    if(!value||busy||addingRef.current)return;
+    addingRef.current=true;
+    try{
+      if(await onAddList(card.isUngrouped?null:card.id,value)){
+        setAddName('');setAdding(false);
+      }
+    }finally{addingRef.current=false;}
+  };
 
   useEffect(() => {
     setDraft(card.name);
@@ -260,11 +271,7 @@ export default function ProjectGroupCard(props: ProjectGroupCardProps) {
               if (event.nativeEvent.isComposing) return;
               if (event.key === 'Enter') {
                 event.preventDefault();
-                const value = addName.trim();
-                if (!value) return;
-                setAddName('');
-                setAdding(false);
-                onAddList(card.isUngrouped ? null : card.id, value);
+                void submitProject();
               }
               if (event.key === 'Escape') {
                 setAddName('');
@@ -275,13 +282,7 @@ export default function ProjectGroupCard(props: ProjectGroupCardProps) {
           <button
             type="button"
             disabled={busy || !addName.trim()}
-            onClick={() => {
-              const value = addName.trim();
-              if (!value) return;
-              setAddName('');
-              setAdding(false);
-              onAddList(card.id, value);
-            }}
+            onClick={() => void submitProject()}
           >
             添加
           </button>

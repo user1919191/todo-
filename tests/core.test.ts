@@ -37,6 +37,7 @@ import { taskRepo } from '../src/main/db/repositories/tasks.repo';
 import { localDay, selectScope, isTodayTask, needsReschedule, isTodayBoardTask } from '../src/renderer/features/tasks/task-selectors';
 import { buildCalendarIndex } from '../src/renderer/features/calendar/calendar-index';
 import { useTaskStore } from '../src/renderer/features/tasks/store';
+import { useListStore } from '../src/renderer/features/navigation/listStore';
 import { upgradeTaskTimeSnapshot } from '../src/main/db/schema-task-time';
 import type { Task } from '../types/models';
 const dataPath = (globalThis as any).__TEST_DATA_PATH__;
@@ -412,6 +413,31 @@ test('过期加载不能覆盖较新的任务，修改串行保持输入顺序',
   await Promise.all([useTaskStore.getState().updateTask('a', { title: '第一版' }), useTaskStore.getState().updateTask('a', { title: '第二版' })]);
   assert.equal(useTaskStore.getState().tasks[0].title, '第二版');
 });
+test('过期项目加载不会抹掉刚创建的项目与项目组，刷新不重复追加',async()=>{
+  const savedWindow=(globalThis as any).window;
+  let resolveLists!:(value:any[])=>void,resolveGroups!:(value:any[])=>void;
+  let listCalls=0,groupCalls=0;
+  const project={id:'race-project',name:'新项目',groupId:'race-group'} as any;
+  const group={id:'race-group',name:'新项目组'} as any;
+  (globalThis as any).window={electronAPI:{
+    lists:{list:()=>++listCalls===1?new Promise(r=>resolveLists=r):Promise.resolve([project]),create:async()=>project},
+    projectGroups:{list:()=>++groupCalls===1?new Promise(r=>resolveGroups=r):Promise.resolve([group]),create:async()=>group},
+  }};
+  try{
+    useListStore.setState({lists:[],projectGroups:[]});
+    const pending=useListStore.getState().fetchLists();
+    await useListStore.getState().createProjectGroup({name:group.name});
+    await useListStore.getState().createList({name:project.name,groupId:group.id});
+    resolveLists([]);resolveGroups([]);await pending;
+    assert.deepEqual(useListStore.getState().lists.map(p=>p.id),[project.id]);
+    assert.deepEqual(useListStore.getState().projectGroups.map(g=>g.id),[group.id]);
+    assert.equal(useListStore.getState().activeProjectGroupId,group.id);
+    assert.equal(useListStore.getState().isLoading,false);
+    await useListStore.getState().fetchLists();
+    assert.equal(useListStore.getState().lists.length,1);
+  }finally{(globalThis as any).window=savedWindow;}
+});
+
 after(() => { closeDatabase(); });
 
 test('四象限仅调整重要性时保留已有截止时间', () => {

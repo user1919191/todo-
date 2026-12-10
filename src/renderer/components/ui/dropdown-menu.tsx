@@ -2,8 +2,12 @@ import * as React from 'react';
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronRight, Circle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useMenuState, preserveDialogFocus } from './use-menu-state';
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+function DropdownMenu({modal=false,...props}:React.ComponentProps<typeof DropdownMenuPrimitive.Root>){
+  const state=useMenuState(props);
+  return <DropdownMenuPrimitive.Root {...props} {...state} modal={modal} />;
+}
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 const DropdownMenuGroup = DropdownMenuPrimitive.Group;
 const DropdownMenuPortal = DropdownMenuPrimitive.Portal;
@@ -49,7 +53,7 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) => (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
@@ -59,6 +63,7 @@ const DropdownMenuContent = React.forwardRef<
         className
       )}
       {...props}
+      onCloseAutoFocus={event=>{onCloseAutoFocus?.(event);preserveDialogFocus(event);}}
     />
   </DropdownMenuPrimitive.Portal>
 ));

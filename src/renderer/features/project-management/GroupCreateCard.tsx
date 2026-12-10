@@ -3,7 +3,7 @@ import ColorSwatches, { GROUP_COLORS } from './ColorSwatches';
 
 interface GroupCreateCardProps {
   busy: boolean;
-  onCreate: (name: string, color: string) => void;
+  onCreate: (name: string, color: string) => Promise<void>;
   onCancel: () => void;
 }
 
@@ -13,8 +13,8 @@ export default function GroupCreateCard({ busy, onCreate, onCancel }: GroupCreat
 
   const submit = () => {
     const value = name.trim();
-    if (!value) return;
-    onCreate(value, color);
+    if (!value||busy) return;
+    void onCreate(value, color);
   };
 
   return (
@@ -43,7 +43,7 @@ export default function GroupCreateCard({ busy, onCreate, onCancel }: GroupCreat
       <ColorSwatches value={color} label="新项目组颜色" disabled={busy} onPick={setColor} />
       <footer className="pset-card-foot">
         <button type="button" className="pset-add" disabled={busy || !name.trim()} onClick={submit}>
-          确认创建
+          {busy?'正在创建…':'确认创建'}
         </button>
         <button type="button" className="pset-jump" disabled={busy} onClick={onCancel}>
           取消

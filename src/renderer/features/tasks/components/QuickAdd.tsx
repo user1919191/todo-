@@ -293,7 +293,9 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         onChange={(event) => setTitle(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
-          if (event.key === 'Escape') {
+          // The enclosing Dialog/Popover owns Escape. Closing here can also
+          // close the task form when a nested picker returns focus to this input.
+          if (event.key === 'Escape' && !isControlled && !isDatePopoverOpen && !isProjectPopoverOpen && !isPriorityPopoverOpen) {
             handleClose();
           }
         }}

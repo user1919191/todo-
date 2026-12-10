@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { Folder, Plus } from 'lucide-react';
 import { useListStore } from '../navigation/listStore';
@@ -31,6 +31,7 @@ export default function ProjectManagement() {
   const [statsError, setStatsError] = useState('');
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
+  const busyRef=useRef(false);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [focus, setFocus] = useState<{ groupId: string; metric: PortfolioMetric } | null>(null);
@@ -68,13 +69,18 @@ export default function ProjectManagement() {
   }, []);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
+    if(busyRef.current)return false;
+    busyRef.current=true;
     setBusy(true);
     setError('');
     try {
       await action();
+      return true;
     } catch (cause) {
       setError(String((cause as Error).message ?? '操作未完成'));
+      return false;
     } finally {
+      busyRef.current=false;
       setBusy(false);
     }
   }, []);
@@ -215,9 +221,9 @@ export default function ProjectManagement() {
               <GroupCreateCard
                 busy={busy}
                 onCancel={() => setCreating(false)}
-                onCreate={(name, color) => {
-                  setCreating(false);
-                  void run(() => useListStore.getState().createProjectGroup({ name, color }));
+                onCreate={async (name, color) => {
+                  const saved=await run(() => useListStore.getState().createProjectGroup({ name, color }));
+                  if(saved)setCreating(false);
                 }}
               />
             )}
@@ -246,7 +252,7 @@ export default function ProjectManagement() {
                 onMoveGroup={moveGroup}
                 onRequestDelete={setPendingDelete}
                 onMoveList={moveList}
-                onAddList={(groupId, name) => void run(() => useListStore.getState().createList({ name, groupId }))}
+                onAddList={(groupId, name) => run(() => useListStore.getState().createList({ name, groupId }))}
                 onOpenList={(listId) => {
                   useListStore.getState().setActiveList(listId);
                   useUIStore.getState().setCurrentView('list');
