@@ -53,20 +53,35 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, onCloseAutoFocus, ...props }, ref) => (
+>(({ className, sideOffset = 4, onCloseAutoFocus, onPointerDownOutside, ...props }, ref) => {
+  const contentRef=React.useRef<HTMLDivElement|null>(null);
+  const composedRef=React.useCallback((node:HTMLDivElement|null)=>{
+    contentRef.current=node;
+    if(typeof ref==='function')ref(node);else if(ref)ref.current=node;
+  },[ref]);
+  return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
-      ref={ref}
+      ref={composedRef}
       sideOffset={sideOffset}
       className={cn(
         'z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2',
         className
       )}
       {...props}
+      onPointerDownOutside={event=>{
+        onPointerDownOutside?.(event);
+        const content=contentRef.current;
+        const target=event.detail.originalEvent.target;
+        const trigger=target instanceof Element?target.closest('[aria-haspopup="menu"]'):null;
+        // During exit animation the old dismissable layer can still receive
+        // the click that reopens its trigger. The trigger owns that toggle.
+        if(trigger?.id&&trigger.id===content?.getAttribute('aria-labelledby'))event.preventDefault();
+      }}
       onCloseAutoFocus={event=>{onCloseAutoFocus?.(event);preserveDialogFocus(event);}}
     />
   </DropdownMenuPrimitive.Portal>
-));
+);});
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
 const DropdownMenuItem = React.forwardRef<

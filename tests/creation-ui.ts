@@ -14,6 +14,11 @@ export async function runCreationUI({window,evaluate,until,click,screenshot,poin
   await click('今天');
   for(let i=0;i<8;i++){
     await pointerClick('[aria-label=新建项目或项目组]');await until("!!document.querySelector('[role=menu]')");
+    // Reopen before the exit animation has finished. The old outside-click
+    // listener must not immediately dismiss the newly opened menu.
+    await pointerClick('[aria-label=新建项目或项目组]');
+    await pointerClick('[aria-label=新建项目或项目组]');
+    await until("!!document.querySelector('[role=menu][data-state=open]')");
     // Global quick-add can open while a menu is still modal (keyboard/tray).
     await press('n');await until("!!document.querySelector('.quick-dialog')");
     await evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
