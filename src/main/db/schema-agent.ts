@@ -1,4 +1,6 @@
 export const AGENT_MIGRATION = '007_local_agent';
+// Preserve the historical schema for upgrades and old journal replay. Migration
+// 011 removes the retired delivery table after replay and during backup import.
 export const AGENT_SQL = `
 CREATE TABLE agent_runs (request_id TEXT PRIMARY KEY, request_hash TEXT NOT NULL, state TEXT NOT NULL, started_at TEXT NOT NULL, completed_at TEXT);
 CREATE TABLE agent_operations (operation_id TEXT PRIMARY KEY, request_hash TEXT NOT NULL, result_json TEXT NOT NULL, created_at TEXT NOT NULL);

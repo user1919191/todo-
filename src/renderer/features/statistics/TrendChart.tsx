@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { bucketLabel, bucketWeekday, lineSegments, WEEKDAY_LABEL, type TrendPointView } from './statisticsDerive';
 
 interface TrendChartProps {
+  planMode?: boolean;
   points: TrendPointView[];
   max: number;
   selectedDay: string | null;
@@ -18,7 +19,7 @@ const PLOT_TOP = 12;
 const PLOT_BOTTOM = 150;
 const LABEL_Y = 166;
 
-export default function TrendChart({ points, max, selectedDay, hint, busy, summary, onPickDay }: TrendChartProps) {
+export default function TrendChart({ planMode, points, max, selectedDay, hint, busy, summary, onPickDay }: TrendChartProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   const [hover, setHover] = useState<number | null>(null);
@@ -40,7 +41,7 @@ export default function TrendChart({ points, max, selectedDay, hint, busy, summa
   const step = count > 1 ? plotWidth / (count - 1) : plotWidth;
   const xOf = (index: number) => (count > 1 ? PLOT_LEFT + index * step : PLOT_LEFT + plotWidth / 2);
   const yOf = (value: number) => PLOT_BOTTOM - (value / max) * (PLOT_BOTTOM - PLOT_TOP);
-  const ticks = [0, Math.ceil(max / 2), max];
+  const ticks = [...new Set([0, Math.ceil(max / 2), max])];
 
   const createdSegments = lineSegments(
     points.map((point) => (point.state === 'value' ? point.created : null)),
@@ -61,12 +62,12 @@ export default function TrendChart({ points, max, selectedDay, hint, busy, summa
   return (
     <section className="stat-card">
       <div className="stat-card-head">
-        <span>新增与完成趋势</span>
+        <span>{planMode?'计划任务与完成趋势':'创建与实际完成趋势'}</span>
         {hint && <span className="stat-card-hint">{hint}</span>}
         <span className="stat-legend">
           <span>
             <i className="is-created" />
-            新增
+            {planMode?'计划任务':'创建'}
           </span>
           <span>
             <i className="is-completed" />
@@ -80,7 +81,7 @@ export default function TrendChart({ points, max, selectedDay, hint, busy, summa
       </div>
       <p className="stat-sr-only">{summary}</p>
       <div className="stat-plot" ref={wrapRef}>
-        <svg viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label="新增与完成任务趋势折线图">
+        <svg viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={planMode?'计划任务与完成趋势折线图':'创建与实际完成趋势折线图'}>
           <text className="stat-axis-label" x={PLOT_LEFT - 6} y={6} textAnchor="end">
             件
           </text>
@@ -110,8 +111,8 @@ export default function TrendChart({ points, max, selectedDay, hint, busy, summa
           {points.map((point, index) =>
             point.state === 'value' ? (
               <g key={point.key}>
-                <circle className={`stat-dot-created${selectedDay === point.key ? ' is-selected' : ''}`} cx={xOf(index)} cy={yOf(point.created ?? 0)} r={3} />
-                <circle className={`stat-dot-completed${selectedDay === point.key ? ' is-selected' : ''}`} cx={xOf(index)} cy={yOf(point.completed ?? 0)} r={3} />
+                <circle visibility={point.created===null?'hidden':undefined} className={`stat-dot-created${selectedDay === point.key ? ' is-selected' : ''}`} cx={xOf(index)} cy={yOf(point.created ?? 0)} r={3} />
+                <circle visibility={point.completed===null?'hidden':undefined} className={`stat-dot-completed${selectedDay === point.key ? ' is-selected' : ''}`} cx={xOf(index)} cy={yOf(point.completed ?? 0)} r={3} />
               </g>
             ) : null
           )}

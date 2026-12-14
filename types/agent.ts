@@ -17,10 +17,6 @@ export interface AgentSettings {
   shortcut?: string; shortcutError?: string;
   providers: ProviderProfile[]; models: AgentModel[];
 }
-export interface WebhookSettings {
-  enabled: boolean; configured?: boolean; url?: string; secret?: string;
-  stagger: boolean; version: string;
-}
 export interface AgentMessage { role: 'user' | 'assistant'; text: string; results?: ToolResult[] }
 export interface ToolResult { name: string; operationId: string; data?: any; error?: string; undoToken?: string }
 export interface AgentState { messages: AgentMessage[]; running: boolean; model: string; conversationId?:string; requestId?: string; historyError?:string; usage?: {input:number;output:number;estimated?:boolean;cost?:number|null} }
@@ -39,10 +35,6 @@ export interface AgentAPI {
   saveSettings(value: AgentSettings): Promise<AgentSettings>;
   testModel(): Promise<string>;
   models(providerId: string): Promise<string[]>;
-  webhook(): Promise<WebhookSettings>;
-  saveWebhook(value: WebhookSettings): Promise<WebhookSettings>;
-  testWebhook(): Promise<string>;
-  deliveries(): Promise<any[]>;
   state(): Promise<AgentState>;
   send(text: string, requestId: string): Promise<void>;
   stop(): Promise<void>;

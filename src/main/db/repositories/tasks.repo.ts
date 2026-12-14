@@ -1,4 +1,4 @@
-import { validatePlanning, setPredecessor, validatePredecessor, assertDependencyConfirmation } from './task-planning';
+import { validatePlanning, setPredecessors, validatePredecessors, assertDependencyConfirmation, dependencyRevision, getPredecessorIds } from './task-planning';
 import { settleTaskFocus } from './task-focus';
 import { normalizeTimestamp } from '../../../../types/validation';
 import { taskBulkRepo } from './task-bulk.repo';
@@ -73,7 +73,8 @@ export const taskRepo = {
       [id, data.listId, data.title, data.notes || null, data.priority || 0, data.startDate || null, data.dueDate || null, data.plannedDate || null, sortOrder, now, now, data.estimatedMinutes ?? null, data.workflowStage ?? 'todo', sortOrder,data.workStartedAt??null,data.workEndedAt??null]
     );
 
-    if (data.predecessorId) setPredecessor(id, data.predecessorId);
+    setPredecessors(id, data.predecessorIds ?? (data.predecessorId ? [data.predecessorId] : []));
+    for (const [index, subtask] of (data.subtasks ?? []).entries()) dbRun('INSERT INTO subtasks(id,task_id,title,is_done,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?)', [uuidv4(),id,subtask.title.trim(),Number(subtask.isDone),index,now,now]);
     if (data.tags && data.tags.length > 0) {
       for (const tagId of data.tags) {
         dbRun('INSERT OR IGNORE INTO task_tags (task_id, tag_id) VALUES (?, ?)', [id, tagId]);
@@ -107,7 +108,9 @@ export const taskRepo = {
     validateWorkInterval(data.workStartedAt===undefined?existingTask.work_started_at:data.workStartedAt,data.workEndedAt===undefined?existingTask.work_ended_at:data.workEndedAt);
 
     assertDependencyConfirmation([id], data);
-    if (data.predecessorId !== undefined) validatePredecessor(id, data.predecessorId);
+    const predecessors = data.predecessorIds ?? (data.predecessorId !== undefined ? (data.predecessorId ? [data.predecessorId] : []) : undefined);
+    if (predecessors !== undefined) validatePredecessors(id, predecessors);
+    if (data.expectedDependencyRevision !== undefined && data.expectedDependencyRevision !== dependencyRevision(getPredecessorIds(id))) throw new Error('前置关系已修改，请刷新后重试');
     const now = new Date().toISOString();
     const updates: string[] = ['updated_at = ?'];
     const params: any[] = [now];
@@ -172,7 +175,7 @@ export const taskRepo = {
     params.push(id);
     dbTransaction(() => {
       dbRun(`UPDATE tasks SET ${updates.join(', ')} WHERE id = ?`, params);
-      if (data.predecessorId !== undefined) setPredecessor(id, data.predecessorId);
+      if (predecessors !== undefined) setPredecessors(id, predecessors);
       if (data.tags !== undefined) {
         dbRun('DELETE FROM task_tags WHERE task_id = ?', [id]);
         for (const tagId of new Set(data.tags)) dbRun('INSERT INTO task_tags (task_id, tag_id) VALUES (?, ?)', [id, tagId]);
@@ -215,6 +218,8 @@ export const taskRepo = {
 function validateTaskFields(data: CreateTaskDto | UpdateTaskDto) {
   validateWorkInterval(data.workStartedAt,data.workEndedAt);
   if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 1000 || data.tags.some(tagId => typeof tagId !== 'string' || !dbGet('SELECT id FROM tags WHERE id = ?', [tagId])))) throw new Error('标签不存在或参数无效');
+  if (data.predecessorIds !== undefined && data.predecessorId !== undefined) throw new Error('前置关系已修改，请刷新后重试');
+  if ('subtasks' in data && data.subtasks !== undefined && (!Array.isArray(data.subtasks) || data.subtasks.length > 1000 || data.subtasks.some(s => typeof s.title !== 'string' || !s.title.trim() || s.title.length > 10000 || typeof s.isDone !== 'boolean' || !Number.isSafeInteger(s.sortOrder) || s.sortOrder < 0))) throw new Error('子任务参数无效');
   validatePlanning(data);
   validatePlannedDate(data.plannedDate);
   if (data.title !== undefined && (typeof data.title !== 'string' || !data.title.trim())) throw new Error('任务标题不能为空');

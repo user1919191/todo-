@@ -1,7 +1,12 @@
 import { buildTaskExport } from '../src/main/data-export/service';
+import { buildFlowGraph } from '../src/shared/task-graph';
+import { layoutFlowDag } from '../src/renderer/features/task-flow/flowLayout';
+import { upgradeTaskDag } from '../src/main/db/schema-task-dag';
+import { projectGroupRepo } from '../src/main/db/repositories/project-groups.repo';
+import { buildGroupDistribution } from '../src/renderer/features/statistics/statisticsDerive';
 import { moveOnBoard, taskFlow } from '../src/main/db/repositories/task-board';
 import { dependencyRisk } from '../src/main/db/repositories/task-planning';
-import { queryStatistics } from '../src/main/services/statistics';
+import { queryStatistics, refreshStatisticsSnapshots } from '../src/main/services/statistics';
 import { snapshotTask } from '../src/main/db/history';
 import { dayStart, periodDays } from '../src/main/services/local-time';
 import { createDraftMap } from '../src/renderer/features/tasks/draft-storage';
@@ -12,7 +17,7 @@ import { scanUnusedAttachments, cleanupUnusedAttachments } from '../src/main/mai
 import { usePomodoroStore } from '../src/renderer/features/pomodoro/pomodoroStore';
 import { MinuteWheel } from '../src/main/scheduler/minute-wheel';
 import { recoverFocus, stopFocus,focusCommand } from '../src/main/services/focus';
-import { flushDatabase, getSaveStatus, exportDatabaseSnapshot, replaceDatabaseSnapshot } from '../src/main/db/client';
+import { flushDatabase, getSaveStatus, exportDatabaseSnapshot, replaceDatabaseSnapshot, lockDatabaseWrites } from '../src/main/db/client';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { exportBackup, inspectBackup, restoreBackup } from '../src/main/backup/service';
 import { recordUndo, undoTaskChange, clearUndo } from '../src/main/db/repositories/task-undo';
@@ -42,6 +47,88 @@ import { upgradeTaskTimeSnapshot } from '../src/main/db/schema-task-time';
 import type { Task } from '../types/models';
 const dataPath = (globalThis as any).__TEST_DATA_PATH__;
 const today = '2026-09-09';
+
+test('DAG 迁移保留旧边、支持多前置与外键、可重复执行，异常循环回滚',async()=>{
+ const SQL=await initSqlJs();
+ function legacy(){const database=new SQL.Database();database.exec("PRAGMA foreign_keys=ON;CREATE TABLE migrations(name TEXT PRIMARY KEY);CREATE TABLE tasks(id TEXT PRIMARY KEY);INSERT INTO tasks VALUES ('a'),('b'),('c');CREATE TABLE task_dependencies(task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,predecessor_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,created_at TEXT NOT NULL);INSERT INTO task_dependencies VALUES ('b','a','old');");return database;}
+ const database=legacy();
+ try{upgradeTaskDag(database);upgradeTaskDag(database);database.run("INSERT INTO task_dependencies VALUES ('b','c','new')");assert.equal(database.exec('SELECT COUNT(*) FROM task_dependencies')[0].values[0][0],2);database.run("DELETE FROM tasks WHERE id='c'");assert.deepEqual(database.exec('SELECT task_id,predecessor_id,created_at FROM task_dependencies')[0].values,[['b','a','old']]);assert.equal(database.exec('PRAGMA foreign_key_check').length,0);}finally{database.close();}
+ const invalid=legacy();try{invalid.run("INSERT INTO task_dependencies VALUES ('a','b','cycle')");assert.throws(()=>upgradeTaskDag(invalid),/循环/);assert.equal(invalid.exec('SELECT COUNT(*) FROM task_dependencies')[0].values[0][0],2);assert.equal(invalid.exec('SELECT * FROM migrations').length,0);}finally{invalid.close();}
+});
+
+test('多前置 DAG：汇合去重、全前置风险、循环拒绝、关系版本与创建子任务原子性',async()=>{
+ await initDatabase(dataPath);
+ const project=listRepo.create({name:'DAG 专项'});
+ const a=taskRepo.create({listId:project.id,title:'A'}), b=taskRepo.create({listId:project.id,title:'B'});
+ const c=taskRepo.create({listId:project.id,title:'C',predecessorIds:[a.id,b.id],subtasks:[{title:'内部步骤',isDone:true,sortOrder:0}]});
+ const d=taskRepo.create({listId:project.id,title:'D',predecessorIds:[a.id,c.id]});
+ assert.deepEqual(new Set(c.predecessorIds),new Set([a.id,b.id]));assert.equal(c.subtasks?.[0].isDone,true);
+ assert.equal(dependencyRisk([c.id],{status:'done'}).warnings.length,2);
+ assert.throws(()=>taskRepo.update(a.id,{predecessorIds:[d.id]}),/循环/);
+ assert.throws(()=>taskRepo.update(c.id,{predecessorIds:[a.id,a.id]}),/重复/);
+ assert.throws(()=>taskRepo.update(c.id,{predecessorIds:[c.id]}),/循环/);
+ assert.throws(()=>taskRepo.update(c.id,{predecessorIds:[],expectedDependencyRevision:'stale'}),/刷新/);
+ const previous=taskRepo.findById(c.id)!;
+ const next=taskRepo.update(c.id,{predecessorIds:[b.id],expectedDependencyRevision:previous.dependencyRevision});
+ const undo=recordUndo([previous],[next])!;undoTaskChange(undo.token);
+ assert.deepEqual(new Set(taskRepo.findById(c.id)!.predecessorIds),new Set([a.id,b.id]));
+ const count=dbGet('SELECT COUNT(*) AS n FROM tasks').n;
+ assert.throws(()=>taskRepo.create({listId:project.id,title:'必须回滚',predecessorIds:[a.id,'missing'],subtasks:[{title:'不应存在',isDone:false,sortOrder:0}]}));
+ assert.equal(dbGet('SELECT COUNT(*) AS n FROM tasks').n,count);
+ const graph=buildFlowGraph(taskFlow({rootId:c.id}).tasks);
+ assert.equal(graph.chains.length,1);assert.equal(graph.chains[0].stepCount,4);assert.equal(graph.chains[0].mergeCount,2);
+ const layout=await layoutFlowDag(graph.chains[0],new Map([[c.id,250]]),248);
+ assert.equal(layout.positions.length,4);assert.equal(layout.edges.length,4);
+ for(const source of layout.positions)for(const target of layout.positions)if(source!==target)assert.ok(source.x+source.width<=target.x||target.x+target.width<=source.x||source.y+source.height<=target.y||target.y+target.height<=source.y);
+ const exported=JSON.parse((await buildTaskExport({ids:[d.id],includeAttachments:false},'test','UTC')).json);
+ assert.equal(exported.version,2);assert.equal(exported.tasks.length,4);
+ const risk=dependencyRisk([c.id],{status:'done'});
+ taskRepo.update(a.id,{status:'done'});taskRepo.update(b.id,{status:'done'});
+ assert.equal(dependencyRisk([c.id],{status:'done'}).warnings.length,0);
+ assert.notEqual(risk.token,dependencyRisk([c.id],{status:'done'}).token);
+ taskRepo.update(c.id,{status:'done'});taskRepo.update(d.id,{status:'done'});
+ const external=listRepo.create({name:'归档前置项目'}),parent=taskRepo.create({listId:external.id,title:'已完成但将归档的前置'});
+ taskRepo.update(parent.id,{status:'done'});
+ const successor=taskRepo.create({listId:project.id,title:'归档前置后续',predecessorIds:[parent.id]});
+ listRepo.update(external.id,{isArchived:true});
+ assert.equal(dependencyRisk([successor.id],{status:'done'}).warnings.length,1);
+ const unavailableGraph=buildFlowGraph(taskFlow({rootId:successor.id}).tasks);
+ assert.ok(unavailableGraph.chains[0].nodes?.find(n=>n.task.id===successor.id)?.blocked);
+ assert.ok(unavailableGraph.chains[0].nodes?.find(n=>n.task.id===parent.id)?.task.listArchived);
+ assert.throws(()=>taskRepo.create({listId:project.id,title:'不能新关联归档前置',predecessorIds:[parent.id]}),/归档/);
+});
+
+test('计划统计统一集合：17=14完成+2取消+1未完成，未来计划、真实完成与组筛选可对账',()=>{
+ const project=listRepo.create({name:'计划对账专项'}),now=new Date('2026-12-10T12:00:00Z');
+ const tasks=Array.from({length:17},(_,i)=>taskRepo.create({listId:project.id,title:'计划'+i,plannedDate:i===16?'2026-12-12':'2026-12-08'}));
+ for(const task of tasks.slice(0,14))taskRepo.update(task.id,{status:'done',restoreCompletedAt:'2026-12-09T15:00:00Z',dueDate:'2026-12-30T00:00:00Z'});
+ for(const task of tasks.slice(14,16))taskRepo.update(task.id,{status:'canceled'});
+ const query={mode:'week' as const,date:'2026-12-10',timeZone:'UTC',listId:project.id,basis:'plan' as const};
+ const result=queryStatistics(query,now);
+ assert.equal(result.plan?.plannedTotal,17);assert.equal(result.plan?.completedInPlan,14);assert.equal(result.plan?.canceledInPlan,2);assert.equal(result.plan?.unfinishedInPlan,1);assert.equal(result.plan?.planCompletionRate,14/15);
+ assert.equal(result.trends.reduce((sum,p)=>sum+(p.created??0),0),17);assert.equal(result.trends.reduce((sum,p)=>sum+(p.completed??0),0),14);
+ assert.equal(result.trends.find(p=>p.key==='2026-12-12')?.created,1);
+ const categoryIds=Object.values(result.plan!.categories).flat().map(t=>t.id);assert.equal(new Set(categoryIds).size,17);
+ const actual=queryStatistics({...query,basis:'actual'},now);
+ assert.equal(actual.completed,14);assert.equal(actual.trends.find(p=>p.key==='2026-12-09')?.completed,14);assert.equal(actual.trends.find(p=>p.key==='2026-12-12')?.completed,null);
+ taskRepo.update(tasks[16].id,{plannedDate:'2026-12-20'});
+ assert.equal(queryStatistics(query,now).plan?.plannedTotal,16);
+ const unplanned=taskRepo.create({listId:project.id,title:'未安排'});
+ assert.ok(queryStatistics(query,now).plan?.unplanned.some(t=>t.id===unplanned.id));
+ for(const task of tasks.slice(14,16))taskRepo.update(task.id,{status:'todo'});
+ taskRepo.update(tasks[16].id,{plannedDate:'2026-12-08',workflowStage:'doing',dueDate:'2026-12-01T12:00:00Z'});
+ const second=queryStatistics(query,now);assert.equal(second.rate,14/17);assert.equal(second.plan?.categories.overdue.length,1);assert.equal(second.plan?.categories.doing.length,0);
+});
+
+test('计划统计按项目组 ID 筛选，同名项目组不合并，不把子任务重复计数',()=>{
+ const groups=[projectGroupRepo.create({name:'同名组'}),projectGroupRepo.create({name:'同名组'})];
+ const projects=groups.map(group=>listRepo.create({name:'同名项目',groupId:group.id}));
+ for(const project of projects){const task=taskRepo.create({listId:project.id,title:'组内任务',plannedDate:'2026-12-08',subtasks:[{title:'不作为任务计数',isDone:false,sortOrder:0}]});taskRepo.update(task.id,{status:'done',restoreCompletedAt:'2026-12-09T00:00:00Z'});}
+ const query={basis:'plan' as const,mode:'week' as const,date:'2026-12-10',timeZone:'UTC'},now=new Date('2026-12-10T12:00:00Z');
+ for(const group of groups){const result=queryStatistics({...query,groupId:group.id},now);assert.equal(result.created,1);assert.equal(result.completed,1);assert.equal(result.trends.reduce((sum,p)=>sum+(p.created??0),0),1);}
+ const distribution=buildGroupDistribution(queryStatistics(query,now));
+ assert.ok(groups.every(group=>distribution.some(bucket=>bucket.key===group.id&&bucket.count===1)));
+});
 
 test('今日专注统计：任务预估与番茄独立累加，不清空或覆盖预估，支持列表和批量及看板',async()=>{
   await initDatabase(dataPath);
@@ -141,7 +228,7 @@ test('当日看板直接读取任务表，完成后的名称、项目和预估�
   assert.equal(reopened.board.estimatedSeconds,50*60);
 });
 
-test('昨日直接读取最新任务，编辑同步至小结和周月统计，跨日后使用历史',()=>{
+test('最近七天读取最新任务，编辑同步至小结和周月统计，前天仍实时',()=>{
   const project=listRepo.create({name:'昨日动态专项'}),other=listRepo.create({name:'昨日新归属'});
   const item=taskRepo.create({title:'昨日原名称',listId:project.id,plannedDate:'2026-09-08',estimatedMinutes:10});
   dbRun('UPDATE tasks SET created_at=?,status=?,completed_at=? WHERE id=?',['2026-09-07T01:00:00Z','done','2026-09-08T07:00:00Z',item.id]);
@@ -165,9 +252,9 @@ test('昨日直接读取最新任务，编辑同步至小结和周月统计，�
       assert.equal(mixed.tasks.completed.find(t=>t.id===item.id)?.title,'昨日已改名称');
       assert.equal(mixed.trends.find(t=>t.key==='2026-09-08')?.completed,1);
     }
-    const historical=queryStatistics({...query,listId:project.id},new Date('2026-09-10T12:00:00Z'));
-    assert.equal(historical.tasks.completed[0].title,'昨日原名称');
-    assert.equal(historical.daily.totalSeconds,10*60);
+    const historical=queryStatistics(query,new Date('2026-09-10T12:00:00Z'));
+    assert.equal(historical.tasks.completed[0].title,'昨日已改名称');
+    assert.equal(historical.daily.totalSeconds,40*60);
   }
   taskRepo.update(item.id,{status:'todo',plannedDate:'2026-09-08',estimatedMinutes:50});
   const query={mode:'day' as const,date:'2026-09-08',timeZone:'Asia/Shanghai',listId:other.id};
@@ -207,7 +294,7 @@ test('今天补录昨日任务即时计入完成、未完成、耗时和趋势�
   const updated=queryStatistics(query,clock);
   assert.equal(updated.tasks.completed[0].title,'补录后继续改名');assert.equal(updated.daily.totalSeconds,250*60);
   const historical=queryStatistics(query,new Date('2026-12-11T04:00:00Z'));
-  assert.equal(historical.completed,0);assert.equal(historical.daily.unfinished.length,0);
+  assert.equal(historical.completed,1);assert.equal(historical.daily.unfinished.length,2);
 });
 
 test('小结、看板与时间线统一截止优先，跨日归属、时间标签、排序及预计区间一致',()=>{
@@ -920,7 +1007,7 @@ test('恢复没有历史元数据的旧快照后立即建立基线', async () =>
   closeDatabase();
 });
 
-test('前天小结保留日终状态、13至15点预计区间、跨午夜裁剪与真实专注暂停', async () => {
+test('前天小结使用最新状态、13至15点预计区间、跨午夜裁剪与真实专注暂停', async () => {
   await initDatabase(dataPath);
   const project=listRepo.create({name:'昨日区间测试',groupId:'default-group'});
   const complete=taskRepo.create({title:'两小时任务',listId:project.id,estimatedMinutes:120,plannedDate:'2026-09-08'});
@@ -934,6 +1021,7 @@ test('前天小结保留日终状态、13至15点预计区间、跨午夜裁剪�
     if(item.id===complete.id||item.id===midnight.id) {
       const end=item.id===complete.id?'2026-09-08T07:00:00.000Z':'2026-09-07T16:30:00.000Z';
       const done={...snapshot,status:'done',completedAt:end};
+      dbRun('UPDATE tasks SET status=?,completed_at=? WHERE id=?',['done',end,item.id]);
       dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)',[item.id,end,'done',JSON.stringify(done),JSON.stringify(done)]);
     }
     if(item.id===pending.id) {
@@ -960,16 +1048,16 @@ test('前天小结保留日终状态、13至15点预计区间、跨午夜裁剪�
   assert.equal(result.daily.totalSeconds,330*60);
   assert.ok(result.daily.activities.every(a=>a.start>='2026-09-07T16:00:00.000Z'&&a.end<='2026-09-08T16:00:00.000Z'));
   assert.equal(result.tasks.completed[0].listName,'昨日区间测试');assert.ok(result.tasks.completed[0].groupName);
-  // Later edits must not change any historical labels, dates, or metrics.
+  // Recent seven days must follow edits without storing a frozen snapshot.
   taskRepo.update(complete.id,{title:'完成后改名'});
   taskRepo.update(pending.id,{title:'未完成任务改名'});
   taskRepo.update(midnight.id,{title:'跨午夜任务改名'});
   const renamed=queryStatistics(result.query,new Date('2026-09-10T04:00:00Z'));
-  const withoutVersion=(value:unknown)=>JSON.parse(JSON.stringify(value,(key,item)=>key==='version'?undefined:item));
-  assert.deepEqual(withoutVersion(renamed),withoutVersion(result));
+  assert.equal(renamed.tasks.completed.find(t=>t.id===complete.id)?.title,'完成后改名');
+  assert.equal(renamed.daily.totalSeconds,result.daily.totalSeconds);
   for(const mode of ['week','month'] as const){
     const mixed=queryStatistics({...result.query,mode,date:'2026-09-09'},new Date('2026-09-10T04:00:00Z'));
-    assert.equal(mixed.tasks.completed.find(t=>t.id===complete.id)?.title,complete.title);
+    assert.equal(mixed.tasks.completed.find(t=>t.id===complete.id)?.title,'完成后改名');
     assert.equal(mixed.trends.find(t=>t.key==='2026-09-08')?.completed,2);
   }
   closeDatabase();
@@ -1026,6 +1114,7 @@ test('历史小结只计入有计划或截止日期的未完成任务，保留�
     dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json) VALUES (?,?,?,?)', [task.id, snapshot.createdAt, 'created', JSON.stringify(snapshot)]);
     if (task.id === completed.id) {
       const done = { ...snapshot, status: 'done', completedAt: '2026-09-08T07:00:00.000Z' };
+      dbRun('UPDATE tasks SET status=?,completed_at=? WHERE id=?',['done',done.completedAt,task.id]);
       dbRun('INSERT INTO task_events(task_id,occurred_at,kind,snapshot_json,completion_snapshot_json) VALUES (?,?,?,?,?)', [task.id, done.completedAt, 'done', JSON.stringify(done), JSON.stringify(done)]);
     }
   }
@@ -1043,5 +1132,80 @@ test('历史小结只计入有计划或截止日期的未完成任务，保留�
   assert.equal(result.dueOpen, 1);
   assert.equal(result.overdue, 0);
   assert.equal(result.rate, 1);
+  closeDatabase();
+});
+
+test('七天边界：最近七天不落快照，旧日冻结且重启保留，按周重算全部筛选', async () => {
+  await initDatabase(dataPath);
+  const project=listRepo.create({name:'滚动七天快照专项'}),other=listRepo.create({name:'快照移入项目'});
+  const tag=tagRepo.create('快照新标签');
+  const old=taskRepo.create({title:'旧日原名',listId:project.id,estimatedMinutes:10});
+  const recent=taskRepo.create({title:'边界实时',listId:project.id,estimatedMinutes:20});
+  taskRepo.update(old.id,{status:'done',restoreCompletedAt:'2026-11-02T10:00:00Z'});
+  taskRepo.update(recent.id,{status:'done',restoreCompletedAt:'2026-11-04T10:00:00Z'});
+  const clock=new Date('2026-11-10T12:00:00Z');
+  const base={mode:'day' as const,date:'2026-11-02',timeZone:'UTC',listId:project.id};
+  assert.equal(queryStatistics(base,clock).tasks.completed[0].title,'旧日原名');
+  const recentQuery={...base,date:'2026-11-04'};
+  assert.equal(queryStatistics(recentQuery,clock).completed,1);
+  assert.equal(dbGet("SELECT 1 FROM statistics_snapshots WHERE local_day='2026-11-04' AND time_zone='UTC'"),null);
+  taskRepo.update(recent.id,{title:'边界更新'});
+  assert.equal(queryStatistics(recentQuery,clock).tasks.completed[0].title,'边界更新');
+  taskRepo.update(old.id,{title:'旧日修改',listId:other.id,tags:[tag.id],priority:3,estimatedMinutes:45});
+  assert.equal(queryStatistics(base,clock).tasks.completed[0].title,'旧日原名');
+  assert.equal(queryStatistics({...base,listId:other.id},clock).completed,0);
+  closeDatabase();await initDatabase(dataPath);
+  assert.equal(queryStatistics(base,clock).tasks.completed[0].title,'旧日原名');
+  // Refresh initiated under one filter updates the unfiltered facts for all filters.
+  refreshStatisticsSnapshots({...base,mode:'week',listId:other.id,tagId:tag.id,priority:3},clock);
+  assert.equal(queryStatistics(base,clock).completed,0);
+  const refreshed=queryStatistics({...base,listId:other.id,tagId:tag.id,priority:3},clock);
+  assert.equal(refreshed.tasks.completed[0].title,'旧日修改');
+  assert.equal(refreshed.daily.estimatedSeconds,45*60);
+  const before=dbGet("SELECT facts_json FROM statistics_snapshots WHERE local_day='2026-11-02' AND time_zone='UTC'").facts_json;
+  taskRepo.update(old.id,{estimatedMinutes:60});
+  const unlock=lockDatabaseWrites();
+  try { assert.throws(()=>refreshStatisticsSnapshots({...base,mode:'week'},clock)); }
+  finally { unlock(); }
+  assert.equal(dbGet("SELECT facts_json FROM statistics_snapshots WHERE local_day='2026-11-02' AND time_zone='UTC'").facts_json,before);
+  const sync=fs.fsyncSync;
+  fs.fsyncSync=(()=>{throw new Error('snapshot journal write failure');}) as typeof fs.fsyncSync;
+  try { assert.throws(()=>refreshStatisticsSnapshots({...base,mode:'week'},clock),/snapshot journal write failure/); }
+  finally { fs.fsyncSync=sync; }
+  assert.equal(dbGet("SELECT facts_json FROM statistics_snapshots WHERE local_day='2026-11-02' AND time_zone='UTC'").facts_json,before);
+  const month=refreshStatisticsSnapshots({...base,mode:'month'},clock);
+  assert.equal(month.snapshot?.liveFrom,'2026-11-04');
+  assert.ok(!month.snapshot?.frozenDays.includes('2026-11-04'));
+  assert.equal(queryStatistics({...base,listId:other.id},clock).daily.estimatedSeconds,60*60);
+  assert.throws(()=>refreshStatisticsSnapshots(base,clock));
+  assert.throws(()=>refreshStatisticsSnapshots({...base,mode:'month',timeZone:'invalid/zone'},clock));
+  closeDatabase();
+});
+
+test('月快照重算同步跨日移动与专注区间，周月复用相同日期事实，其他周期不受影响',async()=>{
+  await initDatabase(dataPath);
+  const project=listRepo.create({name:'月快照移动专项'});
+  const item=taskRepo.create({title:'一月任务',listId:project.id,estimatedMinutes:30});
+  taskRepo.update(item.id,{status:'done',restoreCompletedAt:'2026-01-10T12:00:00Z'});
+  const clock=new Date('2026-03-10T12:00:00Z');
+  const query={mode:'month' as const,date:'2026-01-10',timeZone:'UTC',listId:project.id};
+  assert.equal(queryStatistics(query,clock).completed,1);
+  queryStatistics({...query,date:'2026-02-10'},clock);
+  const unrelated=dbGet("SELECT facts_json FROM statistics_snapshots WHERE local_day='2026-02-10' AND time_zone='UTC'").facts_json;
+  taskRepo.update(item.id,{workEndedAt:'2026-01-12T12:00:00Z',estimatedMinutes:90});
+  dbRun("INSERT INTO focus_sessions(id,task_id,started_at,target_seconds,status) VALUES (?,?,?,?,'finished')",['snapshot-focus',item.id,'2026-01-11T23:50:00Z',1500]);
+  dbRun('INSERT INTO focus_intervals(id,session_id,started_at,ended_at,checkpoint_at) VALUES (?,?,?,?,?)',['snapshot-focus-interval','snapshot-focus','2026-01-11T23:50:00Z','2026-01-12T00:10:00Z','2026-01-12T00:10:00Z']);
+  assert.equal(queryStatistics(query,clock).trends.find(t=>t.key==='2026-01-10')?.completed,1);
+  const refreshed=refreshStatisticsSnapshots(query,clock);
+  assert.equal(refreshed.completed,1);assert.equal(refreshed.daily.estimatedSeconds,90*60);
+  assert.equal(refreshed.trends.find(t=>t.key==='2026-01-10')?.completed,0);
+  assert.equal(refreshed.trends.find(t=>t.key==='2026-01-12')?.completed,1);
+  const day=(date:string)=>queryStatistics({...query,mode:'day',date},clock);
+  assert.equal(day('2026-01-11').daily.pomodoroSeconds,600);
+  assert.equal(day('2026-01-12').daily.pomodoroSeconds,600);
+  assert.equal(queryStatistics({...query,mode:'week',date:'2026-01-12'},clock).completed,1);
+  assert.equal(dbGet("SELECT facts_json FROM statistics_snapshots WHERE local_day='2026-02-10' AND time_zone='UTC'").facts_json,unrelated);
+  taskRepo.trash([item.id]);assert.equal(queryStatistics(query,clock).completed,1);
+  assert.equal(refreshStatisticsSnapshots(query,clock).completed,0);
   closeDatabase();
 });

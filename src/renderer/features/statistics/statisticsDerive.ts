@@ -116,8 +116,8 @@ export function buildTrendView(result: StatisticsResult): TrendPointView[] {
 export function buildGroupDistribution(result: StatisticsResult): MetricBucket[] {
   const buckets = new Map<string, MetricBucket>();
   for (const task of result.tasks.completed) {
-    const key = normalizeGroupName(task.groupName);
-    const bucket = buckets.get(key) ?? { key, label: key === UNGROUPED_KEY ? UNGROUPED_LABEL : key, count: 0, taskIds: [] };
+    const key = task.groupId !== undefined ? task.groupId ?? UNGROUPED_KEY : normalizeGroupName(task.groupName);
+    const bucket = buckets.get(key) ?? { key, label: key === UNGROUPED_KEY ? UNGROUPED_LABEL : task.groupName, count: 0, taskIds: [] };
     bucket.count += 1;
     bucket.taskIds.push(task.id);
     buckets.set(key, bucket);
@@ -288,15 +288,16 @@ export function selectTasks(
 
   const filter = (items: MetricTask[]): MetricTask[] =>
     items.filter((task) => {
-      if (focus.groupName && normalizeGroupName(task.groupName) !== focus.groupName) return false;
+      if (focus.groupName && (task.groupId !== undefined && (focus.groupName===UNGROUPED_KEY || result.tasks.completed.some(t=>t.groupId===focus.groupName)) ? (task.groupId??UNGROUPED_KEY)!==focus.groupName : normalizeGroupName(task.groupName)!==focus.groupName)) return false;
       if (focus.listId && task.listId !== focus.listId) return false;
       if (tagIds && !tagIds.has(task.id)) return false;
-      if (priorityIds && !priorityIds.has(task.id)) return false;
+      if (focus.priority !== null && task.priority !== undefined ? task.priority !== focus.priority : priorityIds && !priorityIds.has(task.id)) return false;
       if (hasTime) {
-        if (!task.completedAt) return false;
-        if (focus.day && !matchesBucket(task.completedAt, focus.day)) return false;
-        if (focus.weekday !== null && localWeekday(task.completedAt) !== focus.weekday) return false;
-        if (focus.hour !== null && localHour(task.completedAt) !== focus.hour) return false;
+        const anchor = result.plan ? task.plannedDate : focus.metric==='created' ? task.createdAt : task.completedAt;
+        if (!anchor) return false;
+        if (focus.day && (result.plan ? anchor !== focus.day : !matchesBucket(anchor, focus.day))) return false;
+        if (focus.weekday !== null && localWeekday(anchor) !== focus.weekday) return false;
+        if (focus.hour !== null && localHour(anchor) !== focus.hour) return false;
       }
       return true;
     });

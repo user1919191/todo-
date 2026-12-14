@@ -3,7 +3,6 @@ import { dbGet, dbRun, composeTransaction, afterDatabaseCommit } from '../db/cli
 import { taskRepo } from '../db/repositories/tasks.repo';
 import { focusCommand } from './focus';
 import { schedulePomodoro } from '../scheduler';
-import { cancelPomodoroDelivery } from '../notifications/dispatcher';
 import { publishChange,onApplicationChange } from '../application/events';
 
 const defaults = { workDuration:25,shortBreakDuration:5,longBreakDuration:15,longBreakInterval:4,autoStartBreaks:false,autoStartWork:false };
@@ -28,7 +27,7 @@ function remaining() { return state.status==='running'?Math.max(0,Math.ceil((sta
 export function pomodoroState() { if(!state)initPomodoro();return {...structuredClone(state),timeRemaining:remaining()}; }
 function stopSession(cancel=true,finishAt?:string) {
   if(sessionId){focusCommand({action:'finish',sessionId},finishAt);sessionId=null;}
-  if(cancel && jobId){const id=jobId;afterDatabaseCommit(()=>{schedulePomodoro(null,id);cancelPomodoroDelivery(id);});jobId=undefined;}
+  if(cancel && jobId){const id=jobId;afterDatabaseCommit(()=>{schedulePomodoro(null,id);});jobId=undefined;}
 }
 function start() {
   if(state.status==='running')return;
@@ -77,7 +76,7 @@ function command(action:string,input?:any) {
   }
   if(action==='start'){if(input?.minutes!==undefined){if(!Number.isInteger(input.minutes)||input.minutes<1||input.minutes>150)throw new Error('专注时长须为 1–150 分钟');if(state.status!=='idle')throw new Error('请先停止当前番茄钟');state.timeRemaining=state.sessionDuration=input.minutes*60;state.phase='work';}if(input?.taskId!==undefined){if(input.taskId!==null&&!taskRepo.findById(input.taskId))throw new Error('任务不存在');if(state.status!=='idle')throw new Error('计时中不能更换任务');state.currentTaskId=input.taskId;}start();}
   else if(action==='resume')start();
-  else if(action==='pause'){if(state.status==='running'){state.timeRemaining=remaining();if(sessionId)focusCommand({action:'pause',sessionId});if(jobId){const id=jobId;afterDatabaseCommit(()=>{schedulePomodoro(null,id);cancelPomodoroDelivery(id);});}state.status='paused';state.deadline=null;state.showPauseConfirm=!!state.currentTaskId;}}
+  else if(action==='pause'){if(state.status==='running'){state.timeRemaining=remaining();if(sessionId)focusCommand({action:'pause',sessionId});if(jobId){const id=jobId;afterDatabaseCommit(()=>{schedulePomodoro(null,id);});}state.status='paused';state.deadline=null;state.showPauseConfirm=!!state.currentTaskId;}}
   else if(action==='reset'||action==='stop'){stopSession();state.status='idle';state.phase='work';state.deadline=null;state.timeRemaining=state.sessionDuration=seconds('work');state.showPauseConfirm=false;}
   else if(action==='skip'){stopSession();state.phase=state.phase==='work'?'shortBreak':'work';state.status='idle';state.deadline=null;state.timeRemaining=state.sessionDuration=seconds(state.phase);}
   else if(action==='setTaskId'){if(state.status!=='idle')throw new Error('计时中不能更换任务');if(input!==null&&!taskRepo.findById(input))throw new Error('任务不存在');state.currentTaskId=input;}

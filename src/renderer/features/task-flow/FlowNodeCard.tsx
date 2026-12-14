@@ -48,10 +48,12 @@ export function FlowNodeCard({ node, selected, expanded, compact, copied, cycle,
           : node.ready ? <span className="flow-node-badge is-ready">可开始</span> : null}
       </span>
       <strong className="flow-node-title" title={task.title}>{task.title}</strong>
+      {(task.isArchived || task.listArchived || task.deletedAt) && <span className="flow-node-meta">{task.deletedAt?'已移入回收站':'已归档'} · 前置不可用</span>}
       {!compact && (task.plannedDate || task.estimatedMinutes != null) && <span className="flow-node-meta">
         {task.plannedDate && <span><Calendar size={12} aria-hidden="true" />{task.plannedDate.slice(5)}</span>}
         {task.estimatedMinutes != null && <span><Clock size={12} aria-hidden="true" />{task.estimatedMinutes} 分钟</span>}
       </span>}
+      {!!node.predecessorCount && <span className="flow-node-meta">前置 {node.predecessorCount-(node.unmetCount??0)}/{node.predecessorCount} 已满足</span>}
       {node.blocked && <span className="sr-only">前置任务：{node.predecessorTitle}，未完成</span>}
       {cycle && <span className="flow-cycle-label">依赖成环</span>}
     </button>

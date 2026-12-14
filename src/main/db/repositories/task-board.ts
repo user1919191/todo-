@@ -1,3 +1,4 @@
+import { hydrateTasks, mapRowToTask } from './task-hydration';
 import { dbAll, dbRun, dbTransaction } from '../client';
 import { settleTaskFocus } from './task-focus';
 import { taskRepo } from './tasks.repo';
@@ -23,22 +24,34 @@ export function moveOnBoard(id:string,column:BoardColumn,beforeId:string|null,co
  return {tasks,undo:recordUndo(before,tasks)};
 }
 export function taskFlow(scope:{rootId?:string;listId?:string;groupId?:string}) {
- const all=taskRepo.findAll(),byId=new Map(all.map(t=>[t.id,t]));
- const linked=new Set<string>();for(const task of all){if(task.subtasks?.length)linked.add(task.id);if(task.predecessorId&&byId.has(task.predecessorId)){linked.add(task.id);linked.add(task.predecessorId);}}
+ const active=taskRepo.findAll().filter(t=>!t.listArchived), byId=new Map(active.map(t=>[t.id,t]));
+ const adjacent=new Map<string,Set<string>>();
+ const linked=new Set<string>();
+ for(const task of active){
+  if(task.subtasks?.length)linked.add(task.id);
+  for(const parent of task.predecessorIds??[]){
+   linked.add(task.id);linked.add(parent);
+   for(const [a,b] of [[task.id,parent],[parent,task.id]]){const set=adjacent.get(a)??new Set();set.add(b);adjacent.set(a,set);}
+  }
+ }
  let selected=new Set<string>();
- if(scope.rootId) {
+ if(scope.rootId){
   if(!byId.has(scope.rootId))throw new Error('任务已不存在');
   selected.add(scope.rootId);const queue=[scope.rootId];
-  for(let i=0;i<queue.length;i++)for(const t of all)if((t.id===queue[i]&&t.predecessorId)||(t.predecessorId===queue[i])) {
-   const id=t.id===queue[i]?t.predecessorId!:t.id;if(byId.has(id)&&!selected.has(id)){selected.add(id);queue.push(id);}if(selected.size>500)throw new Error('任务链超过 500 项，请缩小范围');
-  }
- }else {
+  for(let i=0;i<queue.length;i++)for(const id of adjacent.get(queue[i])??[]){if(!selected.has(id)){selected.add(id);queue.push(id);}if(selected.size>500)throw new Error('流程超过 500 项，请缩小范围');}
+ }else{
   const lists=new Set(scope.groupId?dbAll('SELECT id FROM lists WHERE project_group_id=?',[scope.groupId]).map(l=>l.id):[]);
-  selected=new Set(all.filter(t=>linked.has(t.id)&&(scope.listId?t.listId===scope.listId:scope.groupId?lists.has(t.listId):true)).map(t=>t.id));
+  selected=new Set(active.filter(t=>linked.has(t.id)&&(scope.listId?t.listId===scope.listId:scope.groupId?lists.has(t.listId):true)).map(t=>t.id));
  }
  const internal=new Set(selected);
- for(const t of all)if((selected.has(t.id)&&t.predecessorId&&byId.has(t.predecessorId)))selected.add(t.predecessorId);
- for(const t of all)if(t.predecessorId&&internal.has(t.predecessorId))selected.add(t.id);
- if(selected.size>500)throw new Error('范围超过 500 项，请在项目或任务详情中查看较小任务链');
- return {tasks:all.filter(t=>selected.has(t.id)&&linked.has(t.id)),externalIds:[...selected].filter(id=>!internal.has(id)&&linked.has(id))};
+ for(const id of internal)for(const other of adjacent.get(id)??[])selected.add(other);
+ if(selected.size>500)throw new Error('流程超过 500 项，请缩小范围');
+ const tasks:Task[]=[];
+ for(const id of selected){
+  const raw=byId.has(id)?null:dbAll('SELECT * FROM tasks WHERE id=?',[id])[0];
+  const task=byId.get(id)??(raw?hydrateTasks([mapRowToTask(raw)])[0]:null);
+  if(task && (linked.has(id) || scope.rootId!==id))tasks.push(task);
+ }
+ if(tasks.reduce((sum,t)=>sum+(t.predecessorIds?.length??0),0)>2000)throw new Error('流程关系超过 2000 条，请缩小范围');
+ return {tasks,externalIds:[...selected].filter(id=>!internal.has(id))};
 }

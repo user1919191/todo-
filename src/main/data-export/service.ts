@@ -10,9 +10,9 @@ export async function buildTaskExport(request:ExportRequest, appVersion:string, 
  const initial=selected.size,queue=[...selected];
  for(let cursor=0;cursor<queue.length;cursor++) {
   const task=byId.get(queue[cursor])!;
-  if(task.predecessorId&&!selected.has(task.predecessorId)) {
-   if(!byId.has(task.predecessorId))throw new Error('前置任务已删除或归档，请先处理依赖：'+task.title);
-   selected.add(task.predecessorId);queue.push(task.predecessorId);
+  for (const predecessorId of task.predecessorIds ?? []) if(!selected.has(predecessorId)) {
+   if(!byId.has(predecessorId))throw new Error('前置任务已删除或归档，请先处理依赖：'+task.title);
+   selected.add(predecessorId);queue.push(predecessorId);
   }
   if(selected.size>10000)throw new Error('任务超过 10000 项，请缩小范围或使用完整备份');
  }
@@ -37,7 +37,7 @@ export async function buildTaskExport(request:ExportRequest, appVersion:string, 
  const groups=new Set(lists.map(l=>l.groupId));
  const tagIds=new Set(tasks.flatMap(t=>t.tagIds));
  const rules=new Set(tasks.map(t=>t.repeatRuleId).filter(Boolean));
- const payload={format:'DoListTodo',version:1,exportedAt:new Date().toISOString(),source:{appVersion,timeZone},
+ const payload={format:'DoListTodo',version:2,exportedAt:new Date().toISOString(),source:{appVersion,timeZone},
  scope:{selectedTaskCount:initial,includedPredecessorCount:selected.size-initial,includeAttachments:request.includeAttachments},
  projectGroups:dbAll('SELECT * FROM project_groups ORDER BY id').filter(g=>groups.has(g.id)).map(g=>({id:g.id,name:g.name,color:g.color,sortOrder:g.sort_order})),lists,
  tags:dbAll('SELECT * FROM tags ORDER BY id').filter(t=>tagIds.has(t.id)),

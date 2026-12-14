@@ -1,12 +1,10 @@
 import { BrowserWindow, ipcMain, screen, Menu, globalShortcut, shell } from 'electron';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { getAgentSettings, saveAgentSettings, getWebhook, saveWebhook, secret } from '../agent/settings';
+import { getAgentSettings, saveAgentSettings, secret } from '../agent/settings';
 import { activeModel, getAgentState, onAgentState, runAgent, stopAgent, clearAgent, undoAgent, confirmAgent, retryHistorySave } from '../agent/runtime';
 import { getConversations, getConversationEntries, deleteConversation, recoverConversationHistory } from '../agent/history';
 import { authHeaders, endpoint, requestModel, modelFetch } from '../agent/providers';
-import { sendFeishu } from '../notifications/feishu-webhook';
-import { deliveryRecords, invalidateDeliveries } from '../notifications/dispatcher';
 import { onApplicationChange } from '../application/events';
 import { pomodoroCommand, pomodoroState, initPomodoro } from '../services/pomodoro';
 import { dbGet, dbRun } from '../db/client';
@@ -51,10 +49,6 @@ export function registerAgent(main:BrowserWindow){
   });
   handle('testModel','settings',async()=>{const{provider,model,key}=activeModel();const result=await requestModel(provider,model,key,[{role:'user',content:'Call connection_check with value ok. Do not access any tasks.'}],[{name:'connection_check',description:'A harmless connection test.',parameters:{type:'object',properties:{value:{type:'string',enum:['ok']}},required:['value'],additionalProperties:false}}],AbortSignal.timeout(model.timeoutSeconds*1000));return result.calls.some(c=>c.name==='connection_check'&&JSON.parse(c.arguments).value==='ok')?'认证、流式响应及工具调用可用':'仅文本可用；未通过 Agent 工具调用测试';});
   handle('models','settings',async(id)=>{const config=getAgentSettings(),provider=config.providers.find(p=>p.id===id);if(!provider)throw new Error('供应商不存在');try{const response=await modelFetch(endpoint(provider,'/models'),{redirect:'error',signal:AbortSignal.timeout(10000),headers:authHeaders(provider,secret('provider:'+provider.id+':key'))});if(!response.ok)throw 0;const reader=response.body!.getReader();let bytes=0,body='';const decoder=new TextDecoder();try{while(true){const{done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>262144)throw 0;body+=decoder.decode(value,{stream:true});}}finally{await reader.cancel();}return(JSON.parse(body+decoder.decode()).data??[]).slice(0,200).map((m:any)=>String(m.id));}catch{throw new Error('无法获取模型列表，仍可手动填写 Model');}});
-  handle('webhook','settings',()=>getWebhook());
-  handle('saveWebhook','settings',value=>{const result=saveWebhook(value);invalidateDeliveries();return result;});
-  handle('testWebhook','settings',async()=>{if(!getWebhook().configured)throw new Error('请先保存 URL 和签名密钥');const result=await sendFeishu(secret('feishu-url'),secret('feishu-secret'),'DoList 测试提醒：连接验证，不包含真实任务。');return result.state==='accepted'?'飞书已受理测试消息（不代表已读）':result.error??'投递失败';});
-  handle('deliveries','settings',()=>deliveryRecords());
   handle('history','settings',page=>getConversations(page));
   handle('historyEntries','settings',(id,page)=>getConversationEntries(id,page));
   handle('deleteConversation','settings',id=>{if(id===getAgentState().conversationId)clearAgent();deleteConversation(id);});
@@ -62,7 +56,7 @@ export function registerAgent(main:BrowserWindow){
   handle('retryHistorySave','chat',()=>retryHistorySave());
   handle('openLink','all',async value=>{if(typeof value!=='string'||value.length>4096)throw new Error('链接无效');const url=new URL(value);if(!['https:','http:'].includes(url.protocol)||url.username||url.password)throw new Error('仅支持 HTTP/HTTPS 链接');await shell.openExternal(url.href);});
   handle('openDesktop','chat',(target,taskId)=>{
-    if(!['task','today-board','projects','statistics','trash','overview','backup','export','maintenance','appearance','sound','agent','agent-history','feishu','pomodoro'].includes(target))throw new Error('桌面入口无效');
+    if(!['task','today-board','projects','statistics','trash','overview','backup','export','maintenance','appearance','sound','agent','agent-history','pomodoro'].includes(target))throw new Error('桌面入口无效');
     if(target==='task'&&(typeof taskId!=='string'||!dbGet('SELECT id FROM tasks WHERE id=? AND deleted_at IS NULL',[taskId])))throw new Error('任务不存在');
     desktop.show();desktop.focus();desktop.webContents.send('agent:desktop',{target,taskId:target==='task'?taskId:undefined});
   });

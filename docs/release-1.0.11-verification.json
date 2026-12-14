@@ -3,12 +3,12 @@
   "version": "1.0.11",
   "platform": "win32",
   "arch": "x64",
-  "verifiedAt": "2026-12-08T03:28:01.503Z",
+  "verifiedAt": "2026-12-14T14:47:01.863Z",
   "artifact": "release/DoList-1.0.11-win-x64.zip",
-  "bytes": 164471341,
-  "sha256": "3058f7764411111eb4b11d778638bb6dc0691de0def62b990aee7cd75a4def05",
+  "bytes": 166598459,
+  "sha256": "65f7527d0a6d807ebe8b8838855cea4f381d60ace942551d42a401abff6cec85",
   "archive": {
-    "entries": 78,
+    "entries": 79,
     "crcPassed": true
   },
   "checks": {
@@ -18,6 +18,7 @@
     "noTestData": true,
     "extractedExeStarted": true,
     "taskEndScreenshotRegression": true,
+    "realPointerTaskCreationAfterMenu": true,
     "versionMatches": true,
     "taskAndTagSaved": true,
     "packagedExportWorker": true,
@@ -25,5 +26,5 @@
     "restartPersistence": true
   },
   "screenshot": ".audit/portable-1-0-11-running.png",
-  "isolatedData": ".audit/portable-1-0-11-dnv7yL/profile"
+  "isolatedData": ".audit/portable-1-0-11-UgI2rW/profile"
 }

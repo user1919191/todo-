@@ -20,7 +20,7 @@ export const tools:Tool[]=[
   tool('tasks_query','分页查询任务摘要。day 查询当天计划、截止或完成的任务；未完成再加 status=todo。第二项等引用必须使用此前返回的固定 ID。',{status:{type:'string',enum:['todo','done','canceled']},priority:fields.priority,search:string,plannedDate:string,day:{type:'string',description:'YYYY-MM-DD，按 Asia/Shanghai 查询当天全部相关任务'},cursor:integer,limit:{type:'integer',minimum:1,maximum:50}}),
   tool('tasks_get','读取指定 ID 的任务摘要。备注仅按需获取；附件只返回安全元数据。',{id:string,includeNotes:{type:'boolean'}},['id']),
   tool('tasks_create','创建单个任务。缺省放入收件箱，可同时设置明确提醒。',{...fields,listId:string,remindAt:{type:'string',description:'独立提醒时间，须含时区；不能仅设置截止时间代替提醒'}},['title']),
-  tool('tasks_update','修改此前已查询到的单个任务。仅改变用户明确指定字段，依赖风险沿用桌面规则。',{id:string,...fields,listId:string,predecessorId:{type:['string','null']},workflowStage:{type:'string',enum:['todo','doing','review']},status:{type:'string',enum:['todo','done','canceled']}},['id']),
+  tool('tasks_update','修改此前已查询到的单个任务。仅改变用户明确指定字段，依赖风险沿用桌面规则。',{id:string,...fields,listId:string,predecessorId:{type:['string','null']},predecessorIds:{type:'array',items:{type:'string'}},workflowStage:{type:'string',enum:['todo','doing','review']},status:{type:'string',enum:['todo','done','canceled']}},['id']),
   tool('tasks_undo','撤销此前真实操作结果中的 undoToken。',{token:string},['token']),
   tool('tasks_previewBatch','预览批量变更。只产生待确认卡片；必须由用户在本机点击确认才执行。',{ids:{type:'array',items:string,maxItems:10000},changes:{type:'object'}},['ids','changes']),
   tool('reminders_query','查询某任务的提醒和独立投递状态。',{taskId:string},['taskId']),
@@ -31,7 +31,7 @@ export const tools:Tool[]=[
   tool('subtasks_manage','查询或管理已查询父任务下的子任务。',{taskId:string,action:{type:'string',enum:['query','create','update','delete']},id:string,title:string,isDone:{type:'boolean'}},['taskId','action']),
   tool('reminders_manage','取消或改期已查询任务的提醒；改期需独立明确时间。',{taskId:string,id:string,action:{type:'string',enum:['cancel','reschedule']},remindAt:string},['taskId','id','action']),
   tool('statistics_query','按日、周、月获取程序计算的统计摘要，含历史覆盖范围。',{mode:{type:'string',enum:['day','week','month']},date:{type:'string',description:'YYYY-MM-DD'}},['mode','date']),
-  tool('desktop_open','提供本机入口卡片。today-board 打开今日专注看板；文件选择、恢复确认、附件和维护交给桌面流程。不直接执行破坏操作。',{target:{type:'string',enum:['task','today-board','projects','statistics','trash','overview','backup','export','maintenance','appearance','sound','agent','feishu','pomodoro']},taskId:string},['target']),
+  tool('desktop_open','提供本机入口卡片。today-board 打开今日专注看板；文件选择、恢复确认、附件和维护交给桌面流程。不直接执行破坏操作。',{target:{type:'string',enum:['task','today-board','projects','statistics','trash','overview','backup','export','maintenance','appearance','sound','agent','pomodoro']},taskId:string},['target']),
 ];
 export function validateTool(name:string,args:any){
   const schema=tools.find(t=>t.name===name)?.parameters;if(!schema)throw new Error('工具不在授权白名单');
@@ -42,6 +42,7 @@ export function validateTool(name:string,args:any){
     const type=value===null?'null':Array.isArray(value)?'array':typeof value==='number'&&Number.isInteger(value)?'integer':typeof value;
     if(!types.includes(type)||(typeof value==='string'&&(!value.trim()||value.length>10000))||(rule.enum&&!rule.enum.includes(value))||(type==='integer'&&(!Number.isSafeInteger(value)||Number(value)<(rule.minimum??0)||Number(value)>(rule.maximum??2147483647))))throw new Error('工具参数类型或范围无效：'+key);
   }
+  if(args.predecessorIds!==undefined&&(!Array.isArray(args.predecessorIds)||args.predecessorIds.length>500||args.predecessorIds.some((id:any)=>typeof id!=='string'||!id.trim()||id.length>200)))throw new Error('前置任务列表无效');
   if(args.plannedDate!==undefined&&args.plannedDate!==null&&!validDay(args.plannedDate))throw new Error('计划日期无效');
   for(const key of ['dueDate','remindAt'])if(args[key]!=null){if(!/(Z|[+-]\d{2}:\d{2})$/.test(args[key]))throw new Error('时间必须带明确时区');normalizeTimestamp(args[key]);}
 }
@@ -58,6 +59,7 @@ export function executeTool(name:string,args:any,operationId:string,known:Set<st
   const referenced=args.id??args.taskId;
   if(referenced && !known.has(referenced))throw new Error('请先查询并确认任务 ID');
   if(args.taskId&&!known.has(args.taskId))throw new Error('请先查询父任务');
+  for(const parent of args.predecessorIds??[])if(!known.has(parent))throw new Error('请先查询前置任务');
   for(const key of ['listId','predecessorId'])if(args[key]&&args[key]!=='inbox'&&!known.has(args[key]))throw new Error('请先查询项目或前置任务');
   if(name==='desktop_open')return{name,operationId,data:{handoff:args}};
   if(name==='catalog_manage'&&args.action==='query'){const data=manageCatalog(args);if('items' in data)data.items.forEach(t=>known.add(t.id));return{name,operationId,data};}
@@ -69,7 +71,7 @@ export function executeTool(name:string,args:any,operationId:string,known:Set<st
   if(name==='subtasks_manage'&&args.id&&subtaskRepo.findById(args.id)?.taskId!==args.taskId)throw new Error('子任务不属于指定父任务');
   if(name==='reminders_manage'&&reminderRepo.findById(args.id)?.taskId!==args.taskId)throw new Error('提醒不属于指定任务');
   if(name==='tasks_query'){const data=tasksService.query(args);data.items.forEach(t=>known.add(t.id));while(known.size>1000)known.delete(known.values().next().value!);return{name,operationId,data};}
-  if(name==='reminders_query'){const reminders=reminderRepo.findByTaskId(args.taskId).slice(0,50);reminders.forEach(r=>known.add(r.id));return{name,operationId,data:{reminders,deliveries:dbAll('SELECT state,attempts,last_error FROM reminder_deliveries WHERE task_id=? ORDER BY due_at DESC LIMIT 20',[args.taskId])}};}
+  if(name==='reminders_query'){const reminders=reminderRepo.findByTaskId(args.taskId).slice(0,50);reminders.forEach(r=>known.add(r.id));return{name,operationId,data:{reminders}};}
   if(name==='pomodoro_control'&&args.action==='status')return{name,operationId,data:pomodoroCommand('status')};
   if(name==='tasks_undo'&&!undo.has(args.token))throw new Error('撤销令牌不属于当前会话');
   const result=executeOperation(operationId,{name,args},()=>{

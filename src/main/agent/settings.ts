@@ -1,10 +1,8 @@
 import { app, safeStorage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import { syncFile } from '../db/journal';
-import type { AgentSettings, WebhookSettings } from '../../../types/agent';
-import { validateWebhookUrl } from '../notifications/feishu-webhook';
+import type { AgentSettings } from '../../../types/agent';
 import { presetProfile } from '../../../types/model-presets';
 
 const defaults: AgentSettings = {
@@ -12,16 +10,27 @@ const defaults: AgentSettings = {
   providers: [{...presetProfile('deepseek').provider,id:'deepseek-default',name:'DeepSeek 官方'}],
   models: [{...presetProfile('deepseek').model,id:'deepseek-chat-default',providerId:'deepseek-default'}],
 };
-interface Stored { agent: AgentSettings; webhook: WebhookSettings; secrets: Record<string, string> }
+interface Stored { agent: AgentSettings; secrets: Record<string, string> }
 let stored: Stored | undefined;
 const file = () => path.join(app.getPath('userData'), 'agent-settings.json');
 function read(): Stored {
   if (stored) return stored;
   if (fs.existsSync(file())) {
-    try { stored = JSON.parse(fs.readFileSync(file(), 'utf8')); }
+    try {
+      const value = JSON.parse(fs.readFileSync(file(), 'utf8'));
+      const legacy = Object.hasOwn(value, 'webhook') ||
+        Object.hasOwn(value.secrets ?? {}, 'feishu-url') || Object.hasOwn(value.secrets ?? {}, 'feishu-secret');
+      if (legacy) {
+        delete value.webhook;
+        delete value.secrets?.['feishu-url'];
+        delete value.secrets?.['feishu-secret'];
+        // Remove retired credentials without decrypting or altering model credentials.
+        write(value);
+      } else stored = value;
+    }
     catch { throw new Error('Agent 设置文件无法读取，请检查配置文件'); }
   }
-  return stored ??= { agent: structuredClone(defaults), webhook: { enabled: false, stagger: false, version: randomUUID() }, secrets: {} };
+  return stored ??= { agent: structuredClone(defaults), secrets: {} };
 }
 function write(value: Stored) { syncFile(file() + '.tmp', JSON.stringify(value)); fs.renameSync(file() + '.tmp', file()); stored = value; }
 function encrypt(value: string) {
@@ -87,18 +96,4 @@ export function saveAgentSettings(input: AgentSettings) {
   if (!modelIds.has(input.activeModelId)) throw new Error('请选择有效的当前模型');
   for (const old of next.agent.providers) if (!ids.has(old.id)) {delete next.secrets['provider:'+old.id+':key'];delete next.secrets['provider:'+old.id+':headers'];}
   next.agent = { enabled:input.enabled,alwaysOnTop:input.alwaysOnTop,activeModelId:input.activeModelId,shortcut:input.shortcut??'',providers,models }; write(next); return getAgentSettings();
-}
-export function getWebhook(): WebhookSettings { const { enabled,stagger,version } = read().webhook; return { enabled,stagger,version,configured:!!read().secrets['feishu-url'] && !!read().secrets['feishu-secret'] }; }
-export function saveWebhook(input: WebhookSettings) {
-  if (!input || typeof input.enabled !== 'boolean' || typeof input.stagger !== 'boolean') throw new Error('推送设置无效');
-  const next = structuredClone(read()); let changed = false;
-  for (const [field,key] of [['url','feishu-url'],['secret','feishu-secret']] as const) {
-    const value = input[field]; if (value === undefined) continue;
-    if (typeof value !== 'string' || value.length > 4096) throw new Error('推送凭据无效');
-    if (field === 'url' && value) validateWebhookUrl(value);
-    if (value) next.secrets[key] = encrypt(value); else delete next.secrets[key]; changed = true;
-  }
-  if (input.enabled && (!next.secrets['feishu-url'] || !next.secrets['feishu-secret'])) throw new Error('启用推送需要 URL 和签名密钥');
-  next.webhook = { enabled:input.enabled, stagger:input.stagger, version:changed || input.enabled !== next.webhook.enabled ? randomUUID() : next.webhook.version };
-  write(next); return getWebhook();
 }

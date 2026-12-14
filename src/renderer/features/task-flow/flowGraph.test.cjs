@@ -28,7 +28,7 @@ test('cuts cycle edges independently of input order and retains all descendants'
   for (const items of [input, [...input].reverse(), [input[2], input[0], input[3], input[1]]]) {
     const graph = buildFlowGraph(items);
     assert.deepEqual([...graph.cycleNodeIds].sort(), ['a', 'b']);
-    assert.equal(graph.chains.length, 2);
+    assert.equal(graph.chains.length, 1);
     assert.ok(graph.chains.every(chain => chain.hasCycle));
     assert.deepEqual(flatten(graph).map(node => node.task.id).sort(), ['a', 'b', 'c', 'd']);
   }
@@ -36,11 +36,10 @@ test('cuts cycle edges independently of input order and retains all descendants'
 
 test('handles missing and self predecessors as explicit placeholders', () => {
   const graph = buildFlowGraph([task('self', 'self'), task('orphan', 'missing')]);
-  assert.equal(graph.cycleNodeIds.size, 0);
+  assert.equal(graph.cycleNodeIds.size, 1);
   for (const chain of graph.chains) {
-    assert.ok(chain.root.orphanPredecessorId);
-    assert.equal(chain.root.predecessorTitle, null);
-    assert.ok(layoutFlowChain(chain, new Map(), false, 248, 1000).placeholder);
+    assert.ok(chain.root.orphanPredecessorId || graph.cycleNodeIds.has(chain.rootId));
+    assert.ok(chain.root.blocked);
   }
   assert.deepEqual(buildFlowGraph([]).chains, []);
 });

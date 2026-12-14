@@ -26,6 +26,7 @@ for(const [name,script,args,timeout] of steps){
  console.log('PASS '+name+' '+(Date.now()-started)+' ms');
 }
 const read=name=>JSON.parse(fs.readFileSync('.audit/'+name,'utf8'));
+const portableResults=`portable-${require('../package.json').version.replaceAll('.','-')}-results.json`;
 const ui=read('ui-results.json');
-const report={verifiedAt:new Date().toISOString(),commands,build:true,typecheck:true,core:{passed:Number(/ℹ pass (\d+)/.exec(coreOutput)?.[1]),failed:Number(/ℹ fail (\d+)/.exec(coreOutput)?.[1])},ui:{passed:ui.filter(x=>x.passed).length,failed:ui.filter(x=>x.passed===false).length,consoleErrors:ui.filter(x=>x.type==='console').length,cases:ui},reminderSpecial:{passed:true},timezones:read('timezone-results.json'),crash:read('crash-results.json'),system:read('system-results.json'),installer:read('installer-results.json'),portable:read('portable-v8-results.json')};
+const report={verifiedAt:new Date().toISOString(),commands,build:true,typecheck:true,core:{passed:Number(/ℹ pass (\d+)/.exec(coreOutput)?.[1]),failed:Number(/ℹ fail (\d+)/.exec(coreOutput)?.[1])},ui:{passed:ui.filter(x=>x.passed).length,failed:ui.filter(x=>x.passed===false).length,consoleErrors:ui.filter(x=>x.type==='console').length,cases:ui},reminderSpecial:{passed:true},timezones:read('timezone-results.json'),crash:read('crash-results.json'),system:read('system-results.json'),installer:read('installer-results.json'),portable:read(portableResults)};
 fs.writeFileSync('.audit/full-test-results.json',JSON.stringify(report,null,2));console.log('Full audit passed. See .audit/full-test-results.json');

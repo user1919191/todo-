@@ -7,26 +7,85 @@ import {tasksService} from '../src/main/application/tasks.service';
 import {executeOperation} from '../src/main/application/operation-receipts';
 import {executeTool,validateTool} from '../src/main/agent/tools';
 import {previewBatch,applyPending} from '../src/main/agent/policy';
-import {getAgentSettings,saveAgentSettings,getWebhook,saveWebhook,secret} from '../src/main/agent/settings';
+import {getAgentSettings,saveAgentSettings,secret} from '../src/main/agent/settings';
 import {parseReply,modelBody,readResponse,requestModel} from '../src/main/agent/providers';
-import {feishuSign,sendFeishu,truncateUtf8,validateWebhookUrl} from '../src/main/notifications/feishu-webhook';
-import {queueDeliveries,deliveryRecords,stopDispatcher,startDispatcher,invalidateDeliveries,dispatchDueDeliveries} from '../src/main/notifications/dispatcher';
 import {runAgent,getAgentState,clearAgent,stopAgent,retryHistorySave} from '../src/main/agent/runtime';
 import {initPomodoro,pomodoroCommand,pomodoroState,pomodoroDue} from '../src/main/services/pomodoro';
 import { beginHistoryEntry, updateHistoryEntry, getConversations, getConversationEntries, deleteConversation, recoverConversationHistory, estimateCost, redactHistory, historyResults } from '../src/main/agent/history';
 import { todoSystemPrompt } from '../src/main/agent/prompt';
 import { MarkdownMessage } from '../src/renderer/agent/MarkdownMessage';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { exportBackup, inspectBackup } from '../src/main/backup/service';
+import { exportBackup, inspectBackup, restoreBackup } from '../src/main/backup/service';
+import { AGENT_SQL } from '../src/main/db/schema-agent';
+import { appendJournal } from '../src/main/db/journal';
 import { openDatabaseSnapshot } from '../src/main/db/client';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import {MODEL_PRESETS,presetProfile} from '../types/model-presets';
 import {authHeaders,endpoint} from '../src/main/agent/providers';
 const directory=(globalThis as any).__AGENT_DATA__;
-before(async()=>{await initDatabase(directory);});
-after(()=>{stopDispatcher();closeDatabase();});
-const webhook='https://open.feishu.cn/open-apis/bot/v2/hook/test-hook';
+before(async()=>{
+  const preset=presetProfile('deepseek');
+  fs.writeFileSync(path.join(directory,'agent-settings.json'),JSON.stringify({
+    agent:{enabled:false,alwaysOnTop:false,activeModelId:'legacy-model',providers:[{...preset.provider,id:'legacy-provider'}],models:[{...preset.model,id:'legacy-model',providerId:'legacy-provider'}]},
+    webhook:{enabled:true,stagger:true,version:'legacy-destination'},
+    secrets:{'feishu-url':'old-encrypted-url','feishu-secret':'old-encrypted-secret','provider:legacy-provider:key':Buffer.from('test-only:preserved-model-key').toString('base64')},
+  }));
+  await initDatabase(directory);
+});
+after(()=>{closeDatabase();});
 const response=(body:unknown,status=200)=>new Response(typeof body==='string'?body:JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
+
+test('下线飞书：清理旧设置与凭据，同时保留模型配置和密钥',()=>{
+  const config=getAgentSettings();
+  assert.equal(config.activeModelId,'legacy-model');
+  assert.equal(secret('provider:legacy-provider:key'),'preserved-model-key');
+  assert.equal(secret('feishu-url'),'');assert.equal(secret('feishu-secret'),'');
+  const saved=JSON.parse(fs.readFileSync(path.join(directory,'agent-settings.json'),'utf8'));
+  assert.equal(Object.hasOwn(saved,'webhook'),false);
+  assert.deepEqual(Object.keys(saved.secrets),['provider:legacy-provider:key']);
+  assert.equal(config.providers[0].configured,true);
+  assert.throws(()=>validateTool('desktop_open',{target:'feishu'}));
+});
+
+const legacyDeliverySql=AGENT_SQL.slice(AGENT_SQL.indexOf('CREATE TABLE reminder_deliveries'));
+test('下线飞书：旧投递日志先回放再清理，任务修改和重启不受影响',async()=>{
+  const task=tasksService.create({title:'before-retirement-replay',listId:'inbox'});
+  const legacy=openDatabaseSnapshot(exportDatabaseSnapshot());
+  legacy.run("DELETE FROM migrations WHERE name='011_remove_feishu'");legacy.exec(legacyDeliverySql);
+  const sequence=legacy.exec('PRAGMA user_version')[0].values[0][0];
+  const bytes=legacy.export();legacy.close();closeDatabase();
+  const databaseFile=path.join(directory,'ticklike.db');
+  fs.writeFileSync(databaseFile,bytes);fs.writeFileSync(databaseFile+'.journal','');
+  appendJournal(databaseFile+'.journal',sequence+1,[
+    {sql:"INSERT INTO reminder_deliveries(id,source_id,occurrence,destination_version,kind,title,due_at,state,next_attempt_at) VALUES ('legacy','source','1','destination','task','retired',1,'sending',1)",params:[]},
+    {sql:'UPDATE tasks SET title=? WHERE id=?',params:['after-retirement-replay',task.id]},
+  ]);
+  await initDatabase(directory);
+  assert.equal(dbGet('SELECT title FROM tasks WHERE id=?',[task.id]).title,'after-retirement-replay');
+  assert.equal(dbGet("SELECT 1 FROM sqlite_master WHERE name='reminder_deliveries'"),null);
+  assert.ok(dbGet("SELECT 1 FROM migrations WHERE name='011_remove_feishu'"));
+  closeDatabase();await initDatabase(directory);
+  assert.equal(dbGet("SELECT 1 FROM sqlite_master WHERE name='reminder_deliveries'"),null);
+});
+
+test('下线飞书：旧备份投递记录被清理，新旧备份都能恢复',()=>{
+  const task=tasksService.create({title:'retirement-backup-task',listId:'inbox'});
+  const file=path.join(directory,'retirement-old.dolist-backup');exportBackup(file);
+  const archive=JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8'));
+  const old=openDatabaseSnapshot(Buffer.from(archive.database,'base64'));
+  old.run('DROP TABLE statistics_snapshots');
+  old.run("DELETE FROM migrations WHERE name='012_statistics_snapshots'");
+  old.run("DELETE FROM migrations WHERE name='011_remove_feishu'");old.exec(legacyDeliverySql);
+  old.run("INSERT INTO reminder_deliveries(id,source_id,occurrence,destination_version,kind,title,due_at,state,next_attempt_at) VALUES ('queued','source','1','old','task','retired',1,'queued',1)");
+  archive.database=Buffer.from(old.export()).toString('base64');old.close();
+  fs.writeFileSync(file,gzipSync(JSON.stringify(archive)));
+  restoreBackup(file,inspectBackup(file).fingerprint);
+  assert.equal(dbGet("SELECT 1 FROM sqlite_master WHERE name='reminder_deliveries'"),null);
+  assert.equal(dbGet('SELECT title FROM tasks WHERE id=?',[task.id]).title,'retirement-backup-task');
+  const currentFile=path.join(directory,'retirement-current.dolist-backup');exportBackup(currentFile);
+  restoreBackup(currentFile,inspectBackup(currentFile).fingerprint);
+  assert.equal(dbGet("SELECT 1 FROM sqlite_master WHERE name='reminder_deliveries'"),null);
+});
 test('操作收据：提交与收据原子化、参数冲突、重启重试和写锁',async()=>{
   const action=()=>({task:tasksService.create({title:'receipt',listId:'inbox'})});
   const first=executeOperation('test:create',{title:'receipt'},action);
@@ -121,24 +180,9 @@ test('模型网络错误区分 DNS、代理、证书和超时且不回显凭据'
     await assert.rejects(()=>requestModel(provider,model,'private-key',[],[],AbortSignal.abort(new DOMException('timeout','TimeoutError'))),/本轮时间限制/);
   } finally {globalThis.fetch=originalFetch;}
 });
-test('飞书签名固定向量、HTTPS 白名单、Unicode 与消息大小',()=>{
-  assert.equal(feishuSign('1599360473','secret'),'q4jswNiMy51J5JuQV566yJat0/lQ/c+22kINzUgKsGU=');
-  for(const url of ['http://open.feishu.cn/open-apis/bot/v2/hook/a','https://open.feishu.cn.evil.test/open-apis/bot/v2/hook/a','https://open.feishu.cn/open-apis/bot/v2/hook/a?token=x','https://open.feishu.cn:444/open-apis/bot/v2/hook/a'])assert.throws(()=>validateWebhookUrl(url));
-  const text=truncateUtf8('中文😀'.repeat(10000));assert.ok(Buffer.byteLength(text)<=12000);assert.ok(!text.includes('\ufffd'));
-});
-test('飞书响应：业务码、限流、重定向、非 JSON、5xx 和超时未知',async()=>{
-  for(const [body,status,expected]of [[{code:0},200,'accepted'],[{code:19021},200,'failed'],[{code:11232},200,'rate_limited'],['',429,'rate_limited'],['',302,'failed'],['bad',200,'unknown'],['oops',503,'unknown']] as const){const result=await sendFeishu(webhook,'secret','test',(async()=>response(body,status)) as any);assert.equal(result.state,expected);}
-  assert.equal((await sendFeishu(webhook,'secret','test',(async()=>{throw new Error('timeout '+webhook);}) as any)).state,'unknown');
-});
-test('投递同事件唯一、关闭目的地取消、重启 sending 变 unknown、恢复不重发',()=>{
-  saveWebhook({enabled:true,stagger:false,version:'ignored',url:webhook,secret:'secret'});
-  const task=tasksService.create({title:'queue',listId:'inbox'}),now=Date.now();
-  const job={id:'pomodoro:queue',kind:'pomodoro' as const,dueAt:now,taskId:task.id,phase:'work' as const,durationMinutes:25,title:'专注结束'};
-  queueDeliveries([job,job]);assert.equal(deliveryRecords().length,1);stopDispatcher();
-  const row=deliveryRecords()[0];dbRun("UPDATE reminder_deliveries SET state='sending' WHERE id=?",[row.id]);startDispatcher();stopDispatcher();assert.equal(deliveryRecords()[0].state,'unknown');
-  queueDeliveries([{...job,id:'pomodoro:other'}]);saveWebhook({...getWebhook(),enabled:false});invalidateDeliveries();stopDispatcher();assert.equal(deliveryRecords().find(r=>r.state==='queued'),undefined);
-  const bytes=exportDatabaseSnapshot();replaceDatabaseSnapshot(bytes);assert.equal(dbGet('SELECT COUNT(*) AS n FROM agent_operations').n,0);
-});
+
+
+
 test('主进程番茄钟 120/150 分钟、暂停恢复、恢复为暂停且不双记统计',()=>{
   initPomodoro();assert.throws(()=>pomodoroCommand('start',{minutes:151}));
   let state=pomodoroCommand('start',{minutes:120});assert.equal(state.sessionDuration,7200);assert.equal(state.status,'running');
@@ -148,28 +192,7 @@ test('主进程番茄钟 120/150 分钟、暂停恢复、恢复为暂停且不�
   pomodoroCommand('reset');state=pomodoroCommand('start',{minutes:150});const now=Date.now;Date.now=()=>state.deadline+1;
   try{pomodoroDue();const total=pomodoroState().totalWorkTime;pomodoroDue();assert.equal(pomodoroState().totalWorkTime,total);assert.equal(total,9000);}finally{Date.now=now;pomodoroCommand('reset');}
 });
-test('投递合并、限流最多三次、响应保存遇写锁不重复发送、5xx 未知不重试',async()=>{
-  saveWebhook({enabled:true,stagger:false,version:'ignored',url:webhook,secret:'secret'});
-  const originalNow=Date.now,originalFetch=globalThis.fetch;let now=originalNow(),requests=0,unlock:(()=>void)|undefined;
-  Date.now=()=>now;
-  try{
-    startDispatcher();globalThis.fetch=(async()=>{requests++;return response({code:11232});}) as any;
-    const job={id:'pomodoro:rate-test',kind:'pomodoro' as const,dueAt:now,taskId:null,phase:'work' as const,durationMinutes:25,title:'限流提醒'};
-    queueDeliveries([job]);await dispatchDueDeliveries();
-    assert.equal(deliveryRecords().find(r=>r.title==='限流提醒').attempts,1);
-    now+=5001;await dispatchDueDeliveries();now+=30001;await dispatchDueDeliveries();
-    assert.equal(requests,3);assert.equal(deliveryRecords().find(r=>r.title==='限流提醒').state,'failed');
-    now+=2001;queueDeliveries([{...job,id:'pomodoro:locked-response',dueAt:now,title:'写锁提醒'}]);
-    globalThis.fetch=(async()=>{requests++;unlock=lockDatabaseWrites();return response({code:0});}) as any;
-    await dispatchDueDeliveries();assert.equal(deliveryRecords().find(r=>r.title==='写锁提醒').state,'sending');
-    unlock!();unlock=undefined;now+=5001;await dispatchDueDeliveries();
-    assert.equal(requests,4);assert.equal(deliveryRecords().find(r=>r.title==='写锁提醒').state,'accepted');
-    now+=2001;queueDeliveries([{...job,id:'pomodoro:unknown-response',dueAt:now,title:'未知提醒'},{...job,id:'pomodoro:merged-response',dueAt:now,title:'合并提醒'}]);
-    globalThis.fetch=(async(_url:any,options:any)=>{requests++;assert.ok(options.body.includes('未知提醒')&&options.body.includes('合并提醒'));return response('busy',503);}) as any;
-    await dispatchDueDeliveries();assert.equal(requests,5);assert.equal(deliveryRecords().filter(r=>r.state==='unknown'&&r.title.endsWith('提醒')).length,2);
-    now+=30001;await dispatchDueDeliveries();assert.equal(requests,5);
-  }finally{unlock?.();Date.now=originalNow;globalThis.fetch=originalFetch;stopDispatcher();}
-});
+
 test('Agent 模型工具闭环、恶意工具失败、失败后重试不重复提交',async()=>{
   const config=getAgentSettings();config.enabled=true;config.providers[0].auth='none';saveAgentSettings(config);
   const originalFetch=globalThis.fetch;let calls=0;

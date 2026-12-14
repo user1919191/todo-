@@ -110,7 +110,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
         const risk=await window.electronAPI.features.dependencyRisk([id],data);
         if(risk.warnings.length){if(!window.confirm(risk.warnings.join('\n')+'\n仍要继续吗？'))throw new Error('已取消');data={...data,dependencyConfirmation:risk.token};}
       }
+      const oldParents=get().tasks.find(t=>t.id===id)?.predecessorIds??[];
       const result = await window.electronAPI.tasks.update(id, data); get().setTask(result.task); set({ error: null });
+      if(data.predecessorIds!==undefined||data.predecessorId!==undefined)for(const parent of new Set([...oldParents,...result.task.predecessorIds??[]])){const fresh=await window.electronAPI.tasks.get(parent).catch(()=>null);if(fresh)get().setTask(fresh);}
       if (result.undo) set({ undoInfo: result.undo, lastTrashedIds: [] });
       return result.task; }
     catch (error) { set({ error: '“' + (get().tasks.find(t => t.id === id)?.title ?? '任务') + '”的' + (data.title !== undefined || data.notes !== undefined ? '标题或备注' : data.listId !== undefined ? '项目归属' : data.status !== undefined ? '完成状态' : data.plannedDate !== undefined ? '计划日期' : '修改') + '未能保存，请重试。' }); throw error; }

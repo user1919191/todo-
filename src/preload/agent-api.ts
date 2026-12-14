@@ -4,7 +4,6 @@ const invoke=(name:string,...args:any[])=>ipcRenderer.invoke('agent:'+name,...ar
 function on(name:string,callback:(data:any)=>void){const listener=(_:unknown,data:any)=>callback(data);ipcRenderer.on('agent:'+name,listener);return()=>{ipcRenderer.removeListener('agent:'+name,listener);};}
 export const agentAPI:AgentAPI={
   settings:()=>invoke('settings'),saveSettings:value=>invoke('saveSettings',value),testModel:()=>invoke('testModel'),models:id=>invoke('models',id),
-  webhook:()=>invoke('webhook'),saveWebhook:value=>invoke('saveWebhook',value),testWebhook:()=>invoke('testWebhook'),deliveries:()=>invoke('deliveries'),
   state:()=>invoke('state'),send:(text,id)=>invoke('send',text,id),stop:()=>invoke('stop'),clear:()=>invoke('clear'),undo:(token,id)=>invoke('undo',token,id),
   newConversation:()=>invoke('newConversation'),retryHistorySave:()=>invoke('retryHistorySave'),history:page=>invoke('history',page),historyEntries:(id,page)=>invoke('historyEntries',id,page),deleteConversation:id=>invoke('deleteConversation',id),openLink:url=>invoke('openLink',url),
   confirm:(token,accept)=>invoke('confirm',token,accept),

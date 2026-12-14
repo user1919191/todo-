@@ -1,3 +1,4 @@
+import { PredecessorEditor } from './PredecessorEditor';
 import { localDay } from '../task-selectors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -43,7 +44,9 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
   const [saveError, setSaveError] = useState('');
   const savingRef = useRef(false);
   const [estimatedMinutes, setEstimatedMinutes] = useState('');
-  const [predecessorId, setPredecessorId] = useState('');
+  const [predecessorIds, setPredecessorIds] = useState<string[]>([]);
+  const [subtasks, setSubtasks] = useState<{ title:string; isDone:boolean; sortOrder:number }[]>([]);
+  const [subtaskInput, setSubtaskInput] = useState('');
   const [priority, setPriority] = useState<Priority>(0);
   const [dueDate, setDueDate] = useState<Date | undefined>(undefined);
   const [dueTime, setDueTime] = useState<TimeValue | null>(null);
@@ -110,7 +113,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
     setSaveError('');
     setPriority(0);
     setEstimatedMinutes('');
-    setPredecessorId('');
+    setPredecessorIds([]); setSubtasks([]); setSubtaskInput('');
     setDueDate(undefined);
     setDueTime(null);
     setSelectedTags([]);
@@ -153,7 +156,8 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         title: title.trim(),
         priority,
         estimatedMinutes: estimatedMinutes ? Number(estimatedMinutes) : null,
-        predecessorId: predecessorId || null,
+        predecessorIds,
+        subtasks: [...subtasks, ...(subtaskInput.trim() ? [{title:subtaskInput.trim(),isDone:false,sortOrder:subtasks.length}] : [])].filter(s=>s.title.trim()).map((s,i)=>({...s,title:s.title.trim(),sortOrder:i})),
         dueDate: combinedDueDate,
         plannedDate: plannedDate || undefined,
         tags: selectedTags.length > 0 ? selectedTags : undefined,
@@ -283,7 +287,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
       onPasteCapture={(event) => void handlePasteAttachment(event)}
       className={cn('rounded-lg border bg-background p-3 shadow-sm', className)}
     >
-      <fieldset disabled={saving} className="min-w-0">
+      <div className="quick-fields-scroll"><fieldset disabled={saving} className="min-w-0">
       <label htmlFor="quick-task-title" className="quick-field-label">任务名称</label>
       <Input
         id="quick-task-title"
@@ -307,7 +311,11 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         <label className="quick-field-label">计划日期<input aria-label="新任务计划日期" type="date" className="detail-small-input" value={plannedDate} onChange={event => setPlannedDate(event.target.value)} /><span className="quick-field-hint">安排在哪一天处理</span></label>
         <label className="quick-field-label">预计分钟<input type="number" aria-label="预计分钟" placeholder="例如 30" min="1" max="525600" step="1" className="detail-small-input" value={estimatedMinutes} onChange={event=>setEstimatedMinutes(event.target.value)} /><span className="quick-field-hint">可选，帮助安排时间</span></label>
       </div>
-      <label className="quick-field-label quick-predecessor">前置任务<select aria-label="新任务前置任务" className="detail-small-input" value={predecessorId} onChange={event=>setPredecessorId(event.target.value)}><option value="">无，随时可以开始</option>{useTaskStore.getState().tasks.filter(t=>t.status!=='canceled').map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></label>
+      <PredecessorEditor ids={predecessorIds} disabled={saving} onChange={setPredecessorIds} />
+      <section className="quick-subtasks" aria-label="新任务子任务"><strong>子任务（{subtasks.length}）</strong>
+        <div className="predecessor-search"><input aria-label="新任务子任务" value={subtaskInput} placeholder="输入子任务，Enter 添加" onChange={e=>setSubtaskInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(subtaskInput.trim()){setSubtasks([...subtasks,{title:subtaskInput.trim(),isDone:false,sortOrder:subtasks.length}]);setSubtaskInput('');}}}}/><button type="button" onClick={()=>{if(subtaskInput.trim()){setSubtasks([...subtasks,{title:subtaskInput.trim(),isDone:false,sortOrder:subtasks.length}]);setSubtaskInput('');}}}>添加子任务</button></div>
+        <ul className="dependency-list">{subtasks.map((subtask,index)=><li key={index}><input type="checkbox" aria-label={`完成子任务 ${index+1}`} checked={subtask.isDone} onChange={e=>setSubtasks(subtasks.map((s,i)=>i===index?{...s,isDone:e.target.checked}:s))}/><input aria-label={`子任务 ${index+1}`} value={subtask.title} onChange={e=>setSubtasks(subtasks.map((s,i)=>i===index?{...s,title:e.target.value}:s))}/><button type="button" aria-label={`上移子任务 ${index+1}`} disabled={index===0} onClick={()=>{const next=[...subtasks];[next[index-1],next[index]]=[next[index],next[index-1]];setSubtasks(next);}}>↑</button><button type="button" aria-label={`下移子任务 ${index+1}`} disabled={index===subtasks.length-1} onClick={()=>{const next=[...subtasks];[next[index+1],next[index]]=[next[index],next[index+1]];setSubtasks(next);}}>↓</button><button type="button" aria-label={`移除子任务 ${index+1}`} onClick={()=>setSubtasks(subtasks.filter((_,i)=>i!==index))}>移除</button></li>)}</ul>
+      </section>
       <div className="quick-options">
         <Popover open={isProjectPopoverOpen} onOpenChange={setIsProjectPopoverOpen}>
           <PopoverTrigger asChild>
@@ -506,6 +514,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
       )}
 
       <div className="mt-2 text-[11px] text-muted-foreground">支持添加文件，也可以按 Ctrl+V 粘贴图片。</div>
+      </fieldset></div>
 
       <div className="quick-form-footer">
         <div className="text-xs text-muted-foreground">
@@ -515,7 +524,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         </div>
 
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={handleClose}>
+          <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={handleClose}>
             取消
           </Button>
           <Button type="submit" size="sm" disabled={!title.trim() || saving}>
@@ -524,7 +533,6 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         </div>
       </div>
       {saveError && <p role="alert" className="mt-3 text-xs text-destructive">{saveError}</p>}
-      </fieldset>
     </form>
   );
 }

@@ -3,7 +3,8 @@ import type { AgentModel, ConversationEntry, ConversationPage, ToolResult } from
 const pageSize=30 as const;
 function pageNumber(page:number){if(!Number.isSafeInteger(page)||page<1||page>1000000)throw new Error('页码无效');return page;}
 export function redactHistory(text:string){
-  return text.replace(/https:\/\/open\.feishu\.cn\/open-apis\/bot\/v2\/hook\/[^\s"'<>]+/gi,'[飞书地址已隐藏]')
+  // Keep redacting retired webhook URLs in existing conversation history.
+  return text.replace(/https:\/\/open\.feishu\.cn\/open-apis\/bot\/v2\/hook\/[^\s"'<>]+/gi,'[Webhook 地址已隐藏]')
     .replace(/\bBearer\s+[^\s"'<>]+/gi,'Bearer [已隐藏]')
     .replace(/\bsk-[a-zA-Z0-9_-]{8,}/g,'[API Key 已隐藏]')
     .replace(/((?:api[_ -]?key|secret|authorization|access[_-]?token|签名密钥)\s*["']?\s*[:=：]\s*["']?)[^\s"',}\n]+/gi,'$1[已隐藏]');

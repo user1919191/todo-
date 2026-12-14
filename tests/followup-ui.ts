@@ -23,7 +23,7 @@ export async function runFollowupUI({ window, evaluate, until, click, screenshot
  await click('时间线最后一页');await until("document.querySelector('[aria-label=时间线分页]').textContent.includes('250 / 250')");
  await screenshot('followup-timeline-10000');
  await evaluate("(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='视图与回顾');if(b?.getAttribute('aria-expanded')==='false')b.click()})()"); await click('事件统计');
- await until("!!document.querySelector('.statistics-grid .chart-section')");
+ await until("!!document.querySelector('.stat-charts .stat-card')");
  await screenshot('followup-statistics-large');
  outputs.push({test:'10000-timeline-pagination-and-statistics-render',passed:true});
  dbRunMany('UPDATE tasks SET status=?,completed_at=NULL WHERE id=?',Array.from({length:10000},(_,i)=>['todo','audit-large-'+i]));

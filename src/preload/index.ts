@@ -18,7 +18,17 @@ import type { TaskFilter } from '../../types/ipc';
 
 const electronAPI: ElectronAPI = {
   features: {
+    reports:{
+      preview:request=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_PREVIEW,request),
+      generate:(token,jobId,model,reportId)=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_GENERATE,token,jobId,model,reportId),
+      cancel:jobId=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_CANCEL,jobId),
+      list:()=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_LIST),get:(id,version)=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_GET,id,version),
+      versions:id=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_VERSIONS,id),edit:(id,version,narrative)=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_EDIT,id,version,narrative),
+      remove:id=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_DELETE,id),export:(id,version,format)=>ipcRenderer.invoke(IPC_CHANNELS.REPORT_EXPORT,id,version,format),
+      onProgress:callback=>{const listener=(_:unknown,event:any)=>callback(event);ipcRenderer.on(IPC_CHANNELS.REPORT_PROGRESS,listener);return()=>ipcRenderer.removeListener(IPC_CHANNELS.REPORT_PROGRESS,listener);},
+    },
     statistics: query => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_STATISTICS, query),
+    statisticsRefresh: query => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_STATISTICS_REFRESH, query),
     flow: scope => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_FLOW, scope),
     boardMove: (id,column,beforeId,confirmation) => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_BOARD_MOVE, id,column,beforeId,confirmation),
     dependencyRisk: (ids,update) => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_DEPENDENCY_RISK, ids,update),

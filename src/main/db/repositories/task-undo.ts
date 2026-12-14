@@ -1,4 +1,4 @@
-import { setPredecessor, validatePredecessor } from './task-planning';
+import { setPredecessors, validatePredecessors, getPredecessorIds } from './task-planning';
 import { randomUUID } from 'node:crypto';
 import { dbAll, dbGet, dbRun, dbTransaction, afterDatabaseCommit } from '../client';
 import { hydrateTasks, mapRowToTask } from './task-hydration';
@@ -6,7 +6,7 @@ import { buildPlaceholders } from '../utils/task-logic';
 import type { Task } from '../../../../types/models';
 import type { UndoInfo } from '../../../../types/task-mutations';
 import { onApplicationChange } from '../../application/events';
-const fields = { workStartedAt:'work_started_at',workEndedAt:'work_ended_at',title: 'title', notes: 'notes', status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', timeSource:'time_source',focusSeconds:'focus_seconds',workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorId: 'predecessor_id' } as const;
+const fields = { workStartedAt:'work_started_at',workEndedAt:'work_ended_at',title: 'title', notes: 'notes', status: 'status', completedAt: 'completed_at', priority: 'priority', plannedDate: 'planned_date', dueDate: 'due_date', startDate: 'start_date', listId: 'list_id', sortOrder: 'sort_order', estimatedMinutes: 'estimated_minutes', timeSource:'time_source',focusSeconds:'focus_seconds',workflowStage: 'workflow_stage', boardOrder: 'board_order', predecessorIds: 'predecessor_ids' } as const;
 type Field = keyof typeof fields;
 type Change = { id: string; before: Partial<Pick<Task, Field>>; after: Partial<Pick<Task, Field>> };
 let last: { info: UndoInfo; changes: Change[] } | null = null;
@@ -18,7 +18,7 @@ export function recordUndo(before: Task[], after: Task[]): UndoInfo | null {
     const old = previous.get(next.id); if (!old) continue;
     const change: Change = { id: next.id, before: {}, after: {} };
     for (const key of Object.keys(fields) as Field[]) {
-      if (old[key] !== next[key]) { (change.before as any)[key] = old[key]; (change.after as any)[key] = next[key]; }
+      if (JSON.stringify(old[key]) !== JSON.stringify(next[key])) { (change.before as any)[key] = old[key]; (change.after as any)[key] = next[key]; }
     }
     if (Object.keys(change.before).length) changes.push(change);
   }
@@ -37,20 +37,20 @@ export function undoTaskChange(token: string): Task[] {
     for (const change of changes) {
       const row = dbGet('SELECT * FROM tasks WHERE id = ? AND deleted_at IS NULL', [change.id]);
       if (!row) throw new Error('任务已删除，无法撤销');
-      row.predecessor_id = dbGet('SELECT predecessor_id FROM task_dependencies WHERE task_id = ?', [change.id])?.predecessor_id ?? null;
-      if (change.before.predecessorId !== undefined) validatePredecessor(change.id, change.before.predecessorId);
+      row.predecessor_ids = getPredecessorIds(change.id);
+      if (change.before.predecessorIds !== undefined) validatePredecessors(change.id, change.before.predecessorIds);
       const start=change.before.workStartedAt===undefined?row.work_started_at:change.before.workStartedAt;
       const end=change.before.workEndedAt===undefined?row.work_ended_at:change.before.workEndedAt;
       if(start&&end&&Date.parse(end)<=Date.parse(start))throw new Error('起止时间已变化，无法撤销为无效区间');
       for (const key of Object.keys(change.after) as Field[]) {
-        if (row[fields[key]] !== change.after[key]) throw new Error('任务已再次修改，未覆盖新的内容');
+        if (JSON.stringify(row[fields[key]]) !== JSON.stringify(change.after[key])) throw new Error('任务已再次修改，未覆盖新的内容');
       }
       if (change.before.listId && !dbGet('SELECT id FROM lists WHERE id = ?', [change.before.listId])) throw new Error('原项目已不存在，无法撤销移动');
     }
     for (const change of changes) {
-      const keys = (Object.keys(change.before) as Field[]).filter(key => key !== 'predecessorId');
+      const keys = (Object.keys(change.before) as Field[]).filter(key => key !== 'predecessorIds');
       if (keys.length) dbRun('UPDATE tasks SET ' + keys.map(key => fields[key] + ' = ?').join(', ') + ', updated_at = ? WHERE id = ?', [...keys.map(key => change.before[key]), new Date().toISOString(), change.id]);
-      if (change.before.predecessorId !== undefined) setPredecessor(change.id, change.before.predecessorId);
+      if (change.before.predecessorIds !== undefined) setPredecessors(change.id, change.before.predecessorIds);
     }
   });
   afterDatabaseCommit(()=>{if(last?.info.token===token)last=null;});

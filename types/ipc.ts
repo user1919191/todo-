@@ -1,5 +1,6 @@
 import type { StatisticsQuery, StatisticsResult, FlowResult, ExportRequest, ExportPreview, FocusCommand } from './features';
 import type { WorkflowStage } from './models';
+import type { ReportsAPI } from './reports';
 import type { TaskUpdateResult, TaskBulkResult } from './task-mutations';
 import type { BackupPreview, BackupResult, BackupProgress } from './backup';
 import type {
@@ -31,6 +32,10 @@ export const IPC_CHANNELS = {
   BACKUP_PREVIEW: 'backup:preview',
   BACKUP_RESTORE: 'backup:restore',
   FEATURE_STATISTICS: 'feature:statistics',
+  FEATURE_STATISTICS_REFRESH: 'feature:statisticsRefresh',
+  REPORT_PREVIEW:'feature:reportPreview',REPORT_GENERATE:'feature:reportGenerate',REPORT_CANCEL:'feature:reportCancel',
+  REPORT_LIST:'feature:reportList',REPORT_GET:'feature:reportGet',REPORT_VERSIONS:'feature:reportVersions',
+  REPORT_EDIT:'feature:reportEdit',REPORT_DELETE:'feature:reportDelete',REPORT_EXPORT:'feature:reportExport',REPORT_PROGRESS:'feature:reportProgress',
   FEATURE_FLOW: 'feature:flow',
   FEATURE_BOARD_MOVE: 'feature:boardMove',
   FEATURE_DEPENDENCY_RISK: 'feature:dependencyRisk',
@@ -123,6 +128,8 @@ export const IPC_CHANNELS = {
 export interface ElectronAPI {
   features: {
     statistics: (query: StatisticsQuery) => Promise<StatisticsResult>;
+    statisticsRefresh: (query: StatisticsQuery) => Promise<StatisticsResult>;
+    reports: ReportsAPI;
     flow: (scope: { rootId?: string; listId?: string; groupId?: string }) => Promise<FlowResult>;
     boardMove: (id: string, column: WorkflowStage | 'done' | 'canceled', beforeId?: string | null, confirmation?: string) => Promise<TaskBulkResult>;
     dependencyRisk: (ids: string[], update: UpdateTaskDto) => Promise<{ warnings: string[]; token: string }>;

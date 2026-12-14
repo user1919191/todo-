@@ -1,6 +1,5 @@
 import { registerAgent, stopAgentWindows } from './windows/agent';
 import { initPomodoro, pomodoroDue } from './services/pomodoro';
-import { startDispatcher, stopDispatcher } from './notifications/dispatcher';
 import { allowDesktopWindow } from './ipc/validated-ipc';
 import { registerReminderPopup } from './reminders/popup';
 import { registerFeatureHandlers } from './ipc/features';
@@ -214,7 +213,6 @@ if (!gotTheLock) {
     // Create window
     createWindow();
     registerReminderPopup(mainWindow!);
-    startDispatcher();
 
     // Create system tray
     createTray(mainWindow!);
@@ -266,7 +264,6 @@ if (!gotTheLock) {
     }
     isQuitting = true;
     stopAgentWindows();
-    stopDispatcher();
     stopScheduler();
   });
 }

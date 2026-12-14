@@ -1,3 +1,4 @@
+import { dependencyRevision } from './task-planning';
 import { dbAll } from '../client';
 import { buildPlaceholders } from '../utils/task-logic';
 import type { Task, TaskAttachment } from '../../../../types/models';
@@ -14,8 +15,11 @@ export function hydrateTasks(tasks: Task[]): Task[] {
   for (let offset = 0; offset < taskIds.length; offset += CHUNK_SIZE) {
     const ids = taskIds.slice(offset, offset + CHUNK_SIZE);
     const placeholders = buildPlaceholders(ids.length);
+    for (const row of dbAll('SELECT t.id,l.is_archived FROM tasks t JOIN lists l ON l.id=t.list_id WHERE t.id IN (' + placeholders + ')',ids)) taskMap.get(row.id)!.listArchived=!!row.is_archived;
 
-    for (const row of dbAll('SELECT * FROM task_dependencies WHERE task_id IN (' + placeholders + ')', ids)) taskMap.get(row.task_id)!.predecessorId = row.predecessor_id;
+    for (const row of dbAll('SELECT * FROM task_dependencies WHERE task_id IN (' + placeholders + ') ORDER BY predecessor_id', ids)) taskMap.get(row.task_id)!.predecessorIds!.push(row.predecessor_id);
+    for (const id of ids) { const task = taskMap.get(id)!; task.predecessorId = task.predecessorIds![0] ?? null; task.dependencyRevision = dependencyRevision(task.predecessorIds!); }
+    for (const row of dbAll('SELECT d.predecessor_id,t.id,t.title FROM task_dependencies d JOIN tasks t ON t.id=d.task_id WHERE d.predecessor_id IN (' + placeholders + ') AND t.deleted_at IS NULL AND t.is_archived=0 ORDER BY t.sort_order,t.id', ids)) taskMap.get(row.predecessor_id)!.successors!.push({id:row.id,title:row.title});
     const subtasks = dbAll(
       `SELECT * FROM subtasks
        WHERE task_id IN (${placeholders})
@@ -75,7 +79,7 @@ export function mapRowToTask(row: any): Task {
     timeSource:row.time_source??'estimate',focusSeconds:row.focus_seconds??0,
     workflowStage: row.workflow_stage ?? 'todo',
     boardOrder: row.board_order ?? row.sort_order,
-    predecessorId: null,
+    predecessorId: null, predecessorIds: [], successors: [],
     startDate: row.start_date,
     dueDate: row.due_date,
     plannedDate: row.planned_date ?? null,

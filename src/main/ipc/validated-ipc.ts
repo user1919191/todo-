@@ -8,6 +8,7 @@ export function allowDesktopWindow(window: BrowserWindow) {
 }
 
 import { normalizeTimestamp, validDay } from '../../../types/validation';
+import { validateReportRequest } from '../reports/validation';
 type Rule = (value: any) => void;
 const string = (max: number, nonempty = false): Rule => value => {
   if (typeof value !== 'string' || value.length > max || (nonempty && !value.trim())) throw new Error('文本参数无效');
@@ -28,12 +29,18 @@ const timestamp: Rule = value => { normalizeTimestamp(value); if (typeof value !
 const planned: Rule = value => { if (!validDay(value)) throw new Error('计划日期无效'); };
 const attachment = object({ sourcePath: string(32767,true), name:string(1024,true), fileSize:optional(integer), mimeType:optional(nullable(string(200))) });
 const minutes: Rule = value => { if (!Number.isSafeInteger(value) || value < 1 || value > 525600) throw new Error('预计耗时无效'); };
-const taskFields = { workStartedAt:optional(nullable(timestamp)),workEndedAt:optional(nullable(timestamp)),estimatedMinutes:optional(nullable(minutes)), workflowStage:optional(oneOf(['todo','doing','review'])), boardOrder:optional(integer), predecessorId:optional(nullable(id)), dependencyConfirmation:optional(string(100)), title:optional(string(10000,true)), notes:optional(nullable(string(1000000))), status:optional(oneOf(['todo','done','canceled'])), priority:optional(oneOf([0,1,2,3])), listId:optional(id), startDate:optional(nullable(timestamp)), dueDate:optional(nullable(timestamp)), plannedDate:optional(nullable(planned)), sortOrder:optional(integer), restoreCompletedAt:optional(timestamp) };
+const taskFields = { workStartedAt:optional(nullable(timestamp)),workEndedAt:optional(nullable(timestamp)),estimatedMinutes:optional(nullable(minutes)), workflowStage:optional(oneOf(['todo','doing','review'])), boardOrder:optional(integer), predecessorId:optional(nullable(id)), predecessorIds:optional(array(id)), expectedDependencyRevision:optional(string(100)), dependencyConfirmation:optional(string(100)), title:optional(string(10000,true)), notes:optional(nullable(string(1000000))), status:optional(oneOf(['todo','done','canceled'])), priority:optional(oneOf([0,1,2,3])), listId:optional(id), startDate:optional(nullable(timestamp)), dueDate:optional(nullable(timestamp)), plannedDate:optional(nullable(planned)), sortOrder:optional(integer), restoreCompletedAt:optional(timestamp) };
 const projectFields = { name:optional(string(1000,true)),color:optional(nullable(string(100))),sortOrder:optional(integer) };
-const featureQuery = object({mode:oneOf(['day','week','month']),date:planned,timeZone:string(100,true),listId:optional(id),tagId:optional(id),priority:optional(oneOf([0,1,2,3]))});
+const featureQuery = object({basis:optional(oneOf(['plan','actual'])),groupId:optional(id),mode:oneOf(['day','week','month']),date:planned,timeZone:string(100,true),listId:optional(id),tagId:optional(id),priority:optional(oneOf([0,1,2,3]))});
 const featureUpdate = object({...taskFields,tags:optional(array(id))});
 const rules: Record<string, Rule[]> = {
+ 'feature:reportPreview':[validateReportRequest],
+ 'feature:reportGenerate':[id,id,bool,optional(id)],'feature:reportCancel':[id],
+ 'feature:reportGet':[id,optional(integer)],'feature:reportVersions':[id],
+ 'feature:reportEdit':[id,integer,value=>{if(!value||typeof value!=='object'||Array.isArray(value)||JSON.stringify(value).length>200000)throw new Error('叙述参数无效');}],
+ 'feature:reportDelete':[id],'feature:reportExport':[id,integer,oneOf(['markdown','html','pdf'])],
  'feature:statistics':[featureQuery],
+ 'feature:statisticsRefresh':[featureQuery],
  'feature:flow':[object({rootId:optional(id),listId:optional(id),groupId:optional(id)})],
  'feature:boardMove':[id,oneOf(['todo','doing','review','done','canceled']),optional(nullable(id)),optional(string(100))],
  'feature:dependencyRisk':[array(id),featureUpdate],
@@ -42,7 +49,7 @@ const rules: Record<string, Rule[]> = {
  'feature:exportSave':[id], 'feature:focus':[object({action:oneOf(['start','pause','resume','finish']),sessionId:id,taskId:optional(nullable(id)),targetSeconds:optional(integer)})],
  'feature:reminderSoundSet':[bool], 'feature:soundVolume':[value=>{if(typeof value!=='number'||!Number.isFinite(value)||value<0||value>1)throw new Error('音量无效');}], 'feature:soundMode':[oneOf(['default','beep','doorbell','custom','off'])],
  'tasks:list':[optional(object({listId:optional(id),status:optional(oneOf(['todo','done','all'])),priority:optional(oneOf([0,1,2,3])),tagId:optional(id),dueDate:optional(oneOf(['today','week','month','overdue'])),search:optional(string(10000))}))],
- 'tasks:create':[object({...taskFields,title:string(10000,true),listId:id,tags:optional(array(id)),attachments:optional(array(attachment))})],
+ 'tasks:create':[object({...taskFields,title:string(10000,true),listId:id,tags:optional(array(id)),attachments:optional(array(attachment)),subtasks:optional(array(object({title:string(10000,true),isDone:bool,sortOrder:integer})))})],
  'tasks:update':[id,object({...taskFields,tags:optional(array(id))})], 'tasks:bulkUpdate':[array(id),object({plannedDate:taskFields.plannedDate,dueDate:taskFields.dueDate,listId:taskFields.listId,status:taskFields.status,priority:taskFields.priority,workflowStage:taskFields.workflowStage,estimatedMinutes:taskFields.estimatedMinutes,dependencyConfirmation:taskFields.dependencyConfirmation})],
  'tasks:search':[string(10000)],'tasks:reorder':[array(id)],'tasks:trash':[array(id)],'tasks:restore':[array(id)],'tasks:purge':[array(id)],
  'tasks:get':[id],'tasks:copyId':[id],'tasks:delete':[id],'tasks:undo':[id],'tasks:addAttachment':[id,attachment],'tasks:removeAttachment':[id],

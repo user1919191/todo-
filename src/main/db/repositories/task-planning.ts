@@ -6,29 +6,57 @@ export function validatePlanning(data: { estimatedMinutes?: number | null; workf
  if (data.workflowStage !== undefined && !['todo','doing','review'].includes(data.workflowStage)) throw new Error('执行阶段无效');
  if (data.boardOrder !== undefined && (!Number.isSafeInteger(data.boardOrder) || data.boardOrder < 0)) throw new Error('看板排序无效');
 }
-export function validatePredecessor(taskId: string, predecessorId: string | null) {
- if (!predecessorId) return;
- const parent = dbGet("SELECT id FROM tasks WHERE id = ? AND deleted_at IS NULL AND is_archived = 0 AND status != 'canceled'", [predecessorId]);
- if (!parent) throw new Error('前置任务不存在、已取消或已归档');
- const visited = new Set<string>(); let cursor: string | undefined = predecessorId;
- while (cursor) {
-  if (cursor === taskId) throw new Error('前置关系不能形成循环');
-  if (visited.has(cursor)) throw new Error('现有任务链存在循环');
-  visited.add(cursor); cursor = dbGet('SELECT predecessor_id FROM task_dependencies WHERE task_id = ?', [cursor])?.predecessor_id;
+export function dependencyRevision(ids: string[]) {
+ return createHash('sha256').update(JSON.stringify([...ids].sort())).digest('hex');
+}
+export function getPredecessorIds(taskId: string): string[] {
+ return dbAll('SELECT predecessor_id FROM task_dependencies WHERE task_id=? ORDER BY predecessor_id', [taskId]).map(row => row.predecessor_id);
+}
+export function validatePredecessors(taskId: string, ids: string[]) {
+ if (!Array.isArray(ids) || ids.length > 500 || ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length) throw new Error('前置任务列表无效或重复');
+ const existing = new Set(getPredecessorIds(taskId));
+ for (const id of ids) {
+  if (id === taskId) throw new Error('前置关系不能形成循环');
+  // Existing unavailable links remain visible and removable, but cannot be newly added.
+  if (!existing.has(id) && !dbGet("SELECT t.id FROM tasks t JOIN lists l ON l.id=t.list_id WHERE t.id=? AND t.deleted_at IS NULL AND t.is_archived=0 AND l.is_archived=0 AND t.status!='canceled'", [id])) throw new Error('前置任务不存在、已取消或已归档');
+ }
+ const incoming = new Map<string,string[]>();
+ for (const row of dbAll('SELECT task_id,predecessor_id FROM task_dependencies')) {
+  if (row.task_id === taskId) continue;
+  const values = incoming.get(row.task_id) ?? []; values.push(row.predecessor_id); incoming.set(row.task_id, values);
+ }
+ incoming.set(taskId, ids);
+ const done = new Set<string>(), active = new Set<string>();
+ const stack:{id:string;exit:boolean}[]=[{id:taskId,exit:false}];
+ while(stack.length){
+  const step=stack.pop()!;
+  if(step.exit){active.delete(step.id);done.add(step.id);continue;}
+  if(active.has(step.id))throw new Error('前置关系不能形成循环');
+  if(done.has(step.id))continue;
+  active.add(step.id);stack.push({id:step.id,exit:true});
+  for(const parent of incoming.get(step.id)??[])stack.push({id:parent,exit:false});
  }
 }
-export function setPredecessor(taskId: string, predecessorId: string | null) {
- validatePredecessor(taskId, predecessorId);
- if (predecessorId) dbRun('INSERT OR REPLACE INTO task_dependencies(task_id,predecessor_id,created_at) VALUES (?,?,?)', [taskId,predecessorId,new Date().toISOString()]);
- else dbRun('DELETE FROM task_dependencies WHERE task_id = ?', [taskId]);
+export function setPredecessors(taskId: string, ids: string[]) {
+ validatePredecessors(taskId, ids);
+ dbRun('DELETE FROM task_dependencies WHERE task_id=?', [taskId]);
+ for (const id of ids) dbRun('INSERT INTO task_dependencies(task_id,predecessor_id,created_at) VALUES (?,?,?)', [taskId,id,new Date().toISOString()]);
 }
+// Compatibility for older internal callers and archived exports.
+export function validatePredecessor(taskId:string, id:string|null) { validatePredecessors(taskId,id?[id]:[]); }
+export function setPredecessor(taskId:string, id:string|null) { setPredecessors(taskId,id?[id]:[]); }
 export function dependencyRisk(ids: string[], data: UpdateTaskDto) {
  const warnings: string[] = [], versions: string[] = [];
  if (data.status === 'done' || data.workflowStage === 'doing' || data.workflowStage === 'review') {
   for (const id of [...ids].sort()) {
-   const row = dbGet('SELECT p.* FROM task_dependencies d JOIN tasks p ON p.id = d.predecessor_id WHERE d.task_id = ?', [id]);
-   if (!row || (row.status === 'done' && !row.deleted_at && !row.is_archived)) continue;
-   warnings.push('前置任务“' + row.title + '”尚未完成或已不可用'); versions.push(id + ':' + row.id + ':' + row.updated_at + ':' + row.status + ':' + row.deleted_at);
+   const parents = data.predecessorIds ?? (data.predecessorId !== undefined ? (data.predecessorId ? [data.predecessorId] : []) : getPredecessorIds(id));
+   versions.push(id + ':' + dependencyRevision(parents));
+   for (const parent of [...parents].sort()) {
+    const row = dbGet('SELECT t.*,l.is_archived AS list_archived FROM tasks t JOIN lists l ON l.id=t.list_id WHERE t.id=?', [parent]);
+    versions.push(JSON.stringify([id,parent,row?.updated_at,row?.status,row?.deleted_at,row?.is_archived,row?.list_archived]));
+    if (row && row.status === 'done' && !row.deleted_at && !row.is_archived && !row.list_archived) continue;
+    warnings.push('前置任务“' + (row?.title ?? parent) + '”尚未完成或已不可用');
+   }
   }
  }
  const token = createHash('sha256').update(JSON.stringify([ids.slice().sort(),data.status,data.workflowStage,versions])).digest('hex');

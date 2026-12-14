@@ -1,4 +1,8 @@
+import { TASK_DAG_MIGRATION, TASK_DAG_SQL, validateStoredDag } from './schema-task-dag';
 import { AGENT_MIGRATION, AGENT_SQL } from './schema-agent';
+import { STATISTICS_SNAPSHOTS_MIGRATION, STATISTICS_SNAPSHOTS_SQL } from './schema-statistics-snapshots';
+import { REPORTS_MIGRATION, REPORTS_SQL } from './schema-reports';
+import { REMOVE_FEISHU_MIGRATION, REMOVE_FEISHU_SQL, upgradeRemoveFeishuSnapshot } from './schema-remove-feishu';
 import { AGENT_HISTORY_MIGRATION, AGENT_HISTORY_SQL } from './schema-agent-history';
 import { TODAY_MIGRATION, TODAY_SQL } from './schema-today';
 import { TASK_TIME_MIGRATION, TASK_TIME_SQL, recoverIndependentEstimates } from './schema-task-time';
@@ -89,6 +93,12 @@ export async function initDatabase(userDataPath: string): Promise<void> {
     } catch (error) { db.run('ROLLBACK'); throw error; }
   });
   journalReady = true;
+  // Replay old delivery writes before retiring their table. Journal the cleanup too,
+  // so a crash before the next database checkpoint cannot resurrect old deliveries.
+  if (!hasAppliedMigration(REMOVE_FEISHU_MIGRATION)) dbTransaction(() => {
+    dbRun(REMOVE_FEISHU_SQL);
+    dbRun('INSERT INTO migrations(name) VALUES (?)', [REMOVE_FEISHU_MIGRATION]);
+  });
   if (!dbGet("SELECT value FROM app_metadata WHERE key='historyAvailableFrom'")) dbTransaction(initializeHistory);
   enableHistory();
   if (sequence !== initialSequence) scheduleSave();
@@ -309,6 +319,9 @@ function runMigrations(): void {
     { name: AGENT_HISTORY_MIGRATION, sql: AGENT_HISTORY_SQL },
     { name: TODAY_MIGRATION, sql: TODAY_SQL },
     { name: TASK_TIME_MIGRATION, sql: TASK_TIME_SQL },
+    { name: STATISTICS_SNAPSHOTS_MIGRATION, sql: STATISTICS_SNAPSHOTS_SQL },
+    { name: REPORTS_MIGRATION, sql: REPORTS_SQL },
+    { name: TASK_DAG_MIGRATION, sql: TASK_DAG_SQL },
   ];
 
   let migrated = false;
@@ -339,6 +352,7 @@ function hasAppliedMigration(name: string): boolean {
 function applyMigration(name: string, sql: string): void {
   try {
     db.run('BEGIN TRANSACTION');
+    if(name===TASK_DAG_MIGRATION)validateStoredDag(db);
     db.exec(sql);
     if(name===TASK_TIME_MIGRATION)recoverIndependentEstimates(db);
     db.run('INSERT INTO migrations (name) VALUES (?)', [name]);
@@ -496,7 +510,8 @@ export function replaceDatabaseSnapshot(bytes: Uint8Array): void {
   const next = openDatabaseSnapshot(bytes);
   const temporaryPath = dbPath + '.restore.tmp';
   try {
-    next.run("UPDATE reminder_deliveries SET state='canceled' WHERE state IN ('queued','sending','rate_limited'); DELETE FROM agent_operations; DELETE FROM agent_runs; DELETE FROM agent_pending_actions; DELETE FROM app_metadata WHERE key='pomodoroState';");
+    upgradeRemoveFeishuSnapshot(next);
+    next.run("DELETE FROM agent_operations; DELETE FROM agent_runs; DELETE FROM agent_pending_actions; DELETE FROM app_metadata WHERE key='pomodoroState';");
     next.run('PRAGMA user_version = ' + (Math.max(dbGet('PRAGMA user_version').user_version, next.exec('PRAGMA user_version')[0].values[0][0]) + 1));
     const snapshot = next.export();
     next.run('PRAGMA foreign_keys = ON');

@@ -76,7 +76,7 @@ app.whenReady().then(async()=>{
   await until(()=>evaluate("!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='看板')"));
   await evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='看板').click()");
   await until(()=>evaluate("document.querySelectorAll('[data-board-column]').length===3"));
-  assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-board-column]')].map(el=>el.dataset.boardColumn)"),['doing','todo','canceled']);
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('[data-board-column]')].map(el=>el.dataset.boardColumn)"),['todo','doing','canceled']);
   assert.equal(await evaluate("!!document.querySelector('[data-board-column=done]')"),false);
   assert.equal(await evaluate("document.querySelector('.board-columns').textContent.includes('看板测试-done')"),false);
   fs.writeFileSync(path.join(root,'.audit/project-board-1.0.9.png'),(await main.webContents.capturePage()).toPNG());

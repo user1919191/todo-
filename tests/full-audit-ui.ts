@@ -100,10 +100,12 @@ export async function runFullAuditUI({ window, evaluate, until, click, screensho
   await window.webContents.reload();
   await until("document.body.textContent.includes('统计审计项目')");
   await click('统计审计项目'); await evaluate("(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='视图与回顾');if(b?.getAttribute('aria-expanded')==='false')b.click()})()"); await click('事件统计');
-  await until("!!document.querySelector('.hour-grid')");
+  await until("!!document.querySelector('.stat-plan-states')");
+  await click('实际流量');
+  await until("!!document.querySelector('.stat-heat')");
   await evaluate(`(() => {const el=document.querySelector('[aria-label=筛选项目]');el.value=${JSON.stringify(reportProject.id)};el.dispatchEvent(new Event('change',{bubbles:true}))})()`);
-  await until("document.querySelector('.metric-grid')?.textContent.includes('历史记录') || document.querySelector('.metric-grid')?.textContent.includes('2')");
-  await click('月'); await until("!!document.querySelector('.hour-grid')");
+  await until("document.querySelector('.stat-kpi[aria-label=\"完成：2\"]')!==null");
+  await click('月'); await until("!!document.querySelector('.stat-heat')");
   await screenshot('audit-statistics-compact-light');
   assert.ok(await evaluate("document.documentElement.scrollWidth <= innerWidth"));
   await click('设置'); await until("!!document.querySelector('.settings-dialog')"); await click('深色');

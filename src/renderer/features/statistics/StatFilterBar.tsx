@@ -44,7 +44,7 @@ export default function StatFilterBar(props: StatFilterBarProps) {
       <select aria-label="筛选项目组" value={groupName} disabled={busy} onChange={(event) => onGroupName(event.target.value)}>
         <option value="">项目组：全部</option>
         {groups.map((group) => (
-          <option key={group.id} value={group.name}>
+          <option key={group.id} value={group.id}>
             {group.name}
           </option>
         ))}

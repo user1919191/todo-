@@ -2,7 +2,7 @@ import { tasksService } from '../application/tasks.service';
 import { safeIpc as ipcMain } from './validated-ipc';
 import { recordUndo, undoTaskChange } from '../db/repositories/task-undo';
 import { dbAll, dbGet } from '../db/client';
-import { mapRowToTask } from '../db/repositories/task-hydration';
+import { hydrateTasks, mapRowToTask } from '../db/repositories/task-hydration';
 import { buildPlaceholders } from '../db/utils/task-logic';
 import { app, BrowserWindow, clipboard, nativeImage, dialog, shell } from 'electron';
 import fs from 'fs';
@@ -26,7 +26,7 @@ export function registerTaskHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.TASKS_UNDO, (_, token) => tasksService.undo(token));
   ipcMain.handle(IPC_CHANNELS.TASKS_BULK_UPDATE, (_, ids: string[], data) => {
     // Validate in the repository before exposing any undo record.
-    const before = Array.isArray(ids) && ids.length ? dbAll('SELECT * FROM tasks WHERE id IN (' + buildPlaceholders(ids.length) + ')', ids).map(mapRowToTask) : [];
+    const before = Array.isArray(ids) && ids.length ? hydrateTasks(dbAll('SELECT * FROM tasks WHERE id IN (' + buildPlaceholders(ids.length) + ')', ids).map(mapRowToTask)) : [];
     const tasks = taskRepo.bulkUpdate(ids, data);
     return { tasks, undo: recordUndo(before, tasks) };
   });

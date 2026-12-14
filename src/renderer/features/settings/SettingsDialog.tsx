@@ -1,7 +1,6 @@
 import { AppearanceSettings } from './AppearanceSettings';
 import { AgentModelSettings } from './AgentModelSettings';
 import { AgentHistorySettings } from './AgentHistorySettings';
-import { FeishuWebhookSettings } from './FeishuWebhookSettings';
 import DataExportSettings from './DataExportSettings';
 import { MaintenanceSettings } from './MaintenanceSettings';
 import { BackupSettings } from './BackupSettings';
@@ -13,13 +12,12 @@ import { Button } from '@/components/ui/button';
 import { useUIStore } from './uiStore';
 
 const REPOSITORY_URL = 'https://github.com/user1919191/todo-';
-type Page = 'agent-history' | 'agent' | 'feishu' | 'appearance' | 'sound' | 'backup' | 'export' | 'maintenance' | 'about';
+type Page = 'agent-history' | 'agent' | 'appearance' | 'sound' | 'backup' | 'export' | 'maintenance' | 'about';
 const pages = [
   { id: 'appearance', name: '外观', icon: Palette },
   { id: 'sound', name: '提醒与声音', icon: BellRing },
   { id: 'agent', name: 'TodoAgent 与模型', icon: Monitor },
   { id: 'agent-history', name: '对话记录', icon: History },
-  { id: 'feishu', name: '飞书群提醒', icon: BellRing },
   { id: 'backup', name: '备份与恢复', icon: DatabaseBackup },
   { id: 'export', name: '数据导出', icon: FileDown },
   { id: 'maintenance', name: '维护', icon: ShieldCheck },
@@ -42,7 +40,6 @@ export function SettingsDialog() {
           {page === 'appearance' && <AppearanceSettings />}
           {page === 'agent' && <AgentModelSettings />}
           {page === 'agent-history' && <AgentHistorySettings />}
-          {page === 'feishu' && <FeishuWebhookSettings />}
           {page === 'sound' && <ReminderSoundSettings />}
           {page === 'backup' && <><div className="settings-pane-title"><h3>备份与恢复</h3><p>为任务数据留一份安心的副本。</p></div><BackupSettings onBusy={setBusy}/></>}
           {page === 'export' && <><div className="settings-pane-title"><h3>数据导出</h3><p>把 Todo 数据保存为易于阅读的文件。</p></div><DataExportSettings /></>}

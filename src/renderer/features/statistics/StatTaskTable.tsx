@@ -85,7 +85,7 @@ export default function StatTaskTable({ title, segments, hint, emptyText, busy, 
       );
     }
     for (const task of slice) {
-      const badge = badgeOf(task.currentStatus);
+      const badge = task.category && ['overdue','doing','review'].includes(task.category) ? {label:({overdue:'逾期未完成',doing:'进行中',review:'待验收'} as Record<string,string>)[task.category],className:'stat-badge is-todo',blocked:false} : badgeOf(task.currentStatus);
       rows.push(
         <tr key={`${segment.key}-${task.id}`}>
           <td>

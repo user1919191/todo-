@@ -16,6 +16,7 @@ export default function TaskFlowView() {
   const [listId, setListId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [items, setItems] = useState<Task[]>([]);
+  const [externalIds,setExternalIds] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -29,7 +30,7 @@ export default function TaskFlowView() {
     let live = true;
     setLoading(true); setError('');
     const scope = root ? { rootId: root } : listId ? { listId } : groupId ? { groupId } : {};
-    void window.electronAPI.features.flow(scope).then(result => { if (live) setItems(result.tasks); })
+    void window.electronAPI.features.flow(scope).then(result => { if (live) {setItems(result.tasks);setExternalIds(result.externalIds);} })
       .catch(e => { if (live) setError(String((e as Error).message ?? e)); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
@@ -73,14 +74,14 @@ export default function TaskFlowView() {
       </>}
       <button type="button" className="flow-toggle" aria-pressed={allExpanded} disabled={!subtaskIds.length}
         onClick={() => setExpandedIds(allExpanded ? new Set() : new Set(subtaskIds))}>{allExpanded ? '收起全部子任务' : '展开全部子任务'}</button>
-      <button type="button" className="flow-toggle" aria-pressed={unfinishedOnly} onClick={() => setUnfinishedOnly(value => !value)}>仅看未完成链</button>
+      <button type="button" className="flow-toggle" aria-pressed={unfinishedOnly} onClick={() => setUnfinishedOnly(value => !value)}>仅看未完成流程</button>
       <button type="button" className="flow-toggle" aria-pressed={compact} onClick={() => setCompact(value => !value)}>紧凑模式</button>
       <FlowLegend />
     </div>
     {actionError && <p role="alert">{actionError}</p>}
     <div ref={contentRef} className="flow-content" aria-busy={loading}>
       {loading && !items.length ? <p role="status">正在加载任务链…</p> : error ? <p role="alert">{error}</p> : chains.length ? chains.map(chain =>
-        <FlowChainGroup key={chain.rootId} chain={chain} expandedIds={expandedIds} activeTaskId={activeTaskId} copiedId={copiedId}
+        <FlowChainGroup key={chain.rootId} chain={chain} externalIds={externalIds} expandedIds={expandedIds} activeTaskId={activeTaskId} copiedId={copiedId}
           compact={compact} narrow={narrow} onSelect={selectTask} onToggleExpand={toggleExpand} onCopyId={copyId} onToggleSubtask={toggleSubtask}
           onOpenPredecessor={id => {
             if (root) useUIStore.getState().setFlowRoot(null);

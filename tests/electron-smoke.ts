@@ -1,3 +1,4 @@
+import { runDagUI } from './dag-ui';
 import { allowDesktopWindow } from '../src/main/ipc/validated-ipc';
 import { registerAgent } from '../src/main/windows/agent';
 import { initPomodoro } from '../src/main/services/pomodoro';
@@ -95,8 +96,8 @@ app.whenReady().then(async () => {
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
     await window.loadFile(path.join(root,'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length >= 4");
-    if(['day','placement','creation'].includes(process.env.DOLIST_UI_SUITE??'')){
-      const run=process.env.DOLIST_UI_SUITE==='creation'?runCreationUI:process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
+    if(['day','placement','creation','dag'].includes(process.env.DOLIST_UI_SUITE??'')){
+      const run=process.env.DOLIST_UI_SUITE==='dag'?runDagUI:process.env.DOLIST_UI_SUITE==='creation'?runCreationUI:process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
       await run({window,evaluate,until,click,screenshot,pointerClick,outputs});
       assert.equal(outputs.filter(item=>item.type==='console').length,0,JSON.stringify(outputs));
       fs.writeFileSync(path.join(root,`.audit/ui-${process.env.DOLIST_UI_SUITE}-results.json`),JSON.stringify(outputs,null,2));
@@ -113,11 +114,11 @@ app.whenReady().then(async () => {
     await evaluate(`(() => { const input=document.querySelector('[aria-label="前置任务 ID"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${JSON.stringify(predecessor.id)}); input.dispatchEvent(new Event('input',{bubbles:true})); })()`);
     await click('查找');
     await until(`document.querySelector('.predecessor-result')?.textContent.includes(${JSON.stringify(predecessor.id)})`);
-    await click('设为前置');
-    await until(`document.querySelector('.predecessor-current')?.textContent.includes(${JSON.stringify(predecessor.id)})`);
+    await click('添加前置');
+    await until(`document.querySelector('.dependency-list')?.textContent.includes(${JSON.stringify(predecessor.title)})`);
     assert.equal(taskRepo.findById(planned.id)?.predecessorId, predecessor.id);
-    await click('清除关联');
-    await until("!document.querySelector('.predecessor-current')");
+    await click('移除前置 '+predecessor.title);
+    await until("document.querySelector('.predecessor-field .dependency-list')?.children.length === 0");
     assert.equal(taskRepo.findById(planned.id)?.predecessorId, null);
     outputs.push({test:'task-id-copy-and-exact-predecessor-lookup',passed:true});
     await evaluate(`(() => { const input = document.querySelector('[aria-label="任务标题"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'完成新版任务页的布局与交互（已校对）'); input.dispatchEvent(new Event('input',{bubbles:true})); })()`);
@@ -232,7 +233,7 @@ app.whenReady().then(async () => {
       assert.equal(await evaluate("window.electronAPI.features.soundSettings().then(x=>x.mode)"),'custom');
       await click('试听'); await until("!!document.querySelector('.sound-message')");
       await screenshot('settings-sound');
-      await click('恢复默认'); await until("document.querySelector('.sound-option.is-selected')?.textContent.includes('轻柔提示音')");
+      await click('恢复默认'); await until("document.querySelector('.sound-option.is-selected')?.textContent.includes('默认铃声')");
       outputs.push({test:'custom-reminder-audio-import-size-validation-and-preview',passed:true});
     } finally { (dialog as any).showOpenDialog=soundOpenDialog; }
     const reminderBox=reminderBounds({x:0,y:0,width:1920,height:1080},{x:0,y:0,width:1920,height:1040});
@@ -302,10 +303,11 @@ app.whenReady().then(async () => {
       await until(cardIn(targetColumn));
     };
     await revealInColumn('todo'); await until(cardIn('todo')); await screenshot('board-light');
-    await setValue(statusSelector,'done'); await revealInColumn('done'); await until(cardIn('done'));
+    await setValue(statusSelector,'done'); await until(`window.electronAPI.tasks.get('${planned.id}').then(t=>t.status==='done')`);
+    assert.equal(await evaluate("!!document.querySelector('[data-board-column=done]')"),false);
     assert.equal(taskRepo.findById(planned.id)?.dueDate,planned.dueDate);
     assert.equal(await evaluate("!!document.querySelector('.action-notice')"),false);
-    await setValue(statusSelector,'todo'); await revealInColumn('todo'); await until(cardIn('todo'));
+    await evaluate(`window.electronAPI.tasks.update('${planned.id}',{status:'todo'})`); await revealInColumn('todo'); await until(cardIn('todo'));
     await dragTo('canceled'); await screenshot('board-moved');
     assert.equal(await evaluate("!!document.querySelector('.action-notice')"),false);
     await setValue(statusSelector,'todo'); await revealInColumn('todo'); await until(cardIn('todo'));
@@ -314,7 +316,7 @@ app.whenReady().then(async () => {
     taskRepo.findAll=function(...args){throw new Error('Injected board failure');};
     try {await setValue(statusSelector,'done');await until("document.body.textContent.includes('状态未能更新')");assert.equal(taskRepo.findById(planned.id)?.status,'todo');}
     finally {taskRepo.findAll=originalFindAll;}
-    await click('关闭状态提示');await setValue(statusSelector,'done');await revealInColumn('done');await until(cardIn('done'));await setValue(statusSelector,'todo');await revealInColumn('todo');await until(cardIn('todo'));
+    await click('关闭状态提示');await setValue(statusSelector,'done');await until(`window.electronAPI.tasks.get('${planned.id}').then(t=>t.status==='done')`);await evaluate(`window.electronAPI.tasks.update('${planned.id}',{status:'todo'})`);await revealInColumn('todo');await until(cardIn('todo'));
     outputs.push({test:'board-failure-and-retry',passed:true});
     await evaluate("window.confirm = window.__nativeConfirm; void 0");
     await setValue('[aria-label=筛选当前看板任务]','不会匹配的关键词',true);await until("document.querySelectorAll('.task-card').length === 0");
@@ -331,7 +333,7 @@ app.whenReady().then(async () => {
     await until("!document.querySelector('.calendar-agenda-dialog') && !!document.querySelector('.detail-panel')");
     await evaluate("document.querySelector('[aria-label=关闭任务详情]').click()");
     outputs.push({test:'calendar-overflow-opens-all-and-common-detail',passed:true});
-    for(const [view,columns] of [['day',1],['multiDay',3],['week',7],['multiWeek',14],['month',0]] as const){
+    for(const [view,columns] of [['day',1],['week',7],['multiWeek',14],['month',0]] as const){
       await setValue('[aria-label=日历展示范围]',view);
       if(view==='month'||view==='multiWeek'){
         await until("!!document.querySelector('.calendar-month-grid')");
@@ -342,7 +344,7 @@ app.whenReady().then(async () => {
         if(view==='week') await screenshot('calendar-week');
       }
     }
-    outputs.push({test:'calendar-five-ranges-and-all-day-deduplication',passed:true});
+    outputs.push({test:'calendar-four-ranges-and-all-day-deduplication',passed:true});
     const chosenDay=await evaluate(`[...document.querySelectorAll('[data-calendar-day]')].find(el=>el.dataset.calendarDay!=='${today}').dataset.calendarDay`);
     await evaluate(`document.querySelector('[data-calendar-day="${chosenDay}"] .calendar-add-day').click()`);
     await until("!!document.querySelector('[aria-label=新任务标题]')");

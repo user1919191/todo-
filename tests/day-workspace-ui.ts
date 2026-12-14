@@ -5,6 +5,16 @@ import { taskRepo } from '../src/main/db/repositories/tasks.repo';
 import { listRepo } from '../src/main/db/repositories/lists.repo';
 
 export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,outputs}:any) {
+  const revealReviewTask=async(title:string)=>{
+    await evaluate("document.querySelector('[aria-label=没做完的第一页]')?.click()");
+    for(let page=0;page<300;page++){
+      if(await evaluate(`document.querySelector('.review-task-groups')?.textContent.includes(${JSON.stringify(title)})`))return;
+      const next=await evaluate("(()=>{const b=document.querySelector('[aria-label=没做完的下一页]');if(!b||b.disabled)return false;b.click();return true})()");
+      if(!next)break;
+      await evaluate('new Promise(r=>requestAnimationFrame(r))');
+    }
+    throw new Error('Review task not found through pagination: '+title);
+  };
   const day=new Date();day.setDate(day.getDate()-1);
   const yesterday=day.toLocaleDateString('sv-SE');
   const dateAt=(hour:number,minute=0)=>{const date=new Date(yesterday+'T00:00:00');date.setHours(hour,minute,0,0);return date.toISOString();};
@@ -58,6 +68,7 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   assert.ok(await evaluate("[...document.querySelectorAll('.activity-bar.focus')].some(b=>b.getAttribute('aria-label').includes('13:00–13:25'))"));
   assert.equal(await evaluate("document.querySelectorAll('.activity-axis').length"),1);
   assert.ok(await evaluate("[...document.querySelectorAll('.activity-row')].some(row=>row.querySelector('.activity-bar.task')&&row.querySelector('.activity-bar.focus'))"));
+  await revealReviewTask('昨日待整理的资料');
   assert.ok(await evaluate("document.querySelector('.review-task-groups').textContent.includes('昨日待整理的资料')"));
   assert.ok(await evaluate("document.querySelector('.review-task-groups').textContent.includes('默认项目集 / 每日回顾验收')"));
   await evaluate("document.querySelector('.activity-scroll').scrollLeft=650");await screenshot('daily-review-hours-light');
@@ -89,7 +100,7 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   assert.deepEqual(await evaluate("[...document.querySelectorAll('.view-tabs button')].map(b=>b.textContent.trim())"),['列表','今天时间线']);
   assert.equal(await evaluate("[...document.querySelectorAll('.app-sidebar button')].some(b=>b.textContent.trim()==='未来几天')"),false);
   assert.ok(await evaluate("document.querySelector('.sidebar-scroll').innerText.indexOf('视图与回顾') < document.querySelector('.sidebar-scroll').innerText.indexOf('项目\\n')"));
-  await click('今天时间线');await until("document.body.innerText.includes('仅显示今天完成的任务')");
+  await click('今天时间线');await until("document.body.innerText.includes('按时间从早到晚排列')");
   assert.equal(await evaluate("!!document.querySelector('[aria-label=\"上一时间段\"]')"),false);
   await screenshot('today-only-timeline');await click('今日看板');await until("document.querySelectorAll('.board-column').length===4");
   await click('添加任务');await until("!!document.querySelector('[aria-label=新任务标题]')");
@@ -109,7 +120,7 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   await evaluate(`document.querySelector('[data-card-id="${tagged.id}"] .task-card-open').click()`);await until("!!document.querySelector('.detail-tags-heading')");
   const today=new Date().toLocaleDateString('sv-SE');
   await value('[aria-label=任务开始时间]',today+'T09:00');
-  await until(`window.electronAPI.tasks.get(${JSON.stringify(tagged.id)}).then(t=>!!t.workStartedAt)`);
+  assert.equal(taskRepo.findById(tagged.id)?.workStartedAt,null,'Incomplete interval remains a local draft');
   await value('[aria-label=任务终止时间]',today+'T10:30');
   await until(`window.electronAPI.tasks.get(${JSON.stringify(tagged.id)}).then(t=>!!t.workEndedAt)`);
   assert.equal(Date.parse(taskRepo.findById(tagged.id)!.workEndedAt!)-Date.parse(taskRepo.findById(tagged.id)!.workStartedAt!),90*60000);
@@ -127,13 +138,15 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   await screenshot('completion-timeline');outputs.push({test:'completion-only-timeline-full-date-and-time',passed:true});
   await click('昨日小结');await until("!!document.querySelector('.review-add-today')");
   assert.equal(await evaluate("document.querySelector('.review-task-groups').textContent.includes('无日期任务不应进入小结')"),false);
+  await revealReviewTask('仅截止日期的昨日任务');
   assert.ok(await evaluate("document.querySelector('.review-task-groups').textContent.includes('仅截止日期的昨日任务')"));
 
-  await click('加入今天：昨日待整理的资料');
+  await revealReviewTask('昨日待整理的资料');await click('加入今天：昨日待整理的资料');
   await until(`window.electronAPI.tasks.get(${JSON.stringify(pending.id)}).then(t=>t.plannedDate===${JSON.stringify(today)})`);
   assert.equal(taskRepo.findById(pending.id)?.plannedDate,today);
   await click('回到今天');await until(`!!document.querySelector('[data-task-id="${pending.id}"]')`);
-  await click('今日看板');await until(`!!document.querySelector('[data-card-id="${pending.id}"]')`);
+  await click('今日看板');await until("!!document.querySelector('[aria-label=筛选当前看板任务]')");
+  await value('[aria-label=筛选当前看板任务]',pending.title);await until(`!!document.querySelector('[data-card-id="${pending.id}"]')`);
   await click('昨日小结');await until("!!document.querySelector('.review-add-today')");await click('全部加入今天');
   await until(`window.electronAPI.tasks.get(${JSON.stringify(dueOnly.id)}).then(t=>t.plannedDate===${JSON.stringify(today)})`);
   assert.equal(taskRepo.findById(dueOnly.id)?.dueDate,dateAt(18));

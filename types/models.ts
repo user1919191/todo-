@@ -47,6 +47,7 @@ export interface Task {
   sortOrder: number;
   isArchived: boolean;
   repeatRuleId: string | null;
+  listArchived?: boolean;
   createdAt: string;
   updatedAt: string;
   estimatedMinutes: number | null;
@@ -56,7 +57,11 @@ export interface Task {
   focusSeconds?:number;
   workflowStage: WorkflowStage;
   boardOrder: number;
+  /** Legacy read alias; use predecessorIds for relationships. */
   predecessorId: string | null;
+  predecessorIds?: string[];
+  dependencyRevision?: string;
+  successors?: { id: string; title: string }[];
   // Relations (populated)
   subtasks?: Subtask[];
   tags?: Tag[];
@@ -143,9 +148,12 @@ export interface CreateTaskDto {
   plannedDate?: string;
   tags?: string[];
   attachments?: CreateTaskAttachmentDto[];
+  subtasks?: { title: string; isDone: boolean; sortOrder: number }[];
   estimatedMinutes?: number | null;
   workflowStage?: WorkflowStage;
   predecessorId?: string | null;
+  predecessorIds?: string[];
+  expectedDependencyRevision?: string;
 }
 
 export interface UpdateTaskDto {
@@ -158,6 +166,8 @@ export interface UpdateTaskDto {
   workflowStage?: WorkflowStage;
   boardOrder?: number;
   predecessorId?: string | null;
+  predecessorIds?: string[];
+  expectedDependencyRevision?: string;
   dependencyConfirmation?: string;
   title?: string;
   notes?: string | null;

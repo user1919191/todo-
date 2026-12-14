@@ -1,5 +1,4 @@
-import { queueDeliveries } from '../notifications/dispatcher';
-﻿import { powerMonitor } from 'electron';
+import { powerMonitor } from 'electron';
 import { dbAll, getReminderRevision } from '../db/client';
 import { enqueueReminders, stopPopupReminders } from '../reminders/popup';
 import { MinuteWheel } from './minute-wheel';
@@ -60,7 +59,6 @@ function checkReminders(): void {
     const now = Date.now();
     const due = wheel.drain(now);
     enqueueReminders(due);
-    try { queueDeliveries(due); } catch { /* External delivery never blocks local reminders. */ }
     onPomodoroDue?.(); // also retry authority transitions after a temporary backup write lock
   } catch (error) { console.error('Error checking reminders:', error); }
 }

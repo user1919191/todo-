@@ -50,12 +50,9 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
     members.forEach(id => pendingRef.current.add(id)); setPending(new Set(pendingRef.current)); setActionError(''); setNotice('');
     let succeeded = 0;
     try {
-      for (const id of members) {
-        const task = useTaskStore.getState().tasks.find(task => task.id === id);
-        if (task?.status === 'todo' && !task.isArchived && !task.deletedAt && task.plannedDate !== today) {
-          await useTaskStore.getState().updateTask(id, { plannedDate: today }); succeeded++;
-        }
-      }
+      const current=new Map(useTaskStore.getState().tasks.map(task=>[task.id,task]));
+      const targets=members.filter(id=>{const task=current.get(id);return task?.status==='todo'&&!task.isArchived&&!task.listArchived&&!task.deletedAt&&task.plannedDate!==today;});
+      if(targets.length){await useTaskStore.getState().bulkUpdateTasks(targets,{plannedDate:today});succeeded=targets.length;}
       setNotice(`已将 ${succeeded} 项任务加入今天`);
     } catch { setActionError(`已加入 ${succeeded} 项，其余任务暂未更新，请重试。`); }
     finally { members.forEach(id => pendingRef.current.delete(id)); setPending(new Set(pendingRef.current)); }
@@ -84,7 +81,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
           <p>已完成任务依次按终止时间、截止时间、点击完成时间归属日期、排序和展示。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示自定义起止区间，否则按上述时间向前推算预估区间；番茄钟按实际专注时段显示。</p>
-          <p>今天和昨天按任务最新保存的数据动态展示；前天及更早使用历史快照。未安排日期的未完成任务不计入昨日小结。</p>
+          <p>最近 7 天按任务最新保存的数据动态展示，更早日期使用统计快照。历史数据修改后，可在事件统计中重新计算对应周或月的快照。未安排日期的未完成任务不计入昨日小结。</p>
         </details>
       </div>
     </>}

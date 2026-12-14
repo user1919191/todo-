@@ -11,7 +11,7 @@ export function FlowConnector({ layout, vertical }: { layout: FlowLayout; vertic
     <defs>{[false, true].map(blocked => <marker key={String(blocked)} id={`${id}-${blocked}`} viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 L8 4 L0 8 Z" className={'flow-connector-arrow' + (blocked ? ' is-blocked' : '')} />
     </marker>)}</defs>
-    {edges.map(({ from, to, blocked, source, target }) => {
+    {edges.map(({ from, to, blocked, source, target, points }) => {
       let path: string, labelX: number, labelY: number;
       if (vertical) {
         const startX = source.x + source.width / 2, startY = source.y + source.height;
@@ -29,6 +29,7 @@ export function FlowConnector({ layout, vertical }: { layout: FlowLayout; vertic
           : `M${startX} ${startY} H${middle - radius} Q${middle} ${startY} ${middle} ${startY + radius * sign} V${endY - radius * sign} Q${middle} ${endY} ${middle + radius} ${endY} H${endX}`;
         labelX = middle; labelY = endY - 10;
       }
+      if (points?.length) { path = points.map((point,index)=>`${index?'L':'M'}${point.x} ${point.y}`).join(' '); labelX=points[points.length-1].x-28; labelY=points[points.length-1].y-10; }
       return <g key={from + ':' + to}><path d={path} className={'flow-connector' + (blocked ? ' is-blocked' : '')} markerEnd={`url(#${id}-${blocked})`} />
         {blocked && from !== 'placeholder' && <text x={labelX} y={labelY} textAnchor="middle" className="flow-connector-label">等待前置</text>}</g>;
     })}

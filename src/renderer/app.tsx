@@ -13,7 +13,7 @@ export default function App() {
     if(target==='task'){store.selectTask(taskId!);return;}
     if(target==='pomodoro'){useUIStore.setState({isPomodoroOpen:true});return;}
     if(target==='today-board'){store.setCurrentView('kanban');return;}
-    if(['backup','export','maintenance','appearance','sound','agent','agent-history','feishu'].includes(target)){useUIStore.setState({isSettingsOpen:true,requestedSettingsPage:target});return;}
+    if(['backup','export','maintenance','appearance','sound','agent','agent-history'].includes(target)){useUIStore.setState({isSettingsOpen:true,requestedSettingsPage:target});return;}
     store.setCurrentView(target==='projects'?'project-management':target as 'statistics'|'trash'|'overview');
   }),[]);
   return <MainLayout />;

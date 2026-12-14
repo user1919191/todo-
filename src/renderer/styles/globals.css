@@ -1214,3 +1214,22 @@ html[data-appearance-layout='wide'] { --content-max:100%; }
 html[data-appearance-layout='wide'] :is(.task-workspace-inner,.overview-band,.daily-page .page-header > div,.daily-page .view-tabs,.today-board-view > .board-columns,.today-board-view .today-board-review) { max-width:none; }
 html[data-appearance-layout='wide'] .feature-page { --feature-max-width:100%; }
 @media(max-width:650px) { html[data-appearance-sidebar='floating'] .app-shell { padding:5px; gap:5px; } }
+
+/* Shared task relationship editors and DAG controls. */
+.dependency-list{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:8px}
+.dependency-list li{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid hsl(var(--border));border-radius:8px;min-width:0}
+.dependency-list li>div{flex:1;min-width:0}.dependency-list small{display:block;color:hsl(var(--muted-foreground));font-size:11px}
+.dependency-list button,.predecessor-search button,.predecessor-result>button,.flow-canvas-tools button{padding:5px 8px;border:1px solid hsl(var(--border));border-radius:6px;font-size:12px;flex-shrink:0}
+.dependency-list input:not([type=checkbox]){flex:1;min-width:0}.quick-subtasks{margin:12px 0}.quick-subtasks>strong{font-size:12px}
+.flow-canvas-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto;font-size:11px}
+.flow-chain-head{flex-wrap:wrap}.flow-chain-canvas{max-height:70vh;overflow:auto}.flow-external-label{position:absolute;top:-17px;left:0;font-size:10px;color:hsl(var(--muted-foreground))}
+.flow-dependency-summary{list-style:none;padding:0}.flow-dependency-summary li{padding:12px;border-bottom:1px solid hsl(var(--border))}.flow-dependency-summary span{display:block;font-size:12px;color:hsl(var(--muted-foreground))}
+
+.stat-definition,.stat-plan-states{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0;font-size:12px}.stat-definition button,.stat-plan-states button{padding:6px 10px;border:1px solid hsl(var(--border));border-radius:8px}.stat-definition span{color:hsl(var(--muted-foreground))}
+.quick-dialog{display:flex;flex-direction:column;overflow:hidden}
+.quick-dialog-heading{flex:none}
+.quick-dialog form{min-height:0;flex:1;display:flex;flex-direction:column}
+.quick-dialog form>fieldset{min-height:0;display:block;flex:1 1 auto;overflow:auto}
+.quick-dialog .quick-fields-scroll{overflow-y:auto;min-height:0;padding-right:4px}
+.quick-dialog form>.quick-fields-scroll{flex:1 1 auto}
+.quick-dialog .quick-form-footer{flex:none;margin-top:14px;padding-top:12px;border-top:1px solid hsl(var(--border));background:hsl(var(--card))}

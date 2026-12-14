@@ -1,6 +1,7 @@
 import { lineSegments, METRIC_LABEL, type StatMetric } from './statisticsDerive';
 
 interface StatKpiRowProps {
+  planMode?: boolean;
   created: number;
   completed: number;
   overdue: number | null;
@@ -85,7 +86,7 @@ export default function StatKpiRow(props: StatKpiRowProps) {
             : '暂无完成或逾期'
           : partial
             ? `仅统计 ${coverageFrom ?? '近期'} 起 · 完成 ÷（完成 + 逾期）`
-            : '完成 ÷（完成 + 逾期）',
+            : props.planMode ? '完成 ÷（计划任务 − 已取消）' : '完成 ÷（完成 + 逾期）',
       disabled: rate === null,
       bar: rate,
     },
@@ -102,11 +103,11 @@ export default function StatKpiRow(props: StatKpiRowProps) {
             aria-pressed={selected}
             aria-disabled={card.disabled ? 'true' : undefined}
             disabled={busy || card.disabled}
-            aria-label={`${METRIC_LABEL[card.metric]}：${card.value}`}
+            aria-label={`${card.metric==='created'?(props.planMode?'计划任务':'创建'):METRIC_LABEL[card.metric]}：${card.value}`}
             onClick={() => onPick(card.metric)}
           >
             {selected && <span className="stat-kpi-badge">当前焦点</span>}
-            <span className="stat-kpi-label">{METRIC_LABEL[card.metric]}</span>
+            <span className="stat-kpi-label">{card.metric==='created'?(props.planMode?'计划任务':'创建'):METRIC_LABEL[card.metric]}</span>
             <strong className={`stat-kpi-value${card.warning ? ' is-warning' : ''}`}>{card.value}</strong>
             <span className="stat-kpi-sub">{card.sub}</span>
             {card.spark && <Sparkline values={card.spark} kind={card.metric === 'created' ? 'created' : card.metric === 'completed' ? 'completed' : 'overdue'} />}
