@@ -85,7 +85,7 @@ export function TaskWorkspace() {
   useEffect(() => {
     if (view !== 'today') return;
     let live = true;
-    void window.electronAPI.features.statistics({ mode: 'day', date: today, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+    void window.electronAPI.features.statistics({ basis:'plan', mode: 'day', date: today, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .then(result => { if (live) setStatistics(result); }).catch(() => { if (live) setStatistics(null); });
     return () => { live = false; };
   }, [view, today, allTasks]);

@@ -7,6 +7,17 @@ export interface ToolCall { id: string; name: string; arguments: string }
 export interface Message { role: 'system'|'user'|'assistant'|'tool'; content: string; calls?: ToolCall[]; callId?: string }
 export interface Tool { name: string; description: string; parameters: any }
 export interface ModelReply { text: string; calls: ToolCall[]; usage?: { input: number; output: number } }
+export class ModelOutputLimitError extends Error {
+  constructor(public usage?: ModelReply['usage']) {
+    super('模型输出达到上限，未执行不完整工具调用');
+    this.name='ModelOutputLimitError';
+  }
+}
+function responseUsage(protocol:ProviderProfile['protocol'],data:any):ModelReply['usage'] {
+ const input=protocol==='openai-chat-completions'?data?.usage?.prompt_tokens:data?.usage?.input_tokens;
+ const output=protocol==='openai-chat-completions'?data?.usage?.completion_tokens:data?.usage?.output_tokens;
+ return Number.isFinite(input)&&input>=0&&Number.isFinite(output)&&output>=0?{input,output}:undefined;
+}
 export function endpoint(provider: ProviderProfile, suffix?: string) {
   const base=provider.baseUrl.replace(/\/$/,'');
   return base + (suffix ?? (provider.protocol==='openai-chat-completions'?'/chat/completions':provider.protocol==='openai-responses'?'/responses':'/messages'));
@@ -27,7 +38,8 @@ export function modelBody(provider: ProviderProfile, model: AgentModel, messages
   return {...base,max_tokens:model.maxTokens??2048,system:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n'),messages:messages.filter(m=>m.role!=='system').map(m=>m.role==='tool'?{role:'user',content:[{type:'tool_result',tool_use_id:m.callId,content:m.content}]}:{role:m.role,content:[...(m.content?[{type:'text',text:m.content}]:[]),...(m.calls??[]).map(c=>({type:'tool_use',id:c.id,name:c.name,input:JSON.parse(c.arguments)}))]}),...(tools.length?{tools:tools.map(t=>({name:t.name,description:t.description,input_schema:t.parameters}))}:{})};
 }
 export function parseReply(protocol: ProviderProfile['protocol'], data: any): ModelReply {
-  if(data.status==='incomplete'||data.stop_reason==='max_tokens'||data.choices?.[0]?.finish_reason==='length')throw new Error('模型输出达到上限，未执行不完整工具调用');
+  if(data.stop_reason==='max_tokens'||data.choices?.[0]?.finish_reason==='length'||(data.status==='incomplete'&&data.incomplete_details?.reason==='max_output_tokens'))throw new ModelOutputLimitError(responseUsage(protocol,data));
+  if(data.status==='incomplete')throw new Error('模型响应未完成，未执行不完整工具调用');
   if (protocol==='openai-chat-completions') { const m=data.choices?.[0]?.message; if(!m)throw new Error('模型响应无效'); return {text:m.content??'',calls:(m.tool_calls??[]).map((c:any)=>({id:c.id,name:c.function.name,arguments:c.function.arguments})),usage:data.usage?{input:data.usage.prompt_tokens,output:data.usage.completion_tokens}:undefined}; }
   if (protocol==='openai-responses') return {text:(data.output??[]).flatMap((x:any)=>x.content??[]).filter((x:any)=>x.type==='output_text').map((x:any)=>x.text).join(''),calls:(data.output??[]).filter((x:any)=>x.type==='function_call').map((c:any)=>({id:c.call_id,name:c.name,arguments:c.arguments})),usage:data.usage?{input:data.usage.input_tokens,output:data.usage.output_tokens}:undefined};
   return {text:(data.content??[]).filter((x:any)=>x.type==='text').map((x:any)=>x.text).join(''),calls:(data.content??[]).filter((x:any)=>x.type==='tool_use').map((c:any)=>({id:c.id,name:c.name,arguments:JSON.stringify(c.input)})),usage:data.usage?{input:data.usage.input_tokens,output:data.usage.output_tokens}:undefined};
@@ -51,18 +63,19 @@ export async function readResponse(response: Response, protocol: ProviderProfile
     const d=JSON.parse(payload); if(d.error || d.type==='error' || d.type==='response.failed')throw new Error('模型生成失败');
     let delta='';
     if(protocol==='openai-chat-completions') {
-      const choice=d.choices?.[0];if(choice?.finish_reason==='length')throw new Error('模型输出达到上限，未执行不完整工具调用'); delta=choice?.delta?.content??''; if(choice?.finish_reason)completed=true;
+      const choice=d.choices?.[0];if(choice?.finish_reason==='length')throw new ModelOutputLimitError(responseUsage(protocol,d)??usage); delta=choice?.delta?.content??''; if(choice?.finish_reason)completed=true;
       for(const c of choice?.delta?.tool_calls??[]) { const old=calls.get(c.index)??{id:'',name:'',arguments:''};old.id+=c.id??'';old.name+=c.function?.name??'';old.arguments+=c.function?.arguments??'';calls.set(c.index,old); }
       if(d.usage)usage={input:d.usage.prompt_tokens,output:d.usage.completion_tokens};
     } else if(protocol==='openai-responses') {
+      if(d.type==='response.incomplete')parseReply(protocol,{...d.response,status:'incomplete'});
       if(d.type==='response.output_text.delta')delta=d.delta;
       if(d.type==='response.completed') {completed=true;const parsed=parseReply(protocol,d.response); if(parsed.calls.length){calls.clear();parsed.calls.forEach((c,i)=>calls.set(i,c));}usage=parsed.usage;}
     } else {
       if(d.type==='content_block_start' && d.content_block.type==='tool_use')calls.set(d.index,{id:d.content_block.id,name:d.content_block.name,arguments:''});
       if(d.type==='content_block_delta') { if(d.delta.type==='text_delta')delta=d.delta.text;else if(d.delta.type==='input_json_delta'){ const c=calls.get(d.index);if(c)c.arguments+=d.delta.partial_json;} }
       if(d.type==='message_start' && d.message.usage)usage={input:d.message.usage.input_tokens,output:0};
-      if(d.type==='message_delta'&&d.delta?.stop_reason==='max_tokens')throw new Error('模型输出达到上限，未执行不完整工具调用');
       if(d.type==='message_delta' && d.usage)usage={input:usage?.input??0,output:d.usage.output_tokens};
+      if(d.type==='message_delta'&&d.delta?.stop_reason==='max_tokens')throw new ModelOutputLimitError(usage);
       if(d.type==='message_stop')completed=true;
     }
     if(delta){text+=delta;onText(text);}

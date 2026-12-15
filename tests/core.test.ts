@@ -48,6 +48,29 @@ import type { Task } from '../types/models';
 const dataPath = (globalThis as any).__TEST_DATA_PATH__;
 const today = '2026-09-09';
 
+test('补录按计划日期归属：完成、取消、进行中不因创建或完成在今天而进入今日看板',async()=>{
+ await initDatabase(dataPath);
+ const project=listRepo.create({name:'计划日期归属专项'}),today='2026-12-15',yesterday='2026-12-14';
+ const items=['todo','doing','done','canceled'].map(state=>{
+  const task=taskRepo.create({listId:project.id,title:'补录昨日-'+state,plannedDate:yesterday,estimatedMinutes:30,dueDate:today+'T15:00:00Z'});
+  return state==='doing'?taskRepo.update(task.id,{workflowStage:'doing'}):state==='done'?taskRepo.update(task.id,{status:'done',restoreCompletedAt:today+'T10:00:00Z'}):state==='canceled'?taskRepo.update(task.id,{status:'canceled'}):task;
+ });
+ const current=taskRepo.create({listId:project.id,title:'今日计划',plannedDate:today,estimatedMinutes:10});
+ const undated=taskRepo.create({listId:project.id,title:'未安排但今日截止',dueDate:today+'T10:00:00Z'});
+ assert.deepEqual(selectScope([...items,current,undated],'kanban',null,today).map(t=>t.id),[current.id]);
+ assert.ok(items.every(t=>isTodayBoardTask(t,yesterday)));
+ const query={basis:'plan' as const,mode:'day' as const,date:yesterday,timeZone:'UTC',listId:project.id},now=new Date(today+'T12:00:00Z');
+ const previous=queryStatistics(query,now),currentStats=queryStatistics({...query,date:today},now);
+ assert.equal(previous.created,4);assert.equal(previous.completed,1);assert.equal(previous.daily.unfinished.length,2);assert.equal(previous.plan?.canceledInPlan,1);assert.equal(previous.rate,1/3);
+ assert.equal(previous.board.completed[0].id,items[2].id);assert.equal(previous.board.unfinished.length,2);assert.equal(previous.board.estimatedSeconds,90*60);assert.equal(previous.daily.estimatedSeconds,90*60);
+ assert.equal(currentStats.created,1);assert.equal(currentStats.completed,0);assert.equal(currentStats.board.completed.length,0);assert.equal(currentStats.board.estimatedSeconds,10*60);
+ assert.equal(previous.daily.activities.some(a=>a.taskId===items[2].id),false,'Do not invent historical activity times');
+ taskRepo.update(items[2].id,{plannedDate:today});
+ assert.equal(queryStatistics(query,now).completed,0);assert.equal(queryStatistics({...query,date:today},now).completed,1);
+ const old=taskRepo.create({listId:project.id,title:'补录很久以前',plannedDate:'2026-11-01'});taskRepo.update(old.id,{status:'done'});
+ assert.equal(queryStatistics({...query,date:'2026-11-01'},now).completed,1,'Historical backfill must bypass frozen creation-time snapshots');
+});
+
 test('DAG 迁移保留旧边、支持多前置与外键、可重复执行，异常循环回滚',async()=>{
  const SQL=await initSqlJs();
  function legacy(){const database=new SQL.Database();database.exec("PRAGMA foreign_keys=ON;CREATE TABLE migrations(name TEXT PRIMARY KEY);CREATE TABLE tasks(id TEXT PRIMARY KEY);INSERT INTO tasks VALUES ('a'),('b'),('c');CREATE TABLE task_dependencies(task_id TEXT PRIMARY KEY REFERENCES tasks(id) ON DELETE CASCADE,predecessor_id TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,created_at TEXT NOT NULL);INSERT INTO task_dependencies VALUES ('b','a','old');");return database;}
@@ -323,8 +346,10 @@ test('小结、看板与时间线统一截止优先，跨日归属、时间标�
     assert.ok(stats.heatmap.some(cell=>cell.taskIds.includes(item.id)&&cell.hour===new Date(anchor).getUTCHours()+8));
   }
   assert.equal(isTodayBoardTask(dueYesterday,'2026-09-09'),false);
-  assert.equal(isTodayBoardTask(dueToday,'2026-09-09'),true);
-  assert.equal(selectScope([dueYesterday,dueToday],'today',null,'2026-09-09')[0].id,dueToday.id);
+  assert.equal(isTodayBoardTask(dueToday,'2026-09-09'),false);
+  assert.equal(isTodayBoardTask({...dueToday,plannedDate:'2026-09-09'},'2026-09-09'),true);
+  assert.equal(selectScope([dueYesterday,dueToday],'today',null,'2026-09-09').length,0);
+  assert.equal(selectScope([{...dueToday,plannedDate:'2026-09-09'}],'today',null,'2026-09-09')[0].id,dueToday.id);
   const html=renderToStaticMarkup(createElement(ReviewTasks,{title:'已完成',items:yesterday.tasks.completed,onOpen:()=>{},timeline:true}));
   assert.ok(html.indexOf(fallback.title)<html.indexOf(dueYesterday.title));
   assert.ok(html.includes('dateTime="2026-09-08T07:00:00.000Z"')||html.includes('dateTime="2026-09-08T07:00:00Z"'));
@@ -351,7 +376,8 @@ test('截图回归：终止23:59次日00:32点完成仍归昨天，终止18:50�
   for(const [i,item] of items.entries()){
     assert.equal(getTimelineEntry(item)?.sortTime,Date.parse(cases[i].end));
     assert.equal(isTodayBoardTask(item,'2026-09-09'),false);
-    assert.equal(isTodayBoardTask(item,'2026-09-08'),true);
+    assert.equal(isTodayBoardTask(item,'2026-09-08'),false);
+    assert.equal(isTodayBoardTask({...item,plannedDate:'2026-09-08'},'2026-09-08'),true);
     const metric=review.tasks.completed.find(t=>t.id===item.id)!;
     assert.equal(Date.parse(metric.workEndedAt!),Date.parse(cases[i].end));
     assert.equal(metric.completedAt,cases[i].clicked);

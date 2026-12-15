@@ -28,7 +28,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
     setLoading(true); setError('');
     const date = new Date(today + 'T12:00:00'); date.setDate(date.getDate() - 1);
     const day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    void window.electronAPI.features.statistics({ mode: 'day', date: day, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+    void window.electronAPI.features.statistics({ basis:'plan', mode: 'day', date: day, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
       .then(data => { if (active) setResult(data); }).catch(() => { if (active) setError('昨日小结暂时无法生成，请重试。'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [today, reload, tasks]);
@@ -69,19 +69,20 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
     {notice && <p role="status" className="review-notice">{notice}</p>}
     {result && <>
       <DayMetrics prefix="昨日" completed={result.completed} unfinished={result.daily.unfinished.length} focusSeconds={result.daily.totalSeconds} breakdown={result.daily} partial={result.partial}
-        notes={{ unfinished: '未安排日期的任务不计入', rate: '完成 ÷（完成 + 未完成）' }} />
+        notes={{ unfinished: '只统计计划日期为昨日的任务', rate: '完成 ÷（完成 + 未完成）' }} />
       {result.partial && <p className="review-coverage">此日期的历史记录不完整，以下仅展示已有记录。</p>}
       <div className="review-task-groups is-stacked">
-        <ReviewTasks title="昨天完成了什么" items={result.tasks.completed} onOpen={open} timeline />
+        <ReviewTasks title="昨日计划已完成" items={result.tasks.completed} onOpen={open} timeline />
         <ReviewTasks title="没做完的" items={result.daily.unfinished} onOpen={open} onAddToday={id => void addToday([id])}
           onAddAll={() => void addToday(addable)} addable={eligible} pending={pending} today={today} />
       </div>
+      {!!result.plan?.canceledInPlan && <ReviewTasks title="昨日计划已取消" items={result.plan.categories.canceled} onOpen={open} />}
       <div className="archive-divider review-archive">
         <details className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
-          <p>未完成 = 计划日期或截止日期不晚于昨日（含逾期）且仍未完成的任务；未安排日期的任务不计入。已取消的任务不计入。完成率 = 完成 ÷（完成 + 未完成）。</p>
-          <p>已完成任务依次按终止时间、截止时间、点击完成时间归属日期、排序和展示。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示自定义起止区间，否则按上述时间向前推算预估区间；番茄钟按实际专注时段显示。</p>
-          <p>最近 7 天按任务最新保存的数据动态展示，更早日期使用统计快照。历史数据修改后，可在事件统计中重新计算对应周或月的快照。未安排日期的未完成任务不计入昨日小结。</p>
+          <p>任务只按计划日期归属昨日，与创建、截止、点击完成时间无关。未完成 = 昨日计划中仍待办、进行中或待验收的任务；未安排日期和其他日期的任务不计入。完成率 = 完成 ÷（昨日计划任务 − 已取消）。</p>
+          <p>已完成任务按计划日期归属，列表中的时间仅展示实际记录，不参与日期归类。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示自定义起止区间，否则按上述时间向前推算预估区间；番茄钟按实际专注时段显示。</p>
+          <p>计划日期统计按当前保存记录实时重算，补录和改期立即生效，不读取旧统计快照。活动图保留真实工作时间，今天补录完成不会虚构昨日工作时段。</p>
         </details>
       </div>
     </>}
@@ -92,7 +93,8 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
   title: string; items: MetricTask[]; onOpen: (id: string) => void; timeline?: boolean;
   onAddToday?: (id: string) => void; onAddAll?: () => void; addable?: Set<string>; pending?: Set<string>; today?: string;
 }) {
-  const sorted = useMemo(() => [...items].sort((a, b) => (Date.parse(taskTimelineTime(a) ?? '') || 0) - (Date.parse(taskTimelineTime(b) ?? '') || 0) || a.title.localeCompare(b.title)), [items]);
+  const recordedTime=(task:MetricTask)=>task.category ? task.workEndedAt??task.completedAt : taskTimelineTime(task);
+  const sorted = useMemo(() => [...items].sort((a, b) => (Date.parse(recordedTime(a) ?? '') || 0) - (Date.parse(recordedTime(b) ?? '') || 0) || a.title.localeCompare(b.title)), [items]);
   return <section className={'review-task-section' + (timeline ? ' is-timeline' : '')}>
     <div className="review-section-heading"><h3><i className="section-dot" aria-hidden="true" />{title}<span className="section-count">{items.length}</span></h3>
       {onAddAll && <button type="button" disabled={!!pending?.size || !items.some(task => addable?.has(task.id))} onClick={onAddAll}>全部加入今天</button>}
@@ -100,7 +102,7 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
     <PagedCollection label={title} items={sorted} renderItem={task => {
       const due = dateDay(task.dueDate), overdue = task.status === 'todo' && due && today && due < today;
       return <div className={'review-task-row' + (overdue ? ' is-overdue' : '')}>
-        {timeline && <time className="review-completion-time" dateTime={taskTimelineTime(task) ?? undefined}>{taskTimelineTime(task) ? new Date(taskTimelineTime(task)!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
+        {timeline && <time className="review-completion-time" dateTime={recordedTime(task) ?? undefined} title={recordedTime(task)?'实际记录时间：'+new Date(recordedTime(task)!).toLocaleString():undefined}>{recordedTime(task) ? new Date(recordedTime(task)!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
         <button type="button" className="review-task-open" onClick={() => onOpen(task.id)} aria-label={'打开任务：' + task.title}>
           <strong>{task.title}</strong><small>{task.groupName} / {task.listName}{!timeline && task.plannedDate ? ' · 计划 ' + task.plannedDate.slice(5) : ''}
             {!timeline && task.estimatedMinutes != null ? ` · ${task.estimatedMinutes} 分钟` : ''}{overdue && <span className="overdue-pill">已过期</span>}</small>

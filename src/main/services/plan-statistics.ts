@@ -1,7 +1,7 @@
 import type { HistorySnapshot } from '../db/history';
 import type { MetricTask, PlanCategory, StatisticsQuery, StatisticsResult, MetricBucket } from '../../../types/features';
 import { addLocalDays, dayInZone, dayStart, periodDays } from './local-time';
-import { taskDurationSeconds } from '../../../types/task-time';
+import { taskDurationSeconds, explicitTaskInterval } from '../../../types/task-time';
 
 /** All plan charts and detail rows derive from this one current-record cohort. */
 export function derivePlanStatistics(facts: HistorySnapshot[], query: StatisticsQuery, now: Date) {
@@ -45,11 +45,29 @@ export function derivePlanStatistics(facts: HistorySnapshot[], query: Statistics
 
 export function planStatisticsResult(base:StatisticsResult,facts:HistorySnapshot[],query:StatisticsQuery,now:Date):StatisticsResult {
  const result=derivePlanStatistics(facts,query,now);
+ const active=result.all.filter(task=>task.status!=='canceled');
+ const taskSeconds=active.reduce((sum,task)=>sum+task.taskSeconds,0);
+ const members=new Set(active.map(task=>task.id));
+ const start=dayStart(result.range.from,query.timeZone),end=dayStart(result.range.to,query.timeZone);
+ // Task membership follows the plan. Activity timestamps stay real: never invent
+ // yesterday's working hours from a completion clicked today.
+ const activities=base.daily.activities.filter(activity=>activity.kind==='focus');
+ if(query.mode==='day')for(const task of facts){
+  if(!members.has(task.id)||task.status!=='done')continue;
+  const interval=explicitTaskInterval(task),anchor=task.workEndedAt??task.completedAt;
+  const finish=anchor?Date.parse(anchor):NaN;
+  const begin=interval?.start??finish-taskDurationSeconds(task)*1000,right=interval?.end??finish;
+  if(!Number.isFinite(begin)||!Number.isFinite(right)||right<start||begin>=end)continue;
+  activities.push({id:'task:'+task.id,taskId:task.id,title:task.title,kind:'task',start:new Date(Math.max(start,begin)).toISOString(),end:new Date(Math.min(end,right)).toISOString(),estimated:!interval&&taskDurationSeconds(task)>0});
+ }
+ activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
+ const dueOpen=result.unfinished.filter(t=>t.dueDate&&dayInZone(t.dueDate,query.timeZone)===result.range.from);
  return {...base,definitionVersion:2,factsRevision:String(base.version),asOf:now.toISOString(),partial:false,snapshot:undefined,
   // Compatibility aliases are present only in the explicitly requested plan response.
   created:result.all.length,completed:result.completed.length,overdue:result.overdue.length,rate:result.rate,plan:result.plan,
-  dueOpen:result.unfinished.filter(t=>t.dueDate&&dayInZone(t.dueDate,query.timeZone)===dayInZone(now.getTime(),query.timeZone)).length,
+  dueOpen:dueOpen.length,
   trends:result.trends,lists:result.lists,tags:result.tags,priorities:result.priorities,heatmap:[],
-  tasks:{created:result.all,completed:result.completed,overdue:result.overdue,dueOpen:[]},
-  daily:{...base.daily,unfinished:result.unfinished,rate:result.rate}};
+  tasks:{created:result.all,completed:result.completed,overdue:result.overdue,dueOpen},
+  daily:{...base.daily,activities,unfinished:result.unfinished,rate:result.rate,estimatedSeconds:taskSeconds,totalSeconds:taskSeconds+base.daily.pomodoroSeconds},
+  board:{...base.board,completed:result.completed,unfinished:result.unfinished,estimatedSeconds:taskSeconds,totalSeconds:taskSeconds+base.board.pomodoroSeconds}};
 }

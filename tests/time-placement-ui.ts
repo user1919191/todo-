@@ -10,7 +10,8 @@ export async function runTimePlacementUI({window,evaluate,until,click,screenshot
   const at=(day:string,hour:number)=>new Date(`${day}T${String(hour).padStart(2,'0')}:00:00`).toISOString();
   const project=listRepo.create({name:'时间优先级验收'});
   const seed=(title:string,dueDate:string|null,completedAt:string)=>{
-    const item=taskRepo.create({title,listId:project.id,dueDate,estimatedMinutes:60});
+    const anchor=dueDate??completedAt,plan=new Date(anchor).toLocaleDateString('sv-SE');
+    const item=taskRepo.create({title,listId:project.id,plannedDate:plan,dueDate,estimatedMinutes:60,workEndedAt:anchor});
     dbRun('UPDATE tasks SET created_at=?,status=?,completed_at=? WHERE id=?',[at(yesterday,0),'done',completedAt,item.id]);
     return item;
   };
@@ -29,7 +30,7 @@ export async function runTimePlacementUI({window,evaluate,until,click,screenshot
   await screenshot('time-priority-yesterday');
   // Add a task while the review stays mounted. Do not backdate created_at.
   await evaluate(`(async()=>{
-    const task=await window.electronAPI.tasks.create({title:'今天补录昨日验收',listId:${JSON.stringify(project.id)},workStartedAt:${JSON.stringify(at(yesterday,16))},workEndedAt:${JSON.stringify(at(yesterday,17))}});
+    const task=await window.electronAPI.tasks.create({title:'今天补录昨日验收',plannedDate:${JSON.stringify(yesterday)},listId:${JSON.stringify(project.id)},workStartedAt:${JSON.stringify(at(yesterday,16))},workEndedAt:${JSON.stringify(at(yesterday,17))}});
     await window.electronAPI.tasks.update(task.id,{status:'done'});
   })()`);
   await until("document.querySelector('.daily-review-page .is-timeline')?.textContent.includes('今天补录昨日验收')");

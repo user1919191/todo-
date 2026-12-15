@@ -8,7 +8,7 @@ import {executeOperation} from '../src/main/application/operation-receipts';
 import {executeTool,validateTool} from '../src/main/agent/tools';
 import {previewBatch,applyPending} from '../src/main/agent/policy';
 import {getAgentSettings,saveAgentSettings,secret} from '../src/main/agent/settings';
-import {parseReply,modelBody,readResponse,requestModel} from '../src/main/agent/providers';
+import {parseReply,modelBody,readResponse,requestModel,ModelOutputLimitError} from '../src/main/agent/providers';
 import {runAgent,getAgentState,clearAgent,stopAgent,retryHistorySave} from '../src/main/agent/runtime';
 import {initPomodoro,pomodoroCommand,pomodoroState,pomodoroDue} from '../src/main/services/pomodoro';
 import { beginHistoryEntry, updateHistoryEntry, getConversations, getConversationEntries, deleteConversation, recoverConversationHistory, estimateCost, redactHistory, historyResults } from '../src/main/agent/history';
@@ -159,6 +159,18 @@ test('三种模型协议的工具调用与工具结果配对、参数默认',()=
   assert.equal(parseReply('anthropic-messages',{content:[{type:'tool_use',id:'c',name:'tasks_query',input:{}}]}).calls[0].arguments,'{}');
 });
 function sse(events:any[]){const text=events.map(d=>'data: '+JSON.stringify(d)+'\r\n\r\n').join('');const bytes=new TextEncoder().encode(text);return new Response(new ReadableStream({start(c){for(let i=0;i<bytes.length;i+=7)c.enqueue(bytes.slice(i,i+7));c.close();}}),{headers:{'content-type':'text/event-stream'}});}
+
+test('三协议输出上限使用可识别错误，拒绝残缺调用并保留已返回用量',async()=>{
+ for(const [protocol,data] of [
+  ['openai-chat-completions',{choices:[{finish_reason:'length',message:{tool_calls:[]}}],usage:{prompt_tokens:11,completion_tokens:22}}],
+  ['openai-responses',{status:'incomplete',incomplete_details:{reason:'max_output_tokens'},usage:{input_tokens:11,output_tokens:22}}],
+  ['anthropic-messages',{stop_reason:'max_tokens',usage:{input_tokens:11,output_tokens:22}}],
+ ] as const)assert.throws(()=>parseReply(protocol,data),(error:any)=>error instanceof ModelOutputLimitError&&error.usage?.input===11&&error.usage?.output===22);
+ await assert.rejects(()=>readResponse(sse([{choices:[{delta:{tool_calls:[{index:0,id:'bad',function:{name:'tasks_update',arguments:'{'}}]},finish_reason:'length'}],usage:{prompt_tokens:11,completion_tokens:22}}]),'openai-chat-completions',()=>{}),ModelOutputLimitError);
+ await assert.rejects(()=>readResponse(sse([{type:'response.incomplete',response:{incomplete_details:{reason:'max_output_tokens'},usage:{input_tokens:11,output_tokens:22}}}]),'openai-responses',()=>{}),(error:any)=>error instanceof ModelOutputLimitError&&error.usage?.output===22);
+ await assert.rejects(()=>readResponse(sse([{type:'message_start',message:{usage:{input_tokens:11}}},{type:'message_delta',delta:{stop_reason:'max_tokens'},usage:{output_tokens:22}}]),'anthropic-messages',()=>{}),(error:any)=>error instanceof ModelOutputLimitError&&error.usage?.input===11&&error.usage?.output===22);
+ assert.throws(()=>parseReply('openai-responses',{status:'incomplete',incomplete_details:{reason:'content_filter'}}),(error:any)=>!(error instanceof ModelOutputLimitError));
+});
 test('三协议流式读取跨数据块、完整性与错误解析',async()=>{
   const chat=await readResponse(sse([{choices:[{delta:{tool_calls:[{index:0,id:'c',function:{name:'tasks_',arguments:'{'}}]}}]},{choices:[{delta:{tool_calls:[{index:0,function:{name:'query',arguments:'}'}}]},finish_reason:'tool_calls'}]}]),'openai-chat-completions',()=>{});assert.equal(chat.calls[0].name,'tasks_query');assert.equal(chat.calls[0].arguments,'{}');
   await assert.rejects(()=>readResponse(sse([{choices:[{delta:{content:'partial'}}]}]),'openai-chat-completions',()=>{}));

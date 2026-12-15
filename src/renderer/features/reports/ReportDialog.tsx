@@ -38,8 +38,8 @@ export function ReportDialog({query,onClose,blockedGroup}:{query:StatisticsQuery
   setGenerating(true);job.current=crypto.randomUUID();setStream('');
   try{const result=await api.generate(preview.token,job.current,model,regenerateId.current);if(!live.current)return;
    if(result.version){await show(result.version);setStatus(result.version.source==='template'?'本地模板已保存，未调用模型。':'报告已校验并保存。');}
-   else setError((result.error??'模型生成失败')+' 可重试或使用本地模板，已有版本已保留。');
-  }finally{setGenerating(false);job.current='';}
+   else {setStatus('');setError((result.error??'模型生成失败')+' 可重试或使用本地模板，已有版本已保留。');}
+  }catch(e){setStatus('');throw e;}finally{setGenerating(false);setStream('');job.current='';}
  });
  const modelSettings=()=>{useUIStore.setState({isSettingsOpen:true,requestedSettingsPage:'agent'});onClose();};
  const activeSections=profile.sections;

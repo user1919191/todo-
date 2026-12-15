@@ -67,7 +67,7 @@ export function KanbanView({ headerQuery }: { headerQuery?: string } = {}) {
   useEffect(()=>{const timer=setInterval(()=>setRefresh(n=>n+1),15000);const update=()=>setRefresh(n=>n+1);window.addEventListener('focus',update);return()=>{clearInterval(timer);window.removeEventListener('focus',update);};},[]);
   useEffect(()=>{
     let active=true;
-    void window.electronAPI.features.statistics({mode:'day',date:today,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(view==='list'&&listId?{listId}:{})}).then(result=>{if(active){setStatistics(result);setFocusSeconds(result.focusSeconds);setFocusError(false);}}).catch(()=>{if(active)setFocusError(true);});
+    void window.electronAPI.features.statistics({basis:'plan',mode:'day',date:today,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone,...(view==='list'&&listId?{listId}:{})}).then(result=>{if(active){setStatistics(result);setFocusSeconds(result.focusSeconds);setFocusError(false);}}).catch(()=>{if(active)setFocusError(true);});
     return()=>{active=false;};
   },[today,refresh,scoped,view,listId]);
   const tasks=useMemo(()=>view==='today'||view==='kanban'?scoped.filter(t=>isTodayBoardTask(t,today)):scoped,[scoped,view,today]);
@@ -104,6 +104,6 @@ export function KanbanView({ headerQuery }: { headerQuery?: string } = {}) {
       <div className="board-columns" style={{ gridTemplateColumns: `repeat(${visibleStatuses.length}, minmax(230px, 1fr))` }}>{visibleStatuses.map(status => <BoardColumn key={status} status={status} tasks={groups[status]} activeId={activeId} pending={pending} onMove={(id, next) => void move(id, next)} searching={!!deferredQuery.trim()} />)}</div>
       <DragOverlay dropAnimation={null}>{activeTask && <div className="board-drag-preview"><TaskCard task={activeTask} onOpen={() => {}} /></div>}</DragOverlay>
     </DndContext>
-    {view==='kanban'&&statistics&&<details className="today-board-review archive-details"><summary>今日回顾<span>24 小时活动图 · 今日已完成 / 未完成 · 口径说明</span></summary><DayActivityChart prefix="今日" day={today} activities={statistics.daily.activities} onOpen={id=>useUIStore.getState().selectTask(id)}/><div className="review-task-groups"><ReviewTasks title="今日已完成的任务" items={statistics.board.completed} timeline onOpen={id=>useUIStore.getState().selectTask(id)}/><ReviewTasks title="今日未完成的任务" items={statistics.board.unfinished} onOpen={id=>useUIStore.getState().selectTask(id)}/></div><details className="coverage-details"><summary>口径说明</summary><p>任务时长优先使用完整起止区间，否则使用预估时长；番茄钟实际专注时间独立累加。统计今日计划或到期的未完成任务及今日完成任务，取消任务不计入。</p></details></details>}
+    {view==='kanban'&&statistics&&<details className="today-board-review archive-details"><summary>今日回顾<span>24 小时活动图 · 今日已完成 / 未完成 · 口径说明</span></summary><DayActivityChart prefix="今日" day={today} activities={statistics.daily.activities} onOpen={id=>useUIStore.getState().selectTask(id)}/><div className="review-task-groups"><ReviewTasks title="今日已完成的任务" items={statistics.board.completed} timeline onOpen={id=>useUIStore.getState().selectTask(id)}/><ReviewTasks title="今日未完成的任务" items={statistics.board.unfinished} onOpen={id=>useUIStore.getState().selectTask(id)}/></div><details className="coverage-details"><summary>口径说明</summary><p>任务时长优先使用完整起止区间，否则使用预估时长；番茄钟实际专注时间独立累加。任务只按计划日期归属今天，创建、截止和完成时间不改变日期分组。取消任务保留在取消列，不计入完成率分母。</p></details></details>}
   </div>;
 }

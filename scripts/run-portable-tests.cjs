@@ -112,7 +112,7 @@ async function quit() {
   const db=new SQL.Database(fs.readFileSync(dbFile));
   const day=new Date();day.setDate(day.getDate()-1);const yesterday=day.toLocaleDateString('sv-SE');
   const at=(hour,minute=0)=>new Date(yesterday+'T'+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+':00').toISOString();
-  for(const [index,item] of seeded.entries())db.run('UPDATE tasks SET created_at=?,status=?,completed_at=?,work_started_at=?,work_ended_at=? WHERE id=?',[at(0),'done',index?at(21,7):new Date(new Date(yesterday+'T00:00:00').getTime()+86400000+32*60000).toISOString(),index?at(17,21):at(21),index?at(18,50):at(23,59),item.id]);
+  for(const [index,item] of seeded.entries())db.run('UPDATE tasks SET planned_date=?,created_at=?,status=?,completed_at=?,work_started_at=?,work_ended_at=? WHERE id=?',[yesterday,at(0),'done',index?at(21,7):new Date(new Date(yesterday+'T00:00:00').getTime()+86400000+32*60000).toISOString(),index?at(17,21):at(21),index?at(18,50):at(23,59),item.id]);
   fs.writeFileSync(dbFile,Buffer.from(db.export()));db.close();
   await launch();
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='昨日小结').click()");
@@ -121,7 +121,7 @@ async function quit() {
   assert.equal(rows.find(r=>r.title==='ZIP-end-23:59').time,'23:59');
   assert.equal(rows.find(r=>r.title==='ZIP-end-18:50').time,'18:50');
   await evaluate(`(async()=>{
-    const task=await window.electronAPI.tasks.create({title:'ZIP-backfill-today',listId:'inbox',workStartedAt:${JSON.stringify(at(10,1))},workEndedAt:${JSON.stringify(at(12,21))}});
+    const task=await window.electronAPI.tasks.create({title:'ZIP-backfill-today',listId:'inbox',plannedDate:${JSON.stringify(yesterday)},workStartedAt:${JSON.stringify(at(10,1))},workEndedAt:${JSON.stringify(at(12,21))}});
     await window.electronAPI.tasks.update(task.id,{status:'done'});
   })()`);
   await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')).some(row=>row.textContent.includes('ZIP-backfill-today')&&row.querySelector('time')?.textContent==='12:21')"),'new task created today included in yesterday review without refresh');

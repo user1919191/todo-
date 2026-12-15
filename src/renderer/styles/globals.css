@@ -872,7 +872,7 @@ kbd { font-family: inherit; font-size: 10px; color: hsl(var(--muted-foreground))
 
 /* ===== 事件统计 ===== */
 .stat-page { min-width:0; }
-.stat-sticky { position:sticky; top:0; z-index:3; }
+.stat-page > .stat-focusbar { position:sticky; top:0; z-index:3; }
 .stat-filterbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-height:46px; padding:8px 12px; margin:12px 0 8px; border:1px solid hsl(var(--border)); border-radius:10px; background:hsl(var(--background)); }
 .stat-filterbar button { min-height:30px; padding:4px 10px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--background)); font-size:11px; }
 .stat-segmented { display:inline-flex; border:1px solid hsl(var(--border)); border-radius:6px; overflow:hidden; }

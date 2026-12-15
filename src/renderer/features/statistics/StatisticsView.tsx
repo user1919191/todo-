@@ -321,34 +321,32 @@ export default function StatisticsView() {
         )}
       </header>
 
-      <div className="stat-sticky">
-        <StatFilterBar
-          mode={mode}
-          onMode={setMode}
-          rangeLabel={view ? `${view.from} – ${displayTo}` : date}
-          onShift={shift}
-          onToday={() => setDate(format(new Date(), 'yyyy-MM-dd'))}
-          groupName={groupName}
-          onGroupName={setGroupName}
-          listId={listId}
-          onListId={setListId}
-          priority={priority}
-          onPriority={setPriority}
-          groups={projectGroups}
-          lists={lists}
-          busy={busy}
-        />
+      <StatFilterBar
+        mode={mode}
+        onMode={setMode}
+        rangeLabel={view ? `${view.from} – ${displayTo}` : date}
+        onShift={shift}
+        onToday={() => setDate(format(new Date(), 'yyyy-MM-dd'))}
+        groupName={groupName}
+        onGroupName={setGroupName}
+        listId={listId}
+        onListId={setListId}
+        priority={priority}
+        onPriority={setPriority}
+        groups={projectGroups}
+        lists={lists}
+        busy={busy}
+      />
 
-        <StatFocusBar chips={chips} count={count} note={null} onClear={() => setFocus(null)} />
-        <div className="stat-filterbar">
-          <span className="stat-hint">{basis==='plan'?'计划日期范围内的任务，按当前记录重算。':'按真实创建与完成时间统计，数据截至当前。'}</span>
-          {mode !== 'day' && <button type="button" disabled={busy} onClick={() => void load(true)}
-            title="按当前任务记录重新计算所选范围">
-            {refreshing ? '正在重新计算…' : '重新计算'}
-          </button>}
-          {mode !== 'day' && <button type="button" disabled={busy} onClick={()=>setReportOpen(true)}>{mode==='week'?'生成周报':'生成月报'}</button>}
-          {snapshotMessage && <span role="status">{snapshotMessage}</span>}
-        </div>
+      <StatFocusBar chips={chips} count={count} note={null} onClear={() => setFocus(null)} />
+      <div className="stat-filterbar">
+        <span className="stat-hint">{basis==='plan'?'计划日期范围内的任务，按当前记录重算。':'按真实创建与完成时间统计，数据截至当前。'}</span>
+        {mode !== 'day' && <button type="button" disabled={busy} onClick={() => void load(true)}
+          title="按当前任务记录重新计算所选范围">
+          {refreshing ? '正在重新计算…' : '重新计算'}
+        </button>}
+        {mode !== 'day' && <button type="button" disabled={busy} onClick={()=>setReportOpen(true)}>{mode==='week'?'生成周报':'生成月报'}</button>}
+        {snapshotMessage && <span role="status">{snapshotMessage}</span>}
       </div>
       {reportOpen&&<ReportDialog query={{mode:query.mode,date:query.date,timeZone:query.timeZone,...(query.listId?{listId:query.listId}:{}),...(query.priority!==undefined?{priority:query.priority}:{}),
         ...(effectiveFocus?.listId?{listId:effectiveFocus.listId}:{}),

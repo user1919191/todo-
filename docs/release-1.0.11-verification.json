@@ -3,12 +3,12 @@
   "version": "1.0.11",
   "platform": "win32",
   "arch": "x64",
-  "verifiedAt": "2026-12-14T14:47:01.863Z",
+  "verifiedAt": "2026-12-15T09:37:16.073Z",
   "artifact": "release/DoList-1.0.11-win-x64.zip",
-  "bytes": 166598459,
-  "sha256": "65f7527d0a6d807ebe8b8838855cea4f381d60ace942551d42a401abff6cec85",
+  "bytes": 166601381,
+  "sha256": "086402df36f260f54eb5cb3678a0a48724a316907180238eb37b39ee88b93876",
   "archive": {
-    "entries": 79,
+    "entries": 78,
     "crcPassed": true
   },
   "checks": {
@@ -26,5 +26,5 @@
     "restartPersistence": true
   },
   "screenshot": ".audit/portable-1-0-11-running.png",
-  "isolatedData": ".audit/portable-1-0-11-UgI2rW/profile"
+  "isolatedData": ".audit/portable-1-0-11-vAKfWB/profile"
 }

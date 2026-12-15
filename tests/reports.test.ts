@@ -9,6 +9,7 @@ import { tagRepo } from '../src/main/db/repositories/tags.repo';
 import { subtaskRepo } from '../src/main/db/repositories/subtasks.repo';
 import { projectGroupRepo } from '../src/main/db/repositories/project-groups.repo';
 import { buildReportFacts,hashReportFacts } from '../src/main/reports/facts';
+import { fitReportInput } from '../src/main/reports/input-policy';
 import { previewReport,generateReport,readReport,reportVersions,editReport,deleteReport,cancelReport } from '../src/main/reports/service';
 import { validateNarrative,validateReportRequest } from '../src/main/reports/validation';
 import { templateNarrative,renderReportHtml,renderReportMarkdown } from '../src/reports/render';
@@ -93,6 +94,32 @@ test('本地版本、用户编辑与过期检查，重启与备份恢复保留�
  deleteReport(v.reportId);assert.equal(reportVersions(v.reportId).length,0);
 });
 const reply=(args:any)=>new Response(JSON.stringify({choices:[{message:{tool_calls:[{id:'report-call',function:{name:'report_submit',arguments:JSON.stringify(args)}}]}}],usage:{prompt_tokens:100,completion_tokens:50}}),{headers:{'content-type':'application/json'}});
+
+test('上下文过大自动精简模型参考，保留完整本地事实及精确汇总',()=>{
+ const facts=previewReport({query,profile:profile()}).facts;
+ facts.tasks=Array.from({length:100},(_,i)=>({...facts.tasks[0],id:`reference-${i}`,title:'参考任务',notes:'备注'.repeat(250)}));
+ const original=JSON.stringify(facts);
+ const fitted=fitReportInput(facts,payload=>payload.length<7000),input=JSON.parse(fitted.payload);
+ assert.equal(fitted.compact,true);assert.ok(input.tasks.length>0&&input.tasks.length<100);
+ assert.deepEqual(input.metrics,facts.metrics);assert.equal(input.modelContext.totalReferenceTasks,100);
+ assert.ok(input.tasks.every((t:any)=>facts.tasks.some(source=>source.id===t.id)));
+ assert.equal(JSON.stringify(facts),original);
+ assert.throws(()=>fitReportInput(facts,()=>false),/上下文预算不足/);
+});
+
+test('常见上下文预算下自动精简后生成报告，不再直接拒绝事实包',async()=>{
+ const saved=getAgentSettings(),config=structuredClone(saved),original=globalThis.fetch;
+ const usageKey=`agentUsage:${config.models[0].providerId}:${config.models[0].id}:${new Date().toISOString().slice(0,7)}`,oldUsage=dbGet('SELECT value FROM app_metadata WHERE key=?',[usageKey]);
+ config.models[0].contextBudget=8192;config.models[0].maxTokens=2048;config.models[0].monthlyTokenBudget=undefined;saveAgentSettings(config);
+ const p=previewReport({query,profile:profile()});let calls=0;
+ globalThis.fetch=(async(_url:any,options:any)=>{
+  calls++;const body=JSON.parse(options.body);
+  assert.ok(Math.ceil(JSON.stringify({messages:body.messages,tools:body.tools.map((t:any)=>t.function)}).length/2)+body.max_tokens<=8192);
+  return reply({...templateNarrative(p.facts),headline:'本期工作概况',summary:'依据已提供的参考任务整理。'});
+ }) as any;
+ try{const result=await generateReport(p.token,'context-fit-report',true,undefined,()=>{});assert.equal(result.error,undefined);assert.equal(result.version?.source,'model');assert.equal(calls,1);assert.deepEqual(result.version!.facts,p.facts);}
+ finally{globalThis.fetch=original;saveAgentSettings(saved);if(oldUsage)dbRun('INSERT OR REPLACE INTO app_metadata VALUES (?,?)',[usageKey,oldUsage.value]);else dbRun('DELETE FROM app_metadata WHERE key=?',[usageKey]);}
+});
 test('LLM 仅 report_submit、共享预算、不写聊天历史、失败纠错与降级不覆盖',async()=>{
  const p=previewReport({query,profile:profile()}),n={...templateNarrative(p.facts),headline:'本期推进与待办',summary:'依据本期记录整理。',achievements:[{text:'完成阶段工作',taskIds:[taskId]}]};
  const original=globalThis.fetch;let requests=0;
@@ -106,6 +133,59 @@ test('LLM 仅 report_submit、共享预算、不写聊天历史、失败纠错�
   const failed=await generateReport(invalid.token,'model-invalid-job',true,v.reportId,()=>{});assert.equal(failed.version,null);assert.ok(failed.fallbackToken);assert.equal(reportVersions(v.reportId).length,1);
   const local=await generateReport(failed.fallbackToken!,'fallback-job',false,v.reportId,()=>{});assert.equal(local.version?.source,'template');assert.equal(local.version?.version,2);
  }finally{globalThis.fetch=original;}
+});
+
+test('周报输出截断后重新生成精简工具调用，保留上限并累计失败请求用量',async()=>{
+ const config=getAgentSettings(),original=globalThis.fetch;
+ config.models[0].maxTokens=2048;config.models[0].stream=false;saveAgentSettings(config);
+ const p=previewReport({query:{...query,mode:'week'},profile:profile()});
+ const narrative={...templateNarrative(p.facts),headline:'本期推进',summary:'根据记录整理。',achievements:[{text:'整理阶段工作',taskIds:[p.facts.tasks[0].id]}]};
+ let calls=0;const stages:string[]=[];
+ globalThis.fetch=(async(_url:any,options:any)=>{
+  const body=JSON.parse(options.body);calls++;
+  assert.equal(body.max_tokens,2048);assert.equal(body.tools[0].function.parameters.properties.achievements.maxItems,1);
+  if(calls===1)return new Response(JSON.stringify({choices:[{finish_reason:'length',message:{tool_calls:[{id:'partial',function:{name:'report_submit',arguments:'{"summary":"残缺'}}]}}],usage:{prompt_tokens:120,completion_tokens:2048}}),{headers:{'content-type':'application/json'}});
+  assert.ok(body.messages[0].content.includes('重新生成完整的精简报告'));
+  assert.ok(!options.body.includes('残缺'));assert.equal(body.messages.length,2);
+  return reply(narrative);
+ }) as any;
+ try{
+  const result=await generateReport(p.token,'truncated-weekly-report',true,undefined,e=>stages.push(e.stage));
+  assert.equal(calls,2);assert.equal(result.version?.source,'model');assert.equal(result.version?.usage.input,220);assert.equal(result.version?.usage.output,2098);assert.equal(result.version?.usage.estimated,false);
+  assert.ok(stages.includes('输出达到上限，正在精简后重新生成'));
+ }finally{globalThis.fetch=original;}
+});
+
+test('连续截断只重试一次，估算输出计入预算且不覆盖已有报告',async()=>{
+ const original=globalThis.fetch,config=getAgentSettings();
+ config.models[0].maxTokens=2048;saveAgentSettings(config);
+ const p=previewReport({query,profile:profile()}),old=(await generateReport(p.token,'truncated-preserved-local',false,undefined,()=>{})).version!;
+ const usageRow=()=>JSON.parse(dbGet("SELECT value FROM app_metadata WHERE key LIKE 'agentUsage:%'")?.value??'{"output":0}');
+ const before=usageRow().output;let calls=0;
+ globalThis.fetch=(async()=>{calls++;return new Response(JSON.stringify({choices:[{finish_reason:'length',message:{}}]}),{headers:{'content-type':'application/json'}});}) as any;
+ try{
+  const result=await generateReport(p.token,'truncated-twice',true,old.reportId,()=>{});
+  assert.equal(calls,2);assert.equal(result.version,null);assert.equal(result.fallbackToken,p.token);assert.match(result.error!,/2048 token/);
+  assert.equal(reportVersions(old.reportId).length,1);assert.equal(usageRow().output-before,4096);assert.equal(usageRow().estimated,true);
+ }finally{globalThis.fetch=original;}
+});
+
+test('截断重试前重新检查预算，取消后不重试，未设置输出上限使用报告默认值',async()=>{
+ const original=globalThis.fetch,saved=getAgentSettings(),config=structuredClone(saved);
+ config.models[0].maxTokens=undefined;config.models[0].monthlyTokenBudget=undefined;saveAgentSettings(config);
+ let calls=0;const p=previewReport({query,profile:profile()});
+ globalThis.fetch=(async(_url:any,options:any)=>{
+  calls++;const body=JSON.parse(options.body);assert.equal(body.max_tokens,4096);
+  return new Response(JSON.stringify({choices:[{finish_reason:'length',message:{}}],usage:{prompt_tokens:10000000,completion_tokens:4096}}),{headers:{'content-type':'application/json'}});
+ }) as any;
+ try{
+  config.models[0].monthlyTokenBudget=10000000;saveAgentSettings(config);
+  const result=await generateReport(p.token,'truncated-budget',true,undefined,()=>{});
+  assert.equal(calls,1);assert.equal(result.version,null);assert.match(result.error!,/预算/);
+  config.models[0].monthlyTokenBudget=undefined;saveAgentSettings(config);calls=0;
+  const canceled=await generateReport(p.token,'truncated-canceled',true,undefined,e=>{if(e.stage==='输出达到上限，正在精简后重新生成')cancelReport(e.jobId);});
+  assert.equal(calls,1);assert.equal(canceled.version,null);assert.match(canceled.error!,/取消/);
+ }finally{globalThis.fetch=original;saveAgentSettings(saved);}
 });
 test('预算耗尽不请求，空周期/不选叙述本地生成，取消不保存版本',async()=>{
  const config=getAgentSettings(),original=globalThis.fetch;config.models[0].monthlyTokenBudget=0;saveAgentSettings(config);let calls=0;

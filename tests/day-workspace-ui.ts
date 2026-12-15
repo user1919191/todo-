@@ -21,7 +21,7 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   const project=listRepo.create({name:'每日回顾验收',groupId:'default-group'});
   const completed=taskRepo.create({title:'完成两小时设计稿',listId:project.id,estimatedMinutes:120,plannedDate:yesterday});
   const pending=taskRepo.create({title:'昨日待整理的资料',listId:project.id,plannedDate:yesterday});
-  const dueOnly=taskRepo.create({title:'仅截止日期的昨日任务',listId:project.id,dueDate:dateAt(18)});
+  const dueOnly=taskRepo.create({title:'昨日计划带截止任务',listId:project.id,plannedDate:yesterday,dueDate:dateAt(18)});
   const undated=taskRepo.create({title:'无日期任务不应进入小结',listId:project.id,estimatedMinutes:600});
   for(const item of [completed,pending,dueOnly,undated]) {
     dbRun('DELETE FROM task_events WHERE task_id=?',[item.id]);
@@ -138,8 +138,8 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   await screenshot('completion-timeline');outputs.push({test:'completion-only-timeline-full-date-and-time',passed:true});
   await click('昨日小结');await until("!!document.querySelector('.review-add-today')");
   assert.equal(await evaluate("document.querySelector('.review-task-groups').textContent.includes('无日期任务不应进入小结')"),false);
-  await revealReviewTask('仅截止日期的昨日任务');
-  assert.ok(await evaluate("document.querySelector('.review-task-groups').textContent.includes('仅截止日期的昨日任务')"));
+  await revealReviewTask('昨日计划带截止任务');
+  assert.ok(await evaluate("document.querySelector('.review-task-groups').textContent.includes('昨日计划带截止任务')"));
 
   await revealReviewTask('昨日待整理的资料');await click('加入今天：昨日待整理的资料');
   await until(`window.electronAPI.tasks.get(${JSON.stringify(pending.id)}).then(t=>t.plannedDate===${JSON.stringify(today)})`);

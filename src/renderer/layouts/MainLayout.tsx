@@ -96,7 +96,7 @@ export function MainLayout() {
   const title = names[view] ?? '任务';
   const subtitle = view === 'today'
     ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }) + ` · ${todayCount} 件待办`
-    : view === 'kanban' ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' }) + ' · 今日计划与到期任务'
+    : view === 'kanban' ? new Date(today + 'T12:00:00').toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' }) + ' · 按计划日期查看今日任务'
     : view === 'daily-review' ? new Date(new Date(today + 'T12:00:00').setDate(new Date(today + 'T12:00:00').getDate() - 1)).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' })
     : view === 'trash' ? '误删的任务，随时找回来。'
     : view === 'inbox' || view === 'overview' ? `所有未归档任务 · ${tasks.length} 项`
