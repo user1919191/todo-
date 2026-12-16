@@ -1,3 +1,4 @@
+import { runRecurrenceFiltersUI } from './recurrence-filters-ui';
 import { runPlanDateUI } from './plan-date-ui';
 import { runDagUI } from './dag-ui';
 import { allowDesktopWindow } from '../src/main/ipc/validated-ipc';
@@ -97,8 +98,8 @@ app.whenReady().then(async () => {
     window.webContents.on('render-process-gone', (_event, details) => { throw new Error(JSON.stringify(details)); });
     await window.loadFile(path.join(root,'dist/renderer/index.html'));
     await until("document.querySelectorAll('[data-task-id]').length >= 4");
-    if(['day','placement','creation','dag','plan-date'].includes(process.env.DOLIST_UI_SUITE??'')){
-      const run=process.env.DOLIST_UI_SUITE==='plan-date'?runPlanDateUI:process.env.DOLIST_UI_SUITE==='dag'?runDagUI:process.env.DOLIST_UI_SUITE==='creation'?runCreationUI:process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
+    if(['day','placement','creation','dag','plan-date','recurrence'].includes(process.env.DOLIST_UI_SUITE??'')){
+      const run=process.env.DOLIST_UI_SUITE==='recurrence'?runRecurrenceFiltersUI:process.env.DOLIST_UI_SUITE==='plan-date'?runPlanDateUI:process.env.DOLIST_UI_SUITE==='dag'?runDagUI:process.env.DOLIST_UI_SUITE==='creation'?runCreationUI:process.env.DOLIST_UI_SUITE==='placement'?runTimePlacementUI:runDayWorkspaceUI;
       await run({window,evaluate,until,click,screenshot,pointerClick,outputs});
       assert.equal(outputs.filter(item=>item.type==='console').length,0,JSON.stringify(outputs));
       fs.writeFileSync(path.join(root,`.audit/ui-${process.env.DOLIST_UI_SUITE}-results.json`),JSON.stringify(outputs,null,2));

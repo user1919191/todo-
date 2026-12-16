@@ -7,13 +7,13 @@
 <p align="center"><strong>把任务、计划和专注时间放在一起的 Windows 桌面应用</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.11-111827?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.12-111827?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/platform-Windows-2563eb?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/license-MIT-059669?style=flat-square" alt="License" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/user1919191/todo-/releases/tag/v1.0.11">下载与安装</a> ·
+  <a href="https://github.com/user1919191/todo-/releases/tag/v1.0.12">下载与安装</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#功能介绍">功能介绍</a> ·
   <a href="#使用-todoagent">使用 TodoAgent</a>
@@ -84,7 +84,7 @@ Agent 默认关闭，没有内置公共 API Key。使用前需要配置自己的
 
 适用系统：**Windows 10 / 11，64 位**。免安装版无需安装 Node.js、npm 或 Electron。
 
-最新发行版：[DoList 1.0.11](https://github.com/user1919191/todo-/releases/tag/v1.0.11)。下载 [Windows x64 免安装 ZIP](https://github.com/user1919191/todo-/releases/download/v1.0.11/DoList-1.0.11-win-x64.zip)，完整解压后运行 `DoList.exe`。更新内容见 [1.0.11 版本说明](docs/release-1.0.11.md)。
+最新发行版：[DoList 1.0.12](https://github.com/user1919191/todo-/releases/tag/v1.0.12)。下载 [Windows x64 免安装 ZIP](https://github.com/user1919191/todo-/releases/download/v1.0.12/DoList-1.0.12-win-x64.zip)，完整解压后运行 `DoList.exe`。更新内容见 [1.0.12 版本说明](docs/release-1.0.12.md)。
 
 1. 将 ZIP 完整解压到固定文件夹，例如 `D:\Apps\DoList`。
 2. 双击 `DoList.exe`。保留同目录中的 `resources`、`locales`、DLL 等文件，不要在压缩软件中直接运行 EXE。

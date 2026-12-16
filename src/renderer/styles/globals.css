@@ -549,7 +549,7 @@ kbd { font-family: inherit; font-size: 10px; color: hsl(var(--muted-foreground))
 .activity-legend span::before { content:''; width:8px; height:8px; border-radius:2px; background:hsl(var(--primary)); }
 .activity-legend .focus::before { background:#168575; }
 .activity-scroll { overflow-x:auto; padding:10px 24px 20px; }
-.activity-chart { min-width:1550px; }
+.activity-chart { min-width:1050px; }
 .activity-axis,.activity-row { display:grid; grid-template-columns:160px minmax(0,1fr); gap:18px; }
 .activity-axis { height:32px; color:hsl(var(--muted-foreground)); font-size:10px; }
 .activity-axis > div { position:relative; margin-right:18px; }
@@ -1233,3 +1233,26 @@ html[data-appearance-layout='wide'] .feature-page { --feature-max-width:100%; }
 .quick-dialog .quick-fields-scroll{overflow-y:auto;min-height:0;padding-right:4px}
 .quick-dialog form>.quick-fields-scroll{flex:1 1 auto}
 .quick-dialog .quick-form-footer{flex:none;margin-top:14px;padding-top:12px;border-top:1px solid hsl(var(--border));background:hsl(var(--card))}
+
+/* Combined filters and switchable full-day distribution. */
+.overview-filters { border:1px solid hsl(var(--border)); border-radius:12px; padding:16px; background:hsl(var(--card)); margin-bottom:20px; }
+.filter-fields { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.filter-fields label,.filter-presets label { display:flex; flex-direction:column; gap:6px; font-size:12px; color:hsl(var(--muted-foreground)); }
+.filter-fields input,.filter-fields select,.filter-presets input,.filter-presets select,.flow-toolbar input[type=date] { min-height:36px; min-width:0; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--background)); color:hsl(var(--foreground)); padding:6px 9px; }
+.filter-presets { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px; margin-top:14px; }
+.filter-presets button,.activity-switch button { padding:8px 12px; border:1px solid hsl(var(--border)); border-radius:6px; font-size:12px; }
+.filter-presets button:hover,.activity-switch button:hover { background:hsl(var(--accent)); }
+.filter-presets button:disabled { opacity:.5; cursor:not-allowed; }
+.filter-presets > span { font-size:12px; color:hsl(var(--muted-foreground)); align-self:center; margin-left:auto; }
+.filter-presets input { max-width:200px; }
+.activity-switch { display:flex; gap:6px; }
+.activity-switch button[aria-pressed=true] { color:hsl(var(--primary)); background:hsl(var(--primary)/.1); border-color:hsl(var(--primary)/.4); }
+.activity-note { padding:0 24px; color:hsl(var(--muted-foreground)); font-size:12px; }
+.activity-group { position:relative; min-height:240px; }
+.activity-group::before { content:''; position:absolute; inset:0 18px 0 178px; pointer-events:none; background:repeating-linear-gradient(to right,hsl(var(--border)) 0,hsl(var(--border)) 1px,transparent 1px,transparent calc(100% / 24)),repeating-linear-gradient(to bottom,transparent 0,transparent 39px,hsl(var(--border)/.35) 39px,hsl(var(--border)/.35) 40px); }
+.activity-row { position:relative; }
+.activity-empty-row .activity-track { height:240px; }
+.activity-empty-row .activity-empty { padding:80px 24px; }
+.flow-toolbar label { display:flex; align-items:center; gap:6px; font-size:12px; }
+.overview-filters :is(input,select,button):focus-visible,.activity-switch button:focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
+@media(max-width:1100px) { .filter-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .activity-switch { flex-wrap:wrap; } }

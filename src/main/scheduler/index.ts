@@ -1,3 +1,4 @@
+import { materializeDailyTasks } from '../db/repositories/task-repeat';
 import { powerMonitor } from 'electron';
 import { dbAll, getReminderRevision } from '../db/client';
 import { enqueueReminders, stopPopupReminders } from '../reminders/popup';
@@ -46,6 +47,7 @@ export function stopScheduler(): void {
 }
 function checkReminders(): void {
   try {
+    materializeDailyTasks();
     if (revision !== getReminderRevision()) {
       for (const id of taskIds) wheel.remove(id);
       taskIds.clear();

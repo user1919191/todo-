@@ -1,7 +1,7 @@
 import type { HistorySnapshot } from '../db/history';
 import type { MetricTask, PlanCategory, StatisticsQuery, StatisticsResult, MetricBucket } from '../../../types/features';
 import { addLocalDays, dayInZone, dayStart, periodDays } from './local-time';
-import { taskDurationSeconds, explicitTaskInterval } from '../../../types/task-time';
+import { taskDurationSeconds, taskActivityInterval } from '../../../types/task-time';
 
 /** All plan charts and detail rows derive from this one current-record cohort. */
 export function derivePlanStatistics(facts: HistorySnapshot[], query: StatisticsQuery, now: Date) {
@@ -53,12 +53,12 @@ export function planStatisticsResult(base:StatisticsResult,facts:HistorySnapshot
  // yesterday's working hours from a completion clicked today.
  const activities=base.daily.activities.filter(activity=>activity.kind==='focus');
  if(query.mode==='day')for(const task of facts){
-  if(!members.has(task.id)||task.status!=='done')continue;
-  const interval=explicitTaskInterval(task),anchor=task.workEndedAt??task.completedAt;
-  const finish=anchor?Date.parse(anchor):NaN;
-  const begin=interval?.start??finish-taskDurationSeconds(task)*1000,right=interval?.end??finish;
-  if(!Number.isFinite(begin)||!Number.isFinite(right)||right<start||begin>=end)continue;
-  activities.push({id:'task:'+task.id,taskId:task.id,title:task.title,kind:'task',start:new Date(Math.max(start,begin)).toISOString(),end:new Date(Math.min(end,right)).toISOString(),estimated:!interval&&taskDurationSeconds(task)>0});
+  if(!members.has(task.id))continue;
+  const interval=taskActivityInterval(task);
+  if(!interval)continue;
+  const begin=interval.start,right=interval.end;
+  if(right<=start||begin>=end)continue;
+  activities.push({id:'task:'+task.id,taskId:task.id,title:task.title,kind:'task',start:new Date(Math.max(start,begin)).toISOString(),end:new Date(Math.min(end,right)).toISOString(),estimated:interval.estimated});
  }
  activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id));
  const dueOpen=result.unfinished.filter(t=>t.dueDate&&dayInZone(t.dueDate,query.timeZone)===result.range.from);

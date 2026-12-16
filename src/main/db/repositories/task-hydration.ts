@@ -15,6 +15,7 @@ export function hydrateTasks(tasks: Task[]): Task[] {
   for (let offset = 0; offset < taskIds.length; offset += CHUNK_SIZE) {
     const ids = taskIds.slice(offset, offset + CHUNK_SIZE);
     const placeholders = buildPlaceholders(ids.length);
+    for (const row of dbAll('SELECT t.id,r.next_run_at FROM tasks t JOIN repeat_rules r ON r.id=t.repeat_rule_id WHERE t.id IN (' + placeholders + ')',ids)) taskMap.get(row.id)!.repeatDaily=!!row.next_run_at;
     for (const row of dbAll('SELECT t.id,l.is_archived FROM tasks t JOIN lists l ON l.id=t.list_id WHERE t.id IN (' + placeholders + ')',ids)) taskMap.get(row.id)!.listArchived=!!row.is_archived;
 
     for (const row of dbAll('SELECT * FROM task_dependencies WHERE task_id IN (' + placeholders + ') ORDER BY predecessor_id', ids)) taskMap.get(row.task_id)!.predecessorIds!.push(row.predecessor_id);

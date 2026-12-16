@@ -22,7 +22,8 @@ export const tasksService = {
   update(id: string, data: UpdateTaskDto) {
     validateIpcArgs('tasks:update', [id, data]);
     const before = taskRepo.findById(id), task = taskRepo.update(id, data);
-    const result = { task, undo: recordUndo(before ? [before] : [], [task]) };
+    // A series change affects future occurrences and cannot be undone as one task's fields.
+    const result = { task, undo: data.repeatDaily === undefined ? recordUndo(before ? [before] : [], [task]) : null };
     return result;
   },
   undo(token: string) {

@@ -1,3 +1,4 @@
+import './recurrence-filters.test';
 import { buildTaskExport } from '../src/main/data-export/service';
 import { buildFlowGraph } from '../src/shared/task-graph';
 import { layoutFlowDag } from '../src/renderer/features/task-flow/flowLayout';

@@ -1,4 +1,6 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { OverviewFilters } from './OverviewFilters';
+import { emptyOverviewFilter, matchesOverviewFilter } from '../task-filters';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Sun, Inbox, Download, CalendarDays, AlertCircle, ListChecks, Folder } from 'lucide-react';
 import { useTaskStore } from '../store';
 import { useUIStore } from '@/features/settings/uiStore';
@@ -18,6 +20,8 @@ export function TaskWorkspace() {
   const view = useUIStore(s => s.currentView);
   const overview = view === 'overview' || view === 'inbox';
   const lists = useListStore(s => s.lists);
+  const [filter, setFilter] = useState({...emptyOverviewFilter});
+  const deferredFilter = useDeferredValue(filter);
   const [onlyNoProject, setOnlyNoProject] = useState(false);
   const [onlyOverdue, setOnlyOverdue] = useState(false);
   const [onlyHigh, setOnlyHigh] = useState(false);
@@ -27,7 +31,7 @@ export function TaskWorkspace() {
   const today = useLocalDay();
   const tasks = useMemo(() => overview ? scoped.filter(task => (!onlyNoProject || task.listId === 'inbox')
     && (!onlyOverdue || (task.status === 'todo' && !!dateDay(task.dueDate) && dateDay(task.dueDate)! < today))
-    && (!onlyHigh || task.priority === 3)) : scoped, [overview, scoped, onlyNoProject, onlyOverdue, onlyHigh, today]);
+    && (!onlyHigh || task.priority === 3) && matchesOverviewFilter(task, deferredFilter, lists)) : scoped, [overview, scoped, onlyNoProject, onlyOverdue, onlyHigh, today, deferredFilter, lists]);
   const openQuick = useUIStore(s => s.openQuickAdd);
   const isLoading = useTaskStore(s => s.isLoading);
   const error = useTaskStore(s => s.error);
@@ -133,6 +137,7 @@ export function TaskWorkspace() {
       <div><button type="button" disabled={busy} onClick={() => void exportTasks()}><Download size={15} aria-hidden="true" />{busy ? '正在处理…' : isFullExport ? '导出全部任务' : '导出当前范围'}</button></div>
     </div>}>
       <div ref={setScrollElement} className="task-workspace"><div className="task-workspace-inner">
+        {overview && <OverviewFilters value={filter} onChange={next=>{setFilter(next);setOnlyNoProject(false);setOnlyHigh(false);setOnlyOverdue(false);}} count={tasks.length}/>}
         {error && <div role="alert" className="inline-error">{error}<button onClick={() => void fetchTasks()}>重试加载</button><button onClick={() => useTaskStore.getState().clearError()}>关闭提示</button></div>}
         {actionError && <p role="alert" className="inline-error">{actionError}</p>}
         {isLoading && !tasks.length ? <div className="task-skeleton" role="status">正在读取任务…</div> : <>
@@ -152,8 +157,8 @@ export function TaskWorkspace() {
           }) : <TaskSection scrollRef={scrollRef} title="待办任务" tasks={groups.todo} today={today} />}
           <button type="button" className="inline-add" onClick={openQuick}><Plus size={18} />添加任务<span>N</span></button>
           <div className="archive-divider">
-            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} collapsed tone="archive" summary={doneSummary} />
-            <TaskSection scrollRef={scrollRef} title="已取消" tasks={groups.canceled} today={today} collapsed tone="archive" summary={canceledSummary} />
+            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} tone="archive" summary={doneSummary} />
+            <TaskSection scrollRef={scrollRef} title="已取消" tasks={groups.canceled} today={today} tone="archive" summary={canceledSummary} />
           </div>
           {view !== 'today' && !tasks.length && !error && <div className="today-empty"><Inbox size={32} strokeWidth={1.3} /><h2>这里还没有任务</h2><p>从一件小事开始，慢慢整理你的计划。</p></div>}
         </>}

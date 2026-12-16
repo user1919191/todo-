@@ -126,7 +126,7 @@ async function quit() {
   })()`);
   await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')).some(row=>row.textContent.includes('ZIP-backfill-today')&&row.querySelector('time')?.textContent==='12:21')"),'new task created today included in yesterday review without refresh');
   assert.ok(await evaluate("document.querySelectorAll('.daily-review-page .day-metric')[0].querySelector('strong').textContent==='3'"));
-  await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details summary').click()");
+  assert.equal(await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details').open"),true);
   await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes('ZIP-backfill-today')&&bar.title.includes('10:01–12:21'))"),'backfilled task activity chart');
   const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(audit,'zip-task-end-yesterday.png'),Buffer.from(shot.data,'base64'));
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今日看板').click()");
@@ -158,8 +158,9 @@ async function quit() {
     const task=await window.electronAPI.tasks.create({title:'ZIP 解压运行验证',listId:'inbox',estimatedMinutes:120,tags:[tag.id]});
     await window.electronAPI.tasks.update(task.id,{status:'done'});
     const persisted=await window.electronAPI.tasks.get(task.id);
+    const repeat=await window.electronAPI.tasks.create({title:'ZIP 每日重复验证',listId:'inbox',plannedDate:${JSON.stringify(yesterday)},repeatDaily:true,estimatedMinutes:20});
     const preview=await window.electronAPI.features.exportPreview({ids:[task.id],includeAttachments:false});
-    return {id:task.id,tags:persisted.tags.length,status:persisted.status,completedAt:persisted.completedAt,workerTasks:preview.tasks};
+    return {id:task.id,tags:persisted.tags.length,status:persisted.status,completedAt:persisted.completedAt,workerTasks:preview.tasks,repeatId:repeat.id,repeatRuleId:repeat.repeatRuleId};
   })()`);
   assert.equal(created.tags, 1); assert.equal(created.status, 'done'); assert.ok(created.completedAt); assert.equal(created.workerTasks, 1);
   const screenshot = await send('Page.captureScreenshot', { format: 'png' });
@@ -168,13 +169,20 @@ async function quit() {
   await launch();
   const restored = await evaluate(`window.electronAPI.tasks.get(${JSON.stringify(created.id)})`);
   assert.equal(restored.title, 'ZIP 解压运行验证'); assert.equal(restored.tags.length, 1); assert.equal(restored.completedAt, created.completedAt);
+  const recurring=await evaluate("window.electronAPI.tasks.search('ZIP 每日重复验证')");
+  const today=new Date().toLocaleDateString('sv-SE');
+  assert.ok(recurring.some(t=>t.id===created.repeatId&&t.repeatDaily));
+  assert.equal(recurring.filter(t=>t.id!==created.repeatId&&t.plannedDate===today&&t.repeatRuleId===created.repeatRuleId&&t.status==='todo').length,1);
+  await until(()=>evaluate("!!document.querySelector('[aria-label=任务总览]')"),'packaged navigation ready');
+  await evaluate("document.querySelector('[aria-label=任务总览]').click()");
+  await until(()=>evaluate("!!document.querySelector('.overview-filters')"),'packaged combined filters');
   await quit();
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
   fs.writeFileSync(zip + '.sha256', sha256 + '  ' + path.basename(zip) + '\n');
   const report = {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
-    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true },
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true, dailyRepeatRestartGeneration: true, packagedCombinedFilters: true },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

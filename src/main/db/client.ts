@@ -10,6 +10,7 @@ import { publishChange } from '../application/events';
 import { V6_MIGRATION, V6_SQL } from './schema-v6';
 import { beginHistory, trackHistory, finishHistory, initializeHistory, enableHistory } from './history';
 import { appendJournal, rollbackJournal, replayJournal, syncFile, type Statement } from './journal';
+import { REPEAT_MIGRATION, REPEAT_SQL } from './schema-repeat';
 import initSqlJs from 'sql.js';
 import path from 'path';
 import fs from 'fs';
@@ -322,6 +323,7 @@ function runMigrations(): void {
     { name: STATISTICS_SNAPSHOTS_MIGRATION, sql: STATISTICS_SNAPSHOTS_SQL },
     { name: REPORTS_MIGRATION, sql: REPORTS_SQL },
     { name: TASK_DAG_MIGRATION, sql: TASK_DAG_SQL },
+    { name: REPEAT_MIGRATION, sql: REPEAT_SQL },
   ];
 
   let migrated = false;

@@ -47,6 +47,7 @@ export interface Task {
   sortOrder: number;
   isArchived: boolean;
   repeatRuleId: string | null;
+  repeatDaily?: boolean;
   listArchived?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -137,6 +138,7 @@ export interface Reminder {
 
 // Create/Update DTOs
 export interface CreateTaskDto {
+  repeatDaily?: boolean;
   workStartedAt?: string | null;
   workEndedAt?: string | null;
   listId: string;
@@ -157,6 +159,7 @@ export interface CreateTaskDto {
 }
 
 export interface UpdateTaskDto {
+  repeatDaily?: boolean;
   workStartedAt?: string | null;
   workEndedAt?: string | null;
   tags?: string[];

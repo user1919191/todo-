@@ -1,4 +1,7 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+﻿import { flowPeriodRange, type TimeField } from '../tasks/task-filters';
+import { dateDay } from '../tasks/task-selectors';
+import { useLocalDay } from '../tasks/use-workspace-tasks';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useListStore } from '../navigation/listStore';
 import { useUIStore } from '../settings/uiStore';
 import type { Task } from '../../../../types/models';
@@ -13,6 +16,10 @@ export default function TaskFlowView() {
   const tasksRevision = useTaskStore(s => s.tasks);
   const lists = useListStore(s => s.lists);
   const groups = useListStore(s => s.projectGroups);
+  const today = useLocalDay();
+  const [period, setPeriod] = useState<''|'week'|'month'|'year'>('');
+  const [periodDate, setPeriodDate] = useState(today);
+  const [timeField, setTimeField] = useState<TimeField>('plannedDate');
   const [listId, setListId] = useState('');
   const [groupId, setGroupId] = useState('');
   const [items, setItems] = useState<Task[]>([]);
@@ -44,7 +51,8 @@ export default function TaskFlowView() {
     return () => observer.disconnect();
   }, []);
   const graph = useMemo(() => buildFlowGraph(items), [items]);
-  const chains = useMemo(() => graph.chains.filter(chain => !unfinishedOnly || chain.stepCount > countFinished(chain.root)), [graph, unfinishedOnly]);
+  const range = useMemo(()=>period ? flowPeriodRange(period, periodDate || today) : null,[period,periodDate,today]);
+  const chains = useMemo(() => graph.chains.filter(chain => (!unfinishedOnly || chain.stepCount > countFinished(chain.root)) && (!range || (chain.nodes ?? [chain.root]).some(node=>{const day=dateDay(node.task[timeField]);return day && day>=range.from && day<=range.to;}))), [graph, unfinishedOnly, range, timeField]);
   const subtaskIds = useMemo(() => items.filter(task => task.subtasks?.length).map(task => task.id), [items]);
   const allExpanded = subtaskIds.length > 0 && subtaskIds.every(id => expandedIds.has(id));
   function toggleExpand(id: string) {
@@ -72,6 +80,8 @@ export default function TaskFlowView() {
         <select aria-label="筛选项目组" value={groupId} onChange={e => { setGroupId(e.target.value); setListId(''); }}><option value="">全部项目组</option>{groups.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}</select>
         <select aria-label="筛选项目" value={listId} onChange={e => setListId(e.target.value)}><option value="">全部项目</option><option value="inbox">无项目</option>{lists.filter(list => list.id !== 'inbox' && (!groupId || list.groupId === groupId)).map(list => <option key={list.id} value={list.id}>{list.name}</option>)}</select>
       </>}
+      <label>时间范围 <select aria-label="流程时间范围" value={period} onChange={e=>setPeriod(e.target.value as typeof period)}><option value="">全部时间</option><option value="week">周</option><option value="month">月</option><option value="year">年</option></select></label>
+      {period && <><label>定位日期 <input aria-label="流程定位日期" type="date" value={periodDate} onChange={e=>setPeriodDate(e.target.value)}/></label><label>按时间 <select aria-label="流程时间字段" value={timeField} onChange={e=>setTimeField(e.target.value as TimeField)}><option value="plannedDate">计划日期</option><option value="dueDate">截止日期</option><option value="completedAt">完成日期</option></select></label><span role="status">{range?.from} 至 {range?.to} · 保留关联流程</span></>}
       <button type="button" className="flow-toggle" aria-pressed={allExpanded} disabled={!subtaskIds.length}
         onClick={() => setExpandedIds(allExpanded ? new Set() : new Set(subtaskIds))}>{allExpanded ? '收起全部子任务' : '展开全部子任务'}</button>
       <button type="button" className="flow-toggle" aria-pressed={unfinishedOnly} onClick={() => setUnfinishedOnly(value => !value)}>仅看未完成流程</button>

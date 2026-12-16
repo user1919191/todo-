@@ -1,3 +1,4 @@
+import { setDailyRepeat } from './task-repeat';
 import { validatePlanning, setPredecessors, validatePredecessors, assertDependencyConfirmation, dependencyRevision, getPredecessorIds } from './task-planning';
 import { settleTaskFocus } from './task-focus';
 import { normalizeTimestamp } from '../../../../types/validation';
@@ -73,6 +74,7 @@ export const taskRepo = {
       [id, data.listId, data.title, data.notes || null, data.priority || 0, data.startDate || null, data.dueDate || null, data.plannedDate || null, sortOrder, now, now, data.estimatedMinutes ?? null, data.workflowStage ?? 'todo', sortOrder,data.workStartedAt??null,data.workEndedAt??null]
     );
 
+    if (data.repeatDaily !== undefined) setDailyRepeat(id, data.repeatDaily);
     setPredecessors(id, data.predecessorIds ?? (data.predecessorId ? [data.predecessorId] : []));
     for (const [index, subtask] of (data.subtasks ?? []).entries()) dbRun('INSERT INTO subtasks(id,task_id,title,is_done,sort_order,created_at,updated_at) VALUES (?,?,?,?,?,?,?)', [uuidv4(),id,subtask.title.trim(),Number(subtask.isDone),index,now,now]);
     if (data.tags && data.tags.length > 0) {
@@ -175,6 +177,7 @@ export const taskRepo = {
     params.push(id);
     dbTransaction(() => {
       dbRun(`UPDATE tasks SET ${updates.join(', ')} WHERE id = ?`, params);
+      if (data.repeatDaily !== undefined) setDailyRepeat(id, data.repeatDaily);
       if (predecessors !== undefined) setPredecessors(id, predecessors);
       if (data.tags !== undefined) {
         dbRun('DELETE FROM task_tags WHERE task_id = ?', [id]);
@@ -216,6 +219,7 @@ export const taskRepo = {
 
 
 function validateTaskFields(data: CreateTaskDto | UpdateTaskDto) {
+  if (data.repeatDaily !== undefined && typeof data.repeatDaily !== 'boolean') throw new Error('重复参数无效');
   validateWorkInterval(data.workStartedAt,data.workEndedAt);
   if (data.tags !== undefined && (!Array.isArray(data.tags) || data.tags.length > 1000 || data.tags.some(tagId => typeof tagId !== 'string' || !dbGet('SELECT id FROM tags WHERE id = ?', [tagId])))) throw new Error('标签不存在或参数无效');
   if (data.predecessorIds !== undefined && data.predecessorId !== undefined) throw new Error('前置关系已修改，请刷新后重试');

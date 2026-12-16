@@ -8,7 +8,7 @@ fs.mkdirSync('.audit', { recursive: true });
 esbuild.buildSync({ entryPoints: ['tests/electron-smoke.ts'], outfile: '.audit/electron-smoke.cjs', bundle: true, platform: 'node', format: 'cjs', external: ['electron', 'sql.js'], logLevel: 'warning' });
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
-if(['day','placement','creation','dag','plan-date'].includes(process.argv[2]))env.DOLIST_UI_SUITE=process.argv[2];
+if(['day','placement','creation','dag','plan-date','recurrence'].includes(process.argv[2]))env.DOLIST_UI_SUITE=process.argv[2];
 const result = spawnSync(require('electron'), ['.audit/electron-smoke.cjs'], { cwd: root, env, stdio: 'inherit', windowsHide: true, timeout: 250000 });
 if (result.error) console.error(result.error);
 if (result.status !== 0) {

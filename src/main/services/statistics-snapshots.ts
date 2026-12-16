@@ -21,7 +21,7 @@ export function liveStatisticsFacts(now: Date, from?: string, to?: string): Stat
   const tasks: HistorySnapshot[] = dbAll(`SELECT t.*,l.name AS list_name,l.project_group_id,l.is_archived AS list_archived,g.name AS group_name
     FROM tasks t JOIN lists l ON l.id=t.list_id LEFT JOIN project_groups g ON g.id=l.project_group_id`).map(row => ({
     id: row.id, title: row.title, status: row.status, workflowStage: row.workflow_stage ?? 'todo',
-    createdAt: row.created_at, completedAt: row.completed_at, dueDate: row.due_date, plannedDate: row.planned_date,
+    createdAt: row.created_at, completedAt: row.completed_at, dueDate: row.due_date, plannedDate: row.planned_date, startDate:row.start_date??null,
     listId: row.list_id, listName: row.list_id === 'inbox' ? '无项目' : row.list_name,
     groupId: row.project_group_id, groupName: row.group_name ?? '未分组', priority: row.priority,
     deletedAt: row.deleted_at, isArchived: !!(row.is_archived || row.list_archived), tags: tags.get(row.id) ?? [],

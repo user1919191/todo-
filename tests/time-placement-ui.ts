@@ -25,8 +25,9 @@ export async function runTimePlacementUI({window,evaluate,until,click,screenshot
   const reviewRows=await evaluate("[...document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')].map(row=>({title:row.querySelector('strong').textContent,time:row.querySelector('time').textContent}))");
   assert.equal(reviewRows.find((row:any)=>row.title===dueYesterday.title)?.time,'15:00');
   assert.ok(reviewRows.findIndex((row:any)=>row.title===fallback.title)<reviewRows.findIndex((row:any)=>row.title===dueYesterday.title));
-  await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details summary').click()");
-  assert.ok(await evaluate(`Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(dueYesterday.title)})&&bar.title.includes('14:00–15:00'))`));
+  assert.ok(await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details').open"));
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(dueYesterday.title)}))`),false);
+  assert.ok(await evaluate(`Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(fallback.title)})&&bar.title.includes('12:00–13:00'))`));
   await screenshot('time-priority-yesterday');
   // Add a task while the review stays mounted. Do not backdate created_at.
   await evaluate(`(async()=>{
@@ -40,9 +41,9 @@ export async function runTimePlacementUI({window,evaluate,until,click,screenshot
   await click('今日看板');await until(`document.querySelector('.board-view')?.textContent.includes(${JSON.stringify(dueToday.title)})`);
   assert.equal(await evaluate(`document.querySelector('.board-view').textContent.includes(${JSON.stringify(dueYesterday.title)})`),false);
   await until("!!document.querySelector('.today-board-review summary')");
-  await evaluate("document.querySelector('.today-board-review summary').click()");
+  assert.ok(await evaluate("document.querySelector('.today-board-review').open"));
   await until(`Array.from(document.querySelectorAll('.today-board-review .review-task-row')).some(row=>row.textContent.includes(${JSON.stringify(dueToday.title)})&&row.querySelector('time')?.textContent==='18:00')`);
-  assert.ok(await evaluate(`Array.from(document.querySelectorAll('.today-board-review .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(dueToday.title)})&&bar.title.includes('17:00–18:00'))`));
+  assert.equal(await evaluate(`Array.from(document.querySelectorAll('.today-board-review .activity-bar.task')).some(bar=>bar.title.includes(${JSON.stringify(dueToday.title)}))`),false);
   await screenshot('time-priority-board');
   await click('时间优先级验收');await click('时间线');
   await until(`Array.from(document.querySelectorAll('.timeline-entry')).some(row=>row.textContent.includes(${JSON.stringify(dueToday.title)}))`);

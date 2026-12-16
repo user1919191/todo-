@@ -78,10 +78,10 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
       </div>
       {!!result.plan?.canceledInPlan && <ReviewTasks title="昨日计划已取消" items={result.plan.categories.canceled} onOpen={open} />}
       <div className="archive-divider review-archive">
-        <details className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
+        <details open className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>任务只按计划日期归属昨日，与创建、截止、点击完成时间无关。未完成 = 昨日计划中仍待办、进行中或待验收的任务；未安排日期和其他日期的任务不计入。完成率 = 完成 ÷（昨日计划任务 − 已取消）。</p>
-          <p>已完成任务按计划日期归属，列表中的时间仅展示实际记录，不参与日期归类。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示自定义起止区间，否则按上述时间向前推算预估区间；番茄钟按实际专注时段显示。</p>
+          <p>已完成任务按计划日期归属，列表中的时间仅展示实际记录，不参与日期归类。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示完整起止区间，否则仅按实际点击完成时刻向前推算预计分钟；任务时间与番茄专注可切换，番茄钟按实际专注时段显示。</p>
           <p>计划日期统计按当前保存记录实时重算，补录和改期立即生效，不读取旧统计快照。活动图保留真实工作时间，今天补录完成不会虚构昨日工作时段。</p>
         </details>
       </div>

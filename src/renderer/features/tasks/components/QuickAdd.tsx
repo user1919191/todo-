@@ -40,6 +40,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [plannedDate, setPlannedDate] = useState(() => currentViewForPlan());
+  const [repeatDaily, setRepeatDaily] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const savingRef = useRef(false);
@@ -109,6 +110,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
 
   const resetForm = () => {
     setTitle('');
+    setRepeatDaily(false);
     setPlannedDate(currentViewForPlan());
     setSaveError('');
     setPriority(0);
@@ -152,6 +154,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
 
     try {
       await createTask({
+        repeatDaily,
         listId: selectedListId,
         title: title.trim(),
         priority,
@@ -311,6 +314,7 @@ export function QuickAdd({ className, isOpen, onOpenChange, onSavingChange }: Qu
         <label className="quick-field-label">计划日期<input aria-label="新任务计划日期" type="date" className="detail-small-input" value={plannedDate} onChange={event => setPlannedDate(event.target.value)} /><span className="quick-field-hint">安排在哪一天处理</span></label>
         <label className="quick-field-label">预计分钟<input type="number" aria-label="预计分钟" placeholder="例如 30" min="1" max="525600" step="1" className="detail-small-input" value={estimatedMinutes} onChange={event=>setEstimatedMinutes(event.target.value)} /><span className="quick-field-hint">可选，帮助安排时间</span></label>
       </div>
+      <label className="quick-field-label">重复<select aria-label="新任务重复" className="detail-small-input" value={repeatDaily?'daily':'none'} onChange={e=>setRepeatDaily(e.target.value==='daily')}><option value="none">不重复</option><option value="daily">每天</option></select><span className="quick-field-hint">每天生成独立待办，未填计划日期时从今天开始</span></label>
       <PredecessorEditor ids={predecessorIds} disabled={saving} onChange={setPredecessorIds} />
       <section className="quick-subtasks" aria-label="新任务子任务"><strong>子任务（{subtasks.length}）</strong>
         <div className="predecessor-search"><input aria-label="新任务子任务" value={subtaskInput} placeholder="输入子任务，Enter 添加" onChange={e=>setSubtaskInput(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();if(subtaskInput.trim()){setSubtasks([...subtasks,{title:subtaskInput.trim(),isDone:false,sortOrder:subtasks.length}]);setSubtaskInput('');}}}}/><button type="button" onClick={()=>{if(subtaskInput.trim()){setSubtasks([...subtasks,{title:subtaskInput.trim(),isDone:false,sortOrder:subtasks.length}]);setSubtaskInput('');}}}>添加子任务</button></div>
