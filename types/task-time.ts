@@ -6,9 +6,9 @@ export interface TaskTimeFields {
 export function taskActivityInterval(task: TaskTimeFields & {startDate?:string|null;dueDate?:string|null;completedAt?:string|null;status?:string}) {
   const explicit = explicitTaskInterval(task) ?? explicitTaskInterval({workStartedAt:task.startDate,workEndedAt:task.dueDate});
   if (explicit) return {...explicit, estimated:false};
-  if (task.status !== 'done' || !task.completedAt || !(task.estimatedMinutes && task.estimatedMinutes > 0)) return null;
-  const end = Date.parse(task.completedAt);
-  return Number.isFinite(end) ? {start:end-task.estimatedMinutes*60000,end,estimated:true} : null;
+  if (task.status !== 'done' || !task.completedAt) return null;
+  const start = Date.parse(task.completedAt),minutes=Math.max(0,task.estimatedMinutes??0);
+  return Number.isFinite(start) ? {start,end:start+minutes*60000,estimated:minutes>0} : null;
 }
 // Shared placement time for completed tasks; preserve the actual completion record.
 export function taskTimelineTime(task:{workEndedAt?:string|null;dueDate?:string|null;completedAt?:string|null}):string|null{

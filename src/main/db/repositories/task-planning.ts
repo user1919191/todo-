@@ -39,6 +39,8 @@ export function validatePredecessors(taskId: string, ids: string[]) {
 }
 export function setPredecessors(taskId: string, ids: string[]) {
  validatePredecessors(taskId, ids);
+ const inherited=ids.map(id=>dbGet('SELECT flow_name FROM tasks WHERE id=?',[id])?.flow_name).find(Boolean);
+ if(inherited)dbRun('UPDATE tasks SET flow_name=? WHERE id=? AND flow_name IS NULL',[inherited,taskId]);
  dbRun('DELETE FROM task_dependencies WHERE task_id=?', [taskId]);
  for (const id of ids) dbRun('INSERT INTO task_dependencies(task_id,predecessor_id,created_at) VALUES (?,?,?)', [taskId,id,new Date().toISOString()]);
 }

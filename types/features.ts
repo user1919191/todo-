@@ -1,7 +1,7 @@
 import type { Task } from './models';
 export interface StatisticsQuery { basis?: 'plan' | 'actual'; groupId?: string; mode: 'day' | 'week' | 'month'; date: string; timeZone: string; listId?: string; tagId?: string; priority?: number; }
 export type PlanCategory = 'done' | 'canceled' | 'overdue' | 'doing' | 'review' | 'todo';
-export interface MetricTask { createdAt?: string; groupId?: string | null; priority?: number; category?: PlanCategory; id: string; title: string; status: string; listId: string; listName: string; groupName: string; plannedDate: string | null; estimatedMinutes: number | null; completedAt: string | null; dueDate: string | null; workEndedAt?:string|null; currentStatus: string; taskSeconds:number;focusSeconds:number;totalSeconds:number; }
+export interface MetricTask { createdAt?: string; groupId?: string | null; priority?: number; category?: PlanCategory; id: string; title: string; status: string; listId: string; listName: string; groupName: string; plannedDate: string | null; estimatedMinutes: number | null; completedAt: string | null; dueDate: string | null; workStartedAt?:string|null;workEndedAt?:string|null;startDate?:string|null; currentStatus: string; taskSeconds:number;focusSeconds:number;totalSeconds:number; }
 export interface DayActivity { id: string; taskId: string | null; title: string; kind: 'task' | 'focus'; start: string; end: string; estimated: boolean; }
 export interface MetricBucket { key: string; label: string; count: number; taskIds: string[]; }
 export interface TrendPoint { key: string; label: string; created: number | null; completed: number | null; overdue: number | null; }

@@ -75,7 +75,7 @@ export function queryStatistics(query: StatisticsQuery, now = new Date()): Stati
  });
 
  const estimate=(s:HistorySnapshot)=>s.estimatedMinutes??null;
- const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,createdAt:s.createdAt,groupId:s.groupId,priority:s.priority,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,workEndedAt:s.workEndedAt??null,currentStatus:current.get(s.id)??s.status,taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
+ const metric=(items:HistorySnapshot[]):MetricTask[]=>items.map(s=>({id:s.id,title:s.title,status:s.status,createdAt:s.createdAt,groupId:s.groupId,priority:s.priority,listId:s.listId,listName:s.listName,groupName:s.groupName ?? '未分组',plannedDate:s.plannedDate,estimatedMinutes:estimate(s),completedAt:s.completedAt,dueDate:s.dueDate,workEndedAt:s.workEndedAt??null,workStartedAt:s.workStartedAt??null,startDate:s.startDate??null,currentStatus:current.get(s.id)??s.status,taskSeconds:taskDurationSeconds(s),focusSeconds:s.focusSeconds??0,totalSeconds:taskDurationSeconds(s)+(s.focusSeconds??0)}));
  const finalDay=dayInZone(Math.max(cutoff,start+1)-1,query.timeZone);
  const unfinished=[...finalStates.values()].map(v=>v.snapshot).filter(s=>!s.isArchived && !s.deletedAt && s.status==='todo' && selected(s) && (
    (s.plannedDate && s.plannedDate<=finalDay) || (s.dueDate && dayInZone(s.dueDate,query.timeZone)<=finalDay)

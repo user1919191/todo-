@@ -48,6 +48,7 @@ export interface Task {
   isArchived: boolean;
   repeatRuleId: string | null;
   repeatDaily?: boolean;
+  flowName?: string | null;
   listArchived?: boolean;
   createdAt: string;
   updatedAt: string;

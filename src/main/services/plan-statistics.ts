@@ -19,7 +19,7 @@ export function derivePlanStatistics(facts: HistorySnapshot[], query: Statistics
   const taskSeconds=taskDurationSeconds(s),focusSeconds=s.focusSeconds??0;
   return {id:s.id,title:s.title,status:s.status,currentStatus:s.status,createdAt:s.createdAt,groupId:s.groupId,priority:s.priority,
    category:category(s),listId:s.listId,listName:s.listName,groupName:s.groupName??'未分组',plannedDate:s.plannedDate,
-   estimatedMinutes:s.estimatedMinutes??null,completedAt:s.completedAt,dueDate:s.dueDate,workEndedAt:s.workEndedAt,
+   estimatedMinutes:s.estimatedMinutes??null,completedAt:s.completedAt,dueDate:s.dueDate,workStartedAt:s.workStartedAt,workEndedAt:s.workEndedAt,startDate:s.startDate,
    taskSeconds,focusSeconds,totalSeconds:taskSeconds+focusSeconds};
  }
  const all=cohort.map(metric),categories:Record<PlanCategory,MetricTask[]>={done:[],canceled:[],overdue:[],doing:[],review:[],todo:[]};
@@ -57,7 +57,7 @@ export function planStatisticsResult(base:StatisticsResult,facts:HistorySnapshot
   const interval=taskActivityInterval(task);
   if(!interval)continue;
   const begin=interval.start,right=interval.end;
-  if(right<=start||begin>=end)continue;
+  if(right<start||(right===start&&begin<right)||begin>=end)continue;
   activities.push({id:'task:'+task.id,taskId:task.id,title:task.title,kind:'task',start:new Date(Math.max(start,begin)).toISOString(),end:new Date(Math.min(end,right)).toISOString(),estimated:interval.estimated});
  }
  activities.sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id));

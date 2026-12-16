@@ -25,9 +25,9 @@ export default function StatFilterBar(props: StatFilterBarProps) {
   return (
     <div className="stat-filterbar">
       <div role="group" aria-label="统计周期" className="stat-segmented">
-        {(['day', 'week', 'month'] as Mode[]).map((item) => (
+        {(['week', 'month'] as Mode[]).map((item) => (
           <button key={item} type="button" aria-pressed={mode === item} disabled={busy} onClick={() => onMode(item)}>
-            {item === 'day' ? '日' : item === 'week' ? '周' : '月'}
+            {item === 'week' ? '周' : '月'}
           </button>
         ))}
       </div>

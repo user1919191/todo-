@@ -251,6 +251,7 @@ export default function ProjectManagement() {
                 onRecolor={(id, color) => void run(() => useListStore.getState().updateProjectGroup(id, { color }))}
                 onMoveGroup={moveGroup}
                 onRequestDelete={setPendingDelete}
+                onRenameList={(id,name)=>useListStore.getState().updateList(id,{name})}
                 onMoveList={moveList}
                 onAddList={(groupId, name) => run(() => useListStore.getState().createList({ name, groupId }))}
                 onOpenList={(listId) => {

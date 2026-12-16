@@ -41,6 +41,7 @@ const rules: Record<string, Rule[]> = {
  'feature:reportDelete':[id],'feature:reportExport':[id,integer,oneOf(['markdown','html','pdf'])],
  'feature:statistics':[featureQuery],
  'feature:statisticsRefresh':[featureQuery],
+ 'feature:flowRename':[id,string(200,true)],
  'feature:flow':[object({rootId:optional(id),listId:optional(id),groupId:optional(id)})],
  'feature:boardMove':[id,oneOf(['todo','doing','review','done','canceled']),optional(nullable(id)),optional(string(100))],
  'feature:dependencyRisk':[array(id),featureUpdate],

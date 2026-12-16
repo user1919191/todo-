@@ -5,7 +5,7 @@ import { IPC_CHANNELS } from '../../../types/ipc';
 import { queryStatistics, refreshStatisticsSnapshots } from '../services/statistics';
 import { claimReview, markReview } from '../services/review';
 import { focusCommand } from '../services/focus';
-import { moveOnBoard,taskFlow } from '../db/repositories/task-board';
+import { moveOnBoard,taskFlow,renameTaskFlow } from '../db/repositories/task-board';
 import { dependencyRisk } from '../db/repositories/task-planning';
 import { previewTaskExport,saveTaskExport,cancelTaskExport,openLastExportFolder } from '../data-export/coordinator';
 import type { StatisticsQuery,ExportRequest,FocusCommand } from '../../../types/features';
@@ -25,6 +25,7 @@ export function registerFeatureHandlers() {
  ipcMain.handle(IPC_CHANNELS.REPORT_EXPORT,(_,id,version,format)=>saveReportExport(id,version,format));
  ipcMain.handle(IPC_CHANNELS.FEATURE_STATISTICS,(_,query:StatisticsQuery)=>queryStatistics(query));
  ipcMain.handle(IPC_CHANNELS.FEATURE_STATISTICS_REFRESH,(_,query:StatisticsQuery)=>refreshStatisticsSnapshots(query));
+ ipcMain.handle(IPC_CHANNELS.FEATURE_FLOW_RENAME,(_,id:string,name:string)=>renameTaskFlow(id,name));
  ipcMain.handle(IPC_CHANNELS.FEATURE_FLOW,(_,scope)=>taskFlow(scope));
  ipcMain.handle(IPC_CHANNELS.FEATURE_BOARD_MOVE,(_,id:string,column:BoardColumn,beforeId:string|null,confirmation?:string)=>moveOnBoard(id,column,beforeId??null,confirmation));
  ipcMain.handle(IPC_CHANNELS.FEATURE_DEPENDENCY_RISK,(_,ids:string[],update:UpdateTaskDto)=>dependencyRisk(ids,update));

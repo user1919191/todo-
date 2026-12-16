@@ -9,7 +9,7 @@ import { DayMetrics } from './DayMetrics';
 import { DayActivityChart } from './DayActivityChart';
 import { PagedCollection } from '../tasks/components/PagedCollection';
 import type { MetricTask, StatisticsResult } from '../../../../types/features';
-import { taskTimelineTime } from '../../../../types/task-time';
+import { taskActivityInterval, taskTimelineTime } from '../../../../types/task-time';
 
 export default function DailyReview({ onClose, headerActions }: { onClose?: () => void; headerActions?: HTMLElement | null }) {
   const today = useLocalDay();
@@ -81,7 +81,7 @@ export default function DailyReview({ onClose, headerActions }: { onClose?: () =
         <details open className="archive-details"><summary>时间分布<span>24 小时活动图 · 任务区间与番茄钟区间</span></summary><DayActivityChart day={result.from} activities={result.daily.activities} onOpen={open} /></details>
         <details className="coverage-details archive-details"><summary>口径说明<span>未完成 / 完成率 / 专注时间的计算方式</span></summary>
           <p>任务只按计划日期归属昨日，与创建、截止、点击完成时间无关。未完成 = 昨日计划中仍待办、进行中或待验收的任务；未安排日期和其他日期的任务不计入。完成率 = 完成 ÷（昨日计划任务 − 已取消）。</p>
-          <p>已完成任务按计划日期归属，列表中的时间仅展示实际记录，不参与日期归类。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示完整起止区间，否则仅按实际点击完成时刻向前推算预计分钟；任务时间与番茄专注可切换，番茄钟按实际专注时段显示。</p>
+          <p>已完成任务按计划日期归属，列表中的时间仅展示实际记录，不参与日期归类。专注时间为上述任务的起止区间时长（未完整设置时使用预估时长）之和，加上昨日实际番茄钟时间；暂停时间不计入。时间分布优先展示完整起止区间，否则以点击完成时刻为开始，向后加上预计分钟作为结束；任务时间与番茄专注可切换，番茄钟按实际专注时段显示。</p>
           <p>计划日期统计按当前保存记录实时重算，补录和改期立即生效，不读取旧统计快照。活动图保留真实工作时间，今天补录完成不会虚构昨日工作时段。</p>
         </details>
       </div>
@@ -93,7 +93,7 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
   title: string; items: MetricTask[]; onOpen: (id: string) => void; timeline?: boolean;
   onAddToday?: (id: string) => void; onAddAll?: () => void; addable?: Set<string>; pending?: Set<string>; today?: string;
 }) {
-  const recordedTime=(task:MetricTask)=>task.category ? task.workEndedAt??task.completedAt : taskTimelineTime(task);
+  const recordedTime=(task:MetricTask)=>{const interval=taskActivityInterval(task);return interval?new Date(interval.start).toISOString():taskTimelineTime(task);};
   const sorted = useMemo(() => [...items].sort((a, b) => (Date.parse(recordedTime(a) ?? '') || 0) - (Date.parse(recordedTime(b) ?? '') || 0) || a.title.localeCompare(b.title)), [items]);
   return <section className={'review-task-section' + (timeline ? ' is-timeline' : '')}>
     <div className="review-section-heading"><h3><i className="section-dot" aria-hidden="true" />{title}<span className="section-count">{items.length}</span></h3>
@@ -102,7 +102,7 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
     <PagedCollection label={title} items={sorted} renderItem={task => {
       const due = dateDay(task.dueDate), overdue = task.status === 'todo' && due && today && due < today;
       return <div className={'review-task-row' + (overdue ? ' is-overdue' : '')}>
-        {timeline && <time className="review-completion-time" dateTime={recordedTime(task) ?? undefined} title={recordedTime(task)?'实际记录时间：'+new Date(recordedTime(task)!).toLocaleString():undefined}>{recordedTime(task) ? new Date(recordedTime(task)!).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—'}</time>}
+        {timeline && <TaskRangeTime task={task}/>}
         <button type="button" className="review-task-open" onClick={() => onOpen(task.id)} aria-label={'打开任务：' + task.title}>
           <strong>{task.title}</strong><small>{task.groupName} / {task.listName}{!timeline && task.plannedDate ? ' · 计划 ' + task.plannedDate.slice(5) : ''}
             {!timeline && task.estimatedMinutes != null ? ` · ${task.estimatedMinutes} 分钟` : ''}{overdue && <span className="overdue-pill">已过期</span>}</small>
@@ -114,4 +114,16 @@ export function ReviewTasks({ title, items, onOpen, timeline = false, onAddToday
       </div>;
     }} />
   </section>;
+}
+
+function TaskRangeTime({task}:{task:MetricTask}) {
+  const interval=taskActivityInterval(task);
+  const format=(ms:number)=>new Date(ms).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const date=(ms:number)=>new Date(ms).toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'});
+  if(!interval)return <span className="review-completion-time" aria-label="无时间记录">—</span>;
+  const cross=new Date(interval.start).toDateString()!==new Date(interval.end).toDateString();
+  return <span className="review-completion-time" aria-label={'起止时间：'+format(interval.start)+'–'+format(interval.end)} title={new Date(interval.start).toLocaleString()+' — '+new Date(interval.end).toLocaleString()}>
+    <time dateTime={new Date(interval.start).toISOString()}><small>起</small>{cross?date(interval.start)+' ':''}{format(interval.start)}</time>
+    <time dateTime={new Date(interval.end).toISOString()}><small>止</small>{cross?date(interval.end)+' ':''}{format(interval.end)}</time>
+  </span>;
 }

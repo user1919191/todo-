@@ -90,6 +90,7 @@ export function mapRowToTask(row: any): Task {
     sortOrder: row.sort_order,
     isArchived: Boolean(row.is_archived),
     repeatRuleId: row.repeat_rule_id,
+    flowName: row.flow_name ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     subtasks: [],

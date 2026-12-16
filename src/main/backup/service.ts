@@ -1,3 +1,4 @@
+import { upgradeFlowNamesSnapshot } from '../db/schema-flow-names';
 import { upgradeRepeatSnapshot } from '../db/schema-repeat';
 import { upgradeTaskDag } from '../db/schema-task-dag';
 import { upgradeAgentSnapshot } from '../db/schema-agent';
@@ -82,6 +83,7 @@ function decode(file: string) {
     upgradeReports(db);
     upgradeTaskDag(db);
     upgradeRepeatSnapshot(db);
+    upgradeFlowNamesSnapshot(db);
     if (schema(db) !== schema(getDatabase()) || rows(db, "SELECT name FROM sqlite_master WHERE type IN ('trigger','view')").length) throw new Error('备份数据库版本或结构不兼容');
     if (!rows(db, "SELECT id FROM lists WHERE id = 'inbox'").length) throw new Error('备份缺少收件箱');
     const attachments = rows(db, 'SELECT id, name FROM task_attachments');

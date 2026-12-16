@@ -6,6 +6,12 @@ import { recordUndo } from './task-undo';
 import { assertDependencyConfirmation } from './task-planning';
 import type { Task,UpdateTaskDto } from '../../../../types/models';
 export type BoardColumn='todo'|'doing'|'review'|'done'|'canceled';
+export function renameTaskFlow(id:string,name:string):void {
+ if(typeof name!=='string'||!name.trim()||name.trim().length>200)throw new Error('流程名称须为 1–200 个字符');
+ const {tasks}=taskFlow({rootId:id});
+ if(!tasks.length)throw new Error('流程已不存在');
+ dbTransaction(()=>{for(const task of tasks)dbRun('UPDATE tasks SET flow_name=?,updated_at=? WHERE id=?',[name.trim(),new Date().toISOString(),task.id]);});
+}
 export function moveOnBoard(id:string,column:BoardColumn,beforeId:string|null,confirmation?:string) {
  const all=taskRepo.findAll(),task=all.find(t=>t.id===id);if(!task)throw new Error('任务已不存在');
  const patch:UpdateTaskDto=column==='done'||column==='canceled'?{status:column}:{status:'todo',workflowStage:column};

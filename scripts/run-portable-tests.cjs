@@ -117,14 +117,14 @@ async function quit() {
   await launch();
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='昨日小结').click()");
   await until(()=>evaluate("document.querySelector('.daily-review-page .review-task-groups')?.textContent.includes('ZIP-end-23:59')"),'screenshot tasks in yesterday review');
-  const rows=await evaluate("Array.from(document.querySelectorAll('.is-timeline .review-task-row')).map(r=>({title:r.querySelector('strong').textContent,time:r.querySelector('time').textContent}))");
+  const rows=await evaluate("Array.from(document.querySelectorAll('.is-timeline .review-task-row')).map(r=>({title:r.querySelector('strong').textContent,time:r.querySelectorAll('time')[1].textContent.slice(1).trim()}))");
   assert.equal(rows.find(r=>r.title==='ZIP-end-23:59').time,'23:59');
   assert.equal(rows.find(r=>r.title==='ZIP-end-18:50').time,'18:50');
   await evaluate(`(async()=>{
     const task=await window.electronAPI.tasks.create({title:'ZIP-backfill-today',listId:'inbox',plannedDate:${JSON.stringify(yesterday)},workStartedAt:${JSON.stringify(at(10,1))},workEndedAt:${JSON.stringify(at(12,21))}});
     await window.electronAPI.tasks.update(task.id,{status:'done'});
   })()`);
-  await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')).some(row=>row.textContent.includes('ZIP-backfill-today')&&row.querySelector('time')?.textContent==='12:21')"),'new task created today included in yesterday review without refresh');
+  await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .is-timeline .review-task-row')).some(row=>row.textContent.includes('ZIP-backfill-today')&&row.querySelectorAll('time')[1]?.textContent.slice(1).trim()==='12:21')"),'new task created today included in yesterday review without refresh');
   assert.ok(await evaluate("document.querySelectorAll('.daily-review-page .day-metric')[0].querySelector('strong').textContent==='3'"));
   assert.equal(await evaluate("document.querySelector('.daily-review-page .review-archive .archive-details').open"),true);
   await until(()=>evaluate("Array.from(document.querySelectorAll('.daily-review-page .activity-bar.task')).some(bar=>bar.title.includes('ZIP-backfill-today')&&bar.title.includes('10:01–12:21'))"),'backfilled task activity chart');
@@ -159,9 +159,19 @@ async function quit() {
     await window.electronAPI.tasks.update(task.id,{status:'done'});
     const persisted=await window.electronAPI.tasks.get(task.id);
     const repeat=await window.electronAPI.tasks.create({title:'ZIP 每日重复验证',listId:'inbox',plannedDate:${JSON.stringify(yesterday)},repeatDaily:true,estimatedMinutes:20});
+    const flow=await window.electronAPI.tasks.create({title:'ZIP 流程节点验证',listId:'inbox',subtasks:[{title:'检查命名',isDone:false,sortOrder:0}]});
+    await window.electronAPI.features.flowRename(flow.id,'ZIP 流程命名验证');
+    const today=new Date().toLocaleDateString('sv-SE');
+    const clock=new Date(today+'T09:50:00').toISOString();
+    const timed=await window.electronAPI.tasks.create({title:'ZIP 起止区间验证',listId:'inbox',plannedDate:today,estimatedMinutes:30});
+    await window.electronAPI.tasks.update(timed.id,{status:'done',restoreCompletedAt:clock});
+    const stats=await window.electronAPI.features.statistics({basis:'plan',mode:'day',date:today,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+    const activity=stats.daily.activities.find(a=>a.taskId===timed.id);
     const preview=await window.electronAPI.features.exportPreview({ids:[task.id],includeAttachments:false});
-    return {id:task.id,tags:persisted.tags.length,status:persisted.status,completedAt:persisted.completedAt,workerTasks:preview.tasks,repeatId:repeat.id,repeatRuleId:repeat.repeatRuleId};
+    return {id:task.id,tags:persisted.tags.length,status:persisted.status,completedAt:persisted.completedAt,workerTasks:preview.tasks,repeatId:repeat.id,repeatRuleId:repeat.repeatRuleId,flowId:flow.id,timedId:timed.id,rangeStart:activity.start,rangeEnd:activity.end};
   })()`);
+  assert.equal(new Date(created.rangeStart).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),'09:50');
+  assert.equal(new Date(created.rangeEnd).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}),'10:20');
   assert.equal(created.tags, 1); assert.equal(created.status, 'done'); assert.ok(created.completedAt); assert.equal(created.workerTasks, 1);
   const screenshot = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(audit, `portable-${releaseLabel}-running.png`), Buffer.from(screenshot.data, 'base64'));
@@ -176,13 +186,25 @@ async function quit() {
   await until(()=>evaluate("!!document.querySelector('[aria-label=任务总览]')"),'packaged navigation ready');
   await evaluate("document.querySelector('[aria-label=任务总览]').click()");
   await until(()=>evaluate("!!document.querySelector('.overview-filters')"),'packaged combined filters');
+  const savedFlow=await evaluate(`window.electronAPI.tasks.get(${JSON.stringify(created.flowId)})`);
+  assert.equal(savedFlow.flowName,'ZIP 流程命名验证');
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='流程总览').click()");
+  await until(()=>evaluate("[...document.querySelectorAll('.flow-chain-title')].some(e=>e.textContent==='ZIP 流程命名验证')"),'packaged saved flow name');
+  assert.ok(await evaluate("!!document.querySelector('[aria-label=流程开始日期]')&&!document.querySelector('[aria-label=流程时间范围]')"));
+  await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今日看板').click()");
+  await until(()=>evaluate("!!document.querySelector('.today-board-review')"),'packaged review');
+  assert.equal(await evaluate("document.querySelector('.today-board-review').open"),false);
+  await evaluate("document.querySelector('.today-board-review summary').click()");
+  await until(()=>evaluate("[...document.querySelectorAll('.activity-label')].some(e=>e.textContent.includes('09:50–10:20')&&e.textContent.includes('ZIP 起止区间验证'))"),'packaged short activity label');
+  assert.equal(await evaluate("document.querySelectorAll('.activity-axis [data-minute]').length"),145);
+  const finalShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(audit,`portable-${releaseLabel}-updated-running.png`),Buffer.from(finalShot.data,'base64'));
   await quit();
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
   fs.writeFileSync(zip + '.sha256', sha256 + '  ' + path.basename(zip) + '\n');
   const report = {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
-    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true, dailyRepeatRestartGeneration: true, packagedCombinedFilters: true },
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true, dailyRepeatRestartGeneration: true, packagedCombinedFilters: true, flowNameRestartPersistence: true, tenMinuteTicksAndShortLabels: true, completedStartPlusEstimateRange: true, todayReviewCollapsed: true },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

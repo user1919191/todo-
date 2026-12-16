@@ -29,6 +29,7 @@ const electronAPI: ElectronAPI = {
     },
     statistics: query => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_STATISTICS, query),
     statisticsRefresh: query => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_STATISTICS_REFRESH, query),
+    flowRename: (taskId, name) => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_FLOW_RENAME, taskId, name),
     flow: scope => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_FLOW, scope),
     boardMove: (id,column,beforeId,confirmation) => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_BOARD_MOVE, id,column,beforeId,confirmation),
     dependencyRisk: (ids,update) => ipcRenderer.invoke(IPC_CHANNELS.FEATURE_DEPENDENCY_RISK, ids,update),

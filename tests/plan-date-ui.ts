@@ -23,10 +23,11 @@ export async function runPlanDateUI({window,evaluate,until,click,screenshot,outp
  await screenshot('plan-date-yesterday-review');
  await click('事件统计');await until("!!document.querySelector('.stat-plan-states')");
  await evaluate(`(()=>{const e=document.querySelector('[aria-label=筛选项目]');e.value=${JSON.stringify(project.id)};e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
- await click('日');await until("document.querySelector('.stat-kpi[aria-label=\"计划任务：1\"]')!==null");
- await click('上一周期');await until("document.querySelector('.stat-kpi[aria-label=\"计划任务：2\"]')!==null");
- assert.ok(await evaluate("document.querySelector('.stat-kpi[aria-label=\"完成：1\"]')!==null"));
- await screenshot('plan-date-yesterday-statistics');
+ const weekStart=new Date(today+'T12:00:00');weekStart.setDate(weekStart.getDate()-(weekStart.getDay()+6)%7);
+ const expected=yesterday>=weekStart.toLocaleDateString('sv-SE')?3:1;
+ await until(`document.querySelector('.stat-kpi[aria-label="计划任务：${expected}"]')!==null`);
+ assert.deepEqual(await evaluate("[...document.querySelector('.stat-segmented').querySelectorAll('button')].map(b=>b.textContent.trim())"),['周','月']);
+ await screenshot('plan-date-week-statistics');
  await click('今日看板');await until("!!document.querySelector('.board-columns')");
  await evaluate(`window.electronAPI.tasks.update(${JSON.stringify(prior.id)},{plannedDate:${JSON.stringify(today)}})`);
  await until(`!!document.querySelector('[data-board-column=done] [data-card-id="${prior.id}"]')`);

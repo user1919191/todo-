@@ -61,9 +61,9 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   assert.equal(await evaluate("document.querySelectorAll('.daily-review-page details[open]').length"),1);
   assert.ok(await evaluate("document.querySelector('.page-header .review-back').textContent==='回到今天'"));
   await screenshot('daily-redesign-review-light');
-  assert.equal(await evaluate("document.querySelectorAll('.activity-axis > div > span').length"),25);
+  assert.equal(await evaluate("document.querySelectorAll('.activity-axis > div > .is-hour').length"),25);
   assert.equal(await evaluate("document.querySelector('.daily-review-page').textContent.includes('昨日新增')"),false);
-  assert.ok(await evaluate("[...document.querySelectorAll('.activity-bar.task')].some(b=>b.getAttribute('aria-label').includes('13:00–15:00'))"));
+  assert.ok(await evaluate("[...document.querySelectorAll('.activity-bar.task')].some(b=>b.getAttribute('aria-label').includes('15:00–17:00'))"));
   await click('番茄专注');
   assert.ok(await evaluate("[...document.querySelectorAll('.activity-bar.focus')].some(b=>b.getAttribute('aria-label').includes('13:00–13:25'))"));
   assert.equal(await evaluate("document.querySelectorAll('.activity-axis').length"),1);
@@ -83,9 +83,10 @@ export async function runDayWorkspaceUI({window,evaluate,until,click,screenshot,
   assert.deepEqual(await evaluate("[...document.querySelectorAll('.board-column-header h2')].map(x=>x.textContent)"),['未完成','进行中','已完成','已取消']);
   assert.equal(await evaluate("document.querySelectorAll('.board-metrics .overview-band.is-compact').length"),1);
   assert.ok(await evaluate("!!document.querySelector('.page-header [aria-label=筛选当前看板任务]')"));
-  assert.equal(await evaluate("document.querySelector('.today-board-review').open"),true);
+  assert.equal(await evaluate("document.querySelector('.today-board-review').open"),false);
+  await evaluate("document.querySelector('.today-board-review summary').click()");
   await screenshot('daily-redesign-board-dark');
-  await until("document.querySelectorAll('[aria-label=\"今日24小时活动分布\"] .activity-axis > div > span').length===25");
+  await until("document.querySelectorAll('[aria-label=\"今日24小时活动分布\"] .activity-axis > div > .is-hour').length===25");
   assert.ok(await evaluate("document.querySelector('.today-board-review').innerText.includes('今日已完成的任务') && document.querySelector('.today-board-review').innerText.includes('今日未完成的任务')"));
   assert.equal(await evaluate("document.querySelector('[aria-label=\"专注时间统计口径\"]').value"),'total');
   await evaluate("(()=>{const el=document.querySelector('[aria-label=\"专注时间统计口径\"]');el.value='estimate';el.dispatchEvent(new Event('change',{bubbles:true}));})()");

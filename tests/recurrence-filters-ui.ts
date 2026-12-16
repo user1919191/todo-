@@ -30,7 +30,7 @@ export async function runRecurrenceFiltersUI({window,evaluate,until,click,screen
   await click('删除筛选');assert.equal(await evaluate("[...document.querySelector('.filter-presets select').options].some(o=>o.value==='今日重点')"),false);
   await click('今天');await until("!!document.querySelector('.archive-divider .task-section')");
   assert.ok(await evaluate(`!!document.querySelector('[data-task-id="${done.id}"]')`));
-  await click('今日看板');await until("!!document.querySelector('.today-board-review[open]')");
+  await click('今日看板');await until("!!document.querySelector('.today-board-review')");await evaluate("document.querySelector('.today-board-review summary').click()");
   assert.equal(await evaluate("document.querySelectorAll('.activity-bar.focus').length"),0);
   assert.ok(await evaluate(`!![...document.querySelectorAll('.activity-bar.task')].find(b=>b.title.includes('验收每日阅读'))`));
   await evaluate("document.querySelector('.today-board-review').scrollIntoView({block:'start'})");await screenshot('recurrence-task-distribution-light');
@@ -38,16 +38,15 @@ export async function runRecurrenceFiltersUI({window,evaluate,until,click,screen
   await screenshot('recurrence-focus-distribution-light');
   await click('昨日小结');await until("!!document.querySelector('.daily-review-page .archive-details[open]')");
   assert.ok(await evaluate("[...document.querySelectorAll('.activity-bar.task')].some(b=>b.title.includes('验收昨日区间'))"));
-  await click('流程总览');await until("!!document.querySelector('[aria-label=流程时间范围]')");
-  await value('[aria-label=流程时间范围]','week');await until("document.querySelector('.flow-content')?.textContent.includes('验收每日阅读')");
-  await value('[aria-label=流程时间范围]','month');await value('[aria-label=流程时间范围]','year');
-  await value('[aria-label=流程定位日期]','2045-01-01');await until("document.querySelector('.flow-content')?.textContent.includes('暂无任务链')");
-  await value('[aria-label=流程定位日期]',today);await until("document.querySelector('.flow-content')?.textContent.includes('验收每日阅读')");await screenshot('recurrence-flow-year-filter');
+  await click('流程总览');await until("!!document.querySelector('[aria-label=流程开始日期]')");
+  await value('[aria-label=流程开始日期]',today);await value('[aria-label=流程结束日期]',today);await until("document.querySelector('.flow-content')?.textContent.includes('验收每日阅读')");
+  await value('[aria-label=流程开始日期]','2045-01-01');await value('[aria-label=流程结束日期]','2045-12-31');await until("document.querySelector('.flow-content')?.textContent.includes('暂无任务链')");
+  await click('清空筛选');await until("document.querySelector('.flow-content')?.textContent.includes('验收每日阅读')");await screenshot('recurrence-flow-range-filter');
   await click('任务总览');await until("!!document.querySelector('.overview-filters')");window.setSize(800,700);await screenshot('recurrence-filters-compact');
   assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth'));
   await click('设置');await until("!!document.querySelector('.settings-dialog')");await click('深色');await evaluate("document.querySelector('.settings-dialog button.absolute').click()");
   window.setSize(1440,1000);await screenshot('recurrence-filters-dark');
-  await click('今日看板');await until("!!document.querySelector('.today-board-review[open]')");
+  await click('今日看板');await until("!!document.querySelector('.today-board-review')");await evaluate("document.querySelector('.today-board-review summary').click()");
   await evaluate("document.querySelector('.today-board-review').scrollIntoView({block:'start'})");await screenshot('recurrence-distribution-dark');
   outputs.push({test:'daily-repeat-create-combined-saved-filters-period-flow-switchable-distribution-default-open',passed:true});
 }

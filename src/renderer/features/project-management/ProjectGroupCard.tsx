@@ -1,3 +1,4 @@
+import { RenameDialog } from '../../components/RenameDialog';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, MoreHorizontal, Trash2 } from 'lucide-react';
 import ColorSwatches from './ColorSwatches';
@@ -20,6 +21,7 @@ interface ProjectGroupCardProps {
   onRecolor: (id: string, color: string) => void;
   onMoveGroup: (id: string, direction: -1 | 1) => void;
   onRequestDelete: (card: GroupCard) => void;
+  onRenameList: (id:string,name:string)=>Promise<unknown>;
   onMoveList: (listId: string, groupId: string | null) => void;
   onAddList: (groupId: string | null, name: string) => Promise<boolean>;
   onOpenList: (listId: string) => void;
@@ -33,7 +35,8 @@ function sparkPoints(values: number[]): string {
 }
 
 export default function ProjectGroupCard(props: ProjectGroupCardProps) {
-  const { card, groups, periodLabel, statsAvailable, focusMetric, busy, onFocusMetric, onRename, onRecolor, onMoveGroup, onRequestDelete, onMoveList, onAddList, onOpenList, onJump } = props;
+  const { card, groups, periodLabel, statsAvailable, focusMetric, busy, onFocusMetric, onRename, onRecolor, onMoveGroup, onRequestDelete, onRenameList, onMoveList, onAddList, onOpenList, onJump } = props;
+  const [renamingProject,setRenamingProject]=useState<{id:string;name:string}|null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(card.name);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,6 +102,7 @@ export default function ProjectGroupCard(props: ProjectGroupCardProps) {
       className={`pset-card${card.isUngrouped ? ' is-ungrouped' : ''}`}
       data-state={card.isUngrouped ? 'ungrouped' : 'default'}
     >
+      {renamingProject&&<RenameDialog title="重命名项目" name={renamingProject.name} maxLength={1000} onClose={()=>setRenamingProject(null)} onSave={name=>onRenameList(renamingProject.id,name)}/>}
       <header
         className="pset-card-head"
       >
@@ -214,6 +218,7 @@ export default function ProjectGroupCard(props: ProjectGroupCardProps) {
               <button type="button" className="pset-project-main" title={project.name} disabled={busy} onClick={() => onOpenList(project.id)}>
                 {project.name}
               </button>
+              <button type="button" className="pset-project-rename" aria-label={'重命名项目：'+project.name} disabled={busy} onClick={()=>setRenamingProject({id:project.id,name:project.name})}>改名</button>
               <span className="pset-project-meta">待办 {project.todoCount}</span>
               <div className="pset-project-bar" aria-hidden="true">
                 <i style={{ width: `${project.totalCount ? ((project.totalCount - project.todoCount) / project.totalCount) * 100 : 0}%` }} />

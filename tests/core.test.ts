@@ -353,7 +353,7 @@ test('小结、看板与时间线统一截止优先，跨日归属、时间标�
   assert.equal(selectScope([{...dueToday,plannedDate:'2026-09-09'}],'today',null,'2026-09-09')[0].id,dueToday.id);
   const html=renderToStaticMarkup(createElement(ReviewTasks,{title:'已完成',items:yesterday.tasks.completed,onOpen:()=>{},timeline:true}));
   assert.ok(html.indexOf(fallback.title)<html.indexOf(dueYesterday.title));
-  assert.ok(html.includes('dateTime="2026-09-08T07:00:00.000Z"')||html.includes('dateTime="2026-09-08T07:00:00Z"'));
+  assert.ok(html.includes('dateTime="2026-09-09T01:00:00.000Z"')&&html.includes('dateTime="2026-09-09T01:30:00.000Z"'));
   taskRepo.update(dueYesterday.id,{dueDate:null});
   assert.equal(queryStatistics(query,now).completed,1);
   assert.ok(queryStatistics({...query,date:'2026-09-09'},now).board.completed.some(t=>t.id===dueYesterday.id));

@@ -1,3 +1,4 @@
+import { RenameDialog } from '../../components/RenameDialog';
 import { useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Sun, History, Inbox, CalendarDays, Folder, Plus, Search, Settings, Timer, Grid2X2, BarChart3, MoreHorizontal, Trash2, Kanban, GitBranch } from 'lucide-react';
 import { useUIStore } from '@/features/settings/uiStore';
@@ -22,6 +23,7 @@ export function Sidebar() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [more, setMore] = useState(true);
   const [creating, setCreating] = useState<{ kind: 'group' | 'project'; groupId?: string } | null>(null);
+  const [renaming,setRenaming]=useState<{kind:'group'|'project';id:string;name:string}|null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef=useRef(false);
@@ -46,6 +48,7 @@ export function Sidebar() {
   };
   if (!open) return null;
   return <aside className="app-sidebar" aria-label="主导航">
+    {renaming&&<RenameDialog title={renaming.kind==='group'?'重命名项目集':'重命名项目'} name={renaming.name} maxLength={1000} onClose={()=>setRenaming(null)} onSave={name=>renaming.kind==='group'?useListStore.getState().updateProjectGroup(renaming.id,{name}):useListStore.getState().updateList(renaming.id,{name})}/>}
     <div className="sidebar-brand drag-region"><span className="brand-mark"><Check size={18} strokeWidth={3} /></span><span className="sidebar-brand-title"><strong>DoList</strong><small>让每一天清晰有序</small></span></div>
     <button type="button" className="sidebar-search" onClick={() => useUIStore.getState().toggleSearch()}><Search size={16} /><span>搜索任务</span><kbd>Ctrl F</kbd></button>
     <nav className="sidebar-scroll">
@@ -58,9 +61,9 @@ export function Sidebar() {
       {sections.map(group => <div key={group.id} className="project-group">
         <div className="project-group-heading">
           <button type="button" aria-expanded={expanded[group.id] !== false} onClick={() => setExpanded(s => ({ ...s, [group.id]: s[group.id] === false }))}>{expanded[group.id] === false ? <ChevronRight size={13} /> : <ChevronDown size={13} />}<span>{group.name}</span></button>
-          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={'管理项目组：' + group.name}><MoreHorizontal size={15} /></button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => beginCreate('project', group.id)}>新建项目</DropdownMenuItem>{!['default-group', '__ungrouped__'].includes(group.id) && <DropdownMenuItem onClick={() => void remove('group', group.id, group.name)}>删除项目组</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={'管理项目组：' + group.name}><MoreHorizontal size={15} /></button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={() => beginCreate('project', group.id)}>新建项目</DropdownMenuItem>{group.id!=='__ungrouped__'&&<DropdownMenuItem onClick={()=>setRenaming({kind:'group',id:group.id,name:group.name})}>重命名项目集</DropdownMenuItem>}{!['default-group', '__ungrouped__'].includes(group.id) && <DropdownMenuItem onClick={() => void remove('group', group.id, group.name)}>删除项目组</DropdownMenuItem>}</DropdownMenuContent></DropdownMenu>
         </div>
-        {expanded[group.id] !== false && group.projects.map(project => <div key={project.id} className="project-nav-row"><button type="button" className={cn('nav-item', view === 'list' && active === project.id && 'is-active')} onClick={() => { useListStore.getState().setActiveList(project.id); navigate('list'); }}><Folder size={16} style={{ color: project.color ?? undefined }} /><span>{project.name}</span></button><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="project-menu" aria-label={'管理项目：' + project.name}><MoreHorizontal size={14} /></button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem className="text-destructive" onClick={() => void remove('project', project.id, project.name)}><Trash2 size={14} className="mr-2" />删除项目</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>)}
+        {expanded[group.id] !== false && group.projects.map(project => <div key={project.id} className="project-nav-row"><button type="button" className={cn('nav-item', view === 'list' && active === project.id && 'is-active')} onClick={() => { useListStore.getState().setActiveList(project.id); navigate('list'); }}><Folder size={16} style={{ color: project.color ?? undefined }} /><span>{project.name}</span></button><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="project-menu" aria-label={'管理项目：' + project.name}><MoreHorizontal size={14} /></button></DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onClick={()=>setRenaming({kind:'project',id:project.id,name:project.name})}>重命名项目</DropdownMenuItem><DropdownMenuItem className="text-destructive" onClick={() => void remove('project', project.id, project.name)}><Trash2 size={14} className="mr-2" />删除项目</DropdownMenuItem></DropdownMenuContent></DropdownMenu></div>)}
         {expanded[group.id] !== false && !group.projects.length && <button type="button" className="project-empty" onClick={() => beginCreate('project', group.id)}><Plus size={13} />添加一个项目</button>}
       </div>)}
       {creating && <form onSubmit={create} className="sidebar-create"><label className="text-xs">{creating.kind === 'group' ? '项目组名称' : '项目名称'}<input autoFocus value={name} disabled={busy} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.nativeEvent.isComposing && e.key === 'Enter') e.preventDefault(); }} /></label><div className="flex gap-2 mt-2"><Button size="sm" type="submit" disabled={busy || !name.trim()}>创建</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => setCreating(null)}>取消</Button></div></form>}
