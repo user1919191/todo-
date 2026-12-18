@@ -1,4 +1,5 @@
-﻿import { matchesFlow } from './flow-filters';
+﻿import { Pagination, usePagination } from '../../components/Pagination';
+import { matchesFlow } from './flow-filters';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useListStore } from '../navigation/listStore';
 import { useUIStore } from '../settings/uiStore';
@@ -49,6 +50,8 @@ export default function TaskFlowView() {
   }, []);
   const graph = useMemo(() => buildFlowGraph(items), [items]);
   const chains = useMemo(() => graph.chains.filter(chain => (!unfinishedOnly || chain.stepCount > countFinished(chain.root)) && matchesFlow(chain,nameQuery,from,to)), [graph, unfinishedOnly, nameQuery, from, to]);
+  const pagination = usePagination(chains.length, 6, JSON.stringify([root, listId, groupId, unfinishedOnly, nameQuery, from, to]));
+  const visibleChains = chains.slice((pagination.page - 1) * pagination.pageSize, pagination.page * pagination.pageSize);
   const subtaskIds = useMemo(() => items.filter(task => task.subtasks?.length).map(task => task.id), [items]);
   const allExpanded = subtaskIds.length > 0 && subtaskIds.every(id => expandedIds.has(id));
   function toggleExpand(id: string) {
@@ -89,7 +92,7 @@ export default function TaskFlowView() {
     {from&&to&&from>to&&<p className="inline-error" role="alert">开始日期不能晚于结束日期。</p>}
     {actionError && <p role="alert">{actionError}</p>}
     <div ref={contentRef} className="flow-content" aria-busy={loading}>
-      {loading && !items.length ? <p role="status">正在加载任务链…</p> : error ? <p role="alert">{error}</p> : chains.length ? chains.map(chain =>
+      {loading && !items.length ? <p role="status">正在加载任务链…</p> : error ? <p role="alert">{error}</p> : chains.length ? visibleChains.map(chain =>
         <FlowChainGroup key={chain.rootId} chain={chain} externalIds={externalIds} expandedIds={expandedIds} activeTaskId={activeTaskId} copiedId={copiedId}
           compact={compact} narrow={narrow} onSelect={selectTask} onToggleExpand={toggleExpand} onCopyId={copyId} onToggleSubtask={toggleSubtask}
           onOpenPredecessor={id => {
@@ -98,6 +101,7 @@ export default function TaskFlowView() {
             else selectTask(id);
           }} />) : <p>暂无任务链</p>}
     </div>
+    <Pagination label="流程总览" total={chains.length} sizes={[6, 10]} pagination={pagination} />
   </section>;
 }
 

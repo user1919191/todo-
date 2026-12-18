@@ -157,7 +157,7 @@ export function TaskWorkspace() {
           }) : <TaskSection scrollRef={scrollRef} title="待办任务" tasks={groups.todo} today={today} />}
           <button type="button" className="inline-add" onClick={openQuick}><Plus size={18} />添加任务<span>N</span></button>
           <div className="archive-divider">
-            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} tone="archive" summary={doneSummary} />
+            <TaskSection scrollRef={scrollRef} title={view === 'today' ? '今日已完成' : '已完成'} tasks={groups.done} today={today} tone="archive" summary={doneSummary} paginate={overview} paginationResetKey={JSON.stringify([view, deferredFilter, onlyNoProject, onlyOverdue, onlyHigh])} />
             <TaskSection scrollRef={scrollRef} title="已取消" tasks={groups.canceled} today={today} tone="archive" summary={canceledSummary} />
           </div>
           {view !== 'today' && !tasks.length && !error && <div className="today-empty"><Inbox size={32} strokeWidth={1.3} /><h2>这里还没有任务</h2><p>从一件小事开始，慢慢整理你的计划。</p></div>}

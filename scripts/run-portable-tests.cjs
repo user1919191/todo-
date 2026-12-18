@@ -160,6 +160,7 @@ async function quit() {
     const persisted=await window.electronAPI.tasks.get(task.id);
     const repeat=await window.electronAPI.tasks.create({title:'ZIP 每日重复验证',listId:'inbox',plannedDate:${JSON.stringify(yesterday)},repeatDaily:true,estimatedMinutes:20});
     const flow=await window.electronAPI.tasks.create({title:'ZIP 流程节点验证',listId:'inbox',subtasks:[{title:'检查命名',isDone:false,sortOrder:0}]});
+    await window.electronAPI.tasks.create({title:'ZIP 流程后续验证',listId:'inbox',predecessorIds:[flow.id]});
     await window.electronAPI.features.flowRename(flow.id,'ZIP 流程命名验证');
     const today=new Date().toLocaleDateString('sv-SE');
     const clock=new Date(today+'T09:50:00').toISOString();
@@ -186,11 +187,22 @@ async function quit() {
   await until(()=>evaluate("!!document.querySelector('[aria-label=任务总览]')"),'packaged navigation ready');
   await evaluate("document.querySelector('[aria-label=任务总览]').click()");
   await until(()=>evaluate("!!document.querySelector('.overview-filters')"),'packaged combined filters');
+  assert.deepEqual(await evaluate("[...document.querySelector('[aria-label=已完成任务每页数量]').options].map(o=>o.value)"), ['20','30','50']);
+  assert.equal(await evaluate("document.querySelector('[aria-label=已完成任务每页数量]').value"), '20');
   const savedFlow=await evaluate(`window.electronAPI.tasks.get(${JSON.stringify(created.flowId)})`);
   assert.equal(savedFlow.flowName,'ZIP 流程命名验证');
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='流程总览').click()");
   await until(()=>evaluate("[...document.querySelectorAll('.flow-chain-title')].some(e=>e.textContent==='ZIP 流程命名验证')"),'packaged saved flow name');
   assert.ok(await evaluate("!!document.querySelector('[aria-label=流程开始日期]')&&!document.querySelector('[aria-label=流程时间范围]')"));
+  assert.deepEqual(await evaluate("[...document.querySelector('[aria-label=流程总览每页数量]').options].map(o=>o.value)"), ['6','10']);
+  assert.equal(await evaluate("document.querySelector('[aria-label=流程总览每页数量]').value"), '6');
+  assert.equal(await evaluate("[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='定位当前任务')"), false);
+  await evaluate("[...document.querySelectorAll('.flow-chain')].find(s=>s.querySelector('.flow-chain-title').textContent==='ZIP 流程命名验证').querySelector('.flow-canvas-tools button:nth-last-child(2)').click()");
+  await until(()=>evaluate("!!document.querySelector('.flow-export-code')"),'packaged flowchart export');
+  assert.ok(await evaluate("document.querySelector('.flow-export-code').value.startsWith('flowchart LR')"));
+  assert.ok(await evaluate("document.querySelector('.flow-export-code').value.includes(' --> ')"));
+  await evaluate("document.querySelector('.flow-export-dialog button.absolute').click()");
+  await until(()=>evaluate("!document.querySelector('.flow-export-dialog')"),'packaged export closed');
   await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim()==='今日看板').click()");
   await until(()=>evaluate("!!document.querySelector('.today-board-review')"),'packaged review');
   assert.equal(await evaluate("document.querySelector('.today-board-review').open"),false);
@@ -204,7 +216,7 @@ async function quit() {
   const report = {
     release: expectedVersion, version: metadata.version, platform: 'win32', arch: 'x64', verifiedAt: new Date().toISOString(),
     artifact: path.relative(root, zip).replaceAll('\\', '/'), bytes: fs.statSync(zip).size, sha256,
-    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true, dailyRepeatRestartGeneration: true, packagedCombinedFilters: true, flowNameRestartPersistence: true, tenMinuteTicksAndShortLabels: true, completedStartPlusEstimateRange: true, todayReviewCollapsed: true },
+    archive, checks: { bundledRuntime: true, bundledDocsMatch: true, currentBuildMatches: true, noTestData: true, extractedExeStarted: true, taskEndScreenshotRegression: true, realPointerTaskCreationAfterMenu: true, versionMatches: true, taskAndTagSaved: true, packagedExportWorker: true, cleanExit: true, restartPersistence: true, dailyRepeatRestartGeneration: true, packagedCombinedFilters: true, flowNameRestartPersistence: true, tenMinuteTicksAndShortLabels: true, completedStartPlusEstimateRange: true, todayReviewCollapsed: true, completedPaginationOptions: true, flowPaginationOptions: true, flowchartExport: true, removedLocateTask: true },
     screenshot: `.audit/portable-${releaseLabel}-running.png`, isolatedData: path.relative(root, profile).replaceAll('\\', '/'),
   };
   fs.writeFileSync(path.join(root, `docs/release-${expectedVersion}-verification.json`), JSON.stringify(report, null, 2) + '\n');

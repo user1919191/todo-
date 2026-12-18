@@ -1,3 +1,4 @@
+import { FlowExportDialog } from './FlowExportDialog';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FlowChain } from './flowGraph';
 import { layoutFlowDag, type FlowLayout } from './flowLayout';
@@ -25,6 +26,7 @@ export function FlowChainGroup({ chain, expandedIds, activeTaskId, copiedId, com
   const [layoutError,setLayoutError]=useState('');
   const [listMode,setListMode]=useState(false);
   const [renaming,setRenaming]=useState(false);
+  const [exporting, setExporting] = useState(false);
   useEffect(()=>{let live=true;setLayoutError('');void layoutFlowDag(chain,heights,compact?180:248).then(next=>{if(live)setLayout(next);}).catch(()=>{if(live)setLayoutError('布局失败，请切换依赖列表查看');});return()=>{live=false;};},[chain,heights,compact]);
   useLayoutEffect(() => {
     const element = canvasRef.current;
@@ -47,11 +49,12 @@ export function FlowChainGroup({ chain, expandedIds, activeTaskId, copiedId, com
   }, [chain, compact, vertical, layout.positions.length, listMode]);
   const positions = useMemo(() => [...layout.positions].sort((a, b) => vertical ? a.y - b.y : a.x - b.x || a.y - b.y), [layout, vertical]);
   return <section className={'flow-chain' + (vertical ? ' is-vertical' : '')} aria-label={(chain.name??chain.root.task.title) + ' 的任务链'}>
+    {exporting && <FlowExportDialog chain={chain} onClose={() => setExporting(false)} />}
     {renaming&&<RenameDialog title="流程名称" name={chain.name??chain.root.task.title} onSave={name=>window.electronAPI.features.flowRename(chain.rootId,name)} onClose={()=>setRenaming(false)}/>}
     <header className="flow-chain-head"><div className="flow-chain-name"><h3 className="flow-chain-title" title={chain.name??chain.root.task.title}>{chain.name??chain.root.task.title}</h3><button type="button" className="flow-rename" aria-label={'修改流程名称：'+(chain.name??chain.root.task.title)} onClick={()=>setRenaming(true)}>{chain.nodes?.some(n=>n.task.flowName)?'改名':'命名'}</button></div>
       <span className="flow-chain-meta">{chain.stepCount} 个任务 · {chain.blockedCount} 个被阻塞{chain.branchCount ? ` · ${chain.branchCount} 个分支` : ''} · {chain.mergeCount??0} 个汇合</span>
       {chain.hasCycle && <span className="flow-chain-alert" role="alert">依赖成环，已截断显示</span>}
-      <div className="flow-canvas-tools"><button type="button" aria-label="缩小流程" onClick={()=>setZoom(z=>Math.max(.25,z-.1))}>−</button><span>{Math.round(zoom*100)}%</span><button type="button" aria-label="放大流程" onClick={()=>setZoom(z=>Math.min(2,z+.1))}>＋</button><button type="button" onClick={()=>setZoom(Math.min(1,(width-16)/layout.width))}>适应画布</button><button type="button" onClick={()=>{setZoom(1);canvasRef.current?.scrollTo({left:0,top:0});}}>重置</button><button type="button" onClick={()=>{const node=layout.positions.find(p=>p.node.task.id===activeTaskId);if(node)canvasRef.current?.scrollTo({left:Math.max(0,node.x*zoom-40),top:Math.max(0,node.y*zoom-40),behavior:'smooth'});}}>定位当前任务</button><button type="button" aria-pressed={listMode} onClick={()=>setListMode(v=>!v)}>{listMode?'查看 DAG':'依赖列表'}</button></div>
+      <div className="flow-canvas-tools"><button type="button" aria-label="缩小流程" onClick={()=>setZoom(z=>Math.max(.25,z-.1))}>−</button><span>{Math.round(zoom*100)}%</span><button type="button" aria-label="放大流程" onClick={()=>setZoom(z=>Math.min(2,z+.1))}>＋</button><button type="button" onClick={()=>setZoom(Math.min(1,(width-16)/layout.width))}>适应画布</button><button type="button" onClick={()=>{setZoom(1);canvasRef.current?.scrollTo({left:0,top:0});}}>重置</button><button type="button" onClick={() => setExporting(true)}>导出 flowchart</button><button type="button" aria-pressed={listMode} onClick={()=>setListMode(v=>!v)}>{listMode?'查看 DAG':'依赖列表'}</button></div>
     </header>
     {layoutError && <p role="alert">{layoutError}</p>}
     {listMode ? <ul className="flow-dependency-summary">{(chain.nodes??[]).map(node=><li key={node.task.id}><button type="button" onClick={()=>actions.onSelect(node.task.id)}>{node.task.title}</button><span>前置：{node.predecessorTitle??'无'} · {node.unmetCount??0} 个未满足</span></li>)}</ul> :

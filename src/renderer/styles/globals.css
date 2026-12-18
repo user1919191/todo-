@@ -1286,3 +1286,10 @@ html[data-appearance-layout='wide'] .feature-page { --feature-max-width:100%; }
 .review-completion-time time small { font-size:10px; color:hsl(var(--muted-foreground)); }
 .rename-dialog input:focus-visible,.flow-toolbar input:focus-visible,.activity-label:focus-visible,.activity-bar:focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
 @media(max-width:900px) { .flow-chain-name h3 { max-width:280px; } .flow-date-range { flex-wrap:wrap; } }
+.collection-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; padding:12px 0; font-size:12px; color:hsl(var(--muted-foreground)); }
+.collection-pagination select,.collection-pagination button { min-height:32px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--background)); color:hsl(var(--foreground)); padding:4px 10px; }
+.collection-pagination button:disabled { opacity:.45; cursor:default; }
+.collection-pagination button:not(:disabled):hover { background:hsl(var(--muted)); }
+.collection-pagination :is(button,select):focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
+.flow-export-dialog { max-height:90vh; overflow:auto; width:calc(100% - 32px); }
+.flow-export-code { width:100%; min-height:240px; height:40vh; resize:vertical; padding:12px; border:1px solid hsl(var(--border)); border-radius:6px; background:hsl(var(--muted)); font-family:monospace; font-size:13px; white-space:pre; }

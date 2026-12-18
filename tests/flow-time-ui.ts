@@ -1,10 +1,20 @@
+import { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { taskRepo } from '../src/main/db/repositories/tasks.repo';
 import { listRepo } from '../src/main/db/repositories/lists.repo';
 import { projectGroupRepo } from '../src/main/db/repositories/project-groups.repo';
 import { dbRun } from '../src/main/db/client';
 
-export async function runFlowTimeUI({window,evaluate,until,click,screenshot,pointerClick,outputs}:any) {
+export async function runFlowTimeUI(context: any) {
+  // Keep the 09:10–09:40 focus fixture in the observed past at every run hour.
+  // Only Date is mocked; UI polling and timeout timers keep running normally.
+  const observation = new Date(); observation.setHours(20, 0, 0, 0);
+  mock.timers.enable({ apis: ['Date'], now: observation });
+  try { await runFlowTimeScenario(context); }
+  finally { mock.timers.reset(); }
+}
+
+async function runFlowTimeScenario({window,evaluate,until,click,screenshot,pointerClick,outputs}:any) {
   const today=new Date().toLocaleDateString('sv-SE'),prev=new Date(today+'T12:00:00');prev.setDate(prev.getDate()-1);
   const yesterday=prev.toLocaleDateString('sv-SE'),at=(day:string,time:string)=>new Date(day+'T'+time+':00').toISOString();
   const group=projectGroupRepo.create({name:'流程时间验收'}),project=listRepo.create({name:'时间轴项目',groupId:group.id});

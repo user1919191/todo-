@@ -30,4 +30,4 @@
 - 报告导出在并行验证时出现一次 PDF 打印失败，单独重跑 Markdown、HTML、PDF 导出与编辑流程通过。首次完整审计遇到一次 Windows 临时测试数据库文件占用，重跑全量通过。
 - 保留此前周报输出截断修复，重新打包同名 1.0.11 Windows x64 便携包。
 
-验证记录：[完整审计](../.audit/full-test-results.json)、[新增日期归属场景](../.audit/ui-plan-date-results.json)。截图：[今日看板](../.audit/plan-date-today-board.png)、[昨日小结](../.audit/plan-date-yesterday-review.png)、[昨日事件统计](../.audit/plan-date-yesterday-statistics.png)。
+验证记录：完整审计（重新运行测试后生成于 `.audit/full-test-results.json`）、新增日期归属场景（重新运行测试后生成于 `.audit/ui-plan-date-results.json`）。截图：今日看板（重新运行测试后生成于 `.audit/plan-date-today-board.png`）、昨日小结（重新运行测试后生成于 `.audit/plan-date-yesterday-review.png`）、昨日事件统计（重新运行测试后生成于 `.audit/plan-date-yesterday-statistics.png`）。

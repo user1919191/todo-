@@ -154,7 +154,10 @@ test('计划统计按项目组 ID 筛选，同名项目组不合并，不把子�
  assert.ok(groups.every(group=>distribution.some(bucket=>bucket.key===group.id&&bucket.count===1)));
 });
 
-test('今日专注统计：任务预估与番茄独立累加，不清空或覆盖预估，支持列表和批量及看板',async()=>{
+test('今日专注统计：任务预估与番茄独立累加，不清空或覆盖预估，支持列表和批量及看板',async context=>{
+  // The full 90-minute fixture belongs to one day, including during overnight runs.
+  const clock = new Date(); clock.setHours(12, 0, 0, 0);
+  context.mock.timers.enable({ apis: ['Date'], now: clock });
   await initDatabase(dataPath);
   const now=new Date(),day=localDay(now),project=listRepo.create({name:'专注口径专项'});
   dbRun("UPDATE app_metadata SET value=? WHERE key IN ('historyAvailableFrom','focusAvailableFrom')",[new Date(now.getTime()-86400000).toISOString()]);
@@ -181,7 +184,9 @@ test('今日专注统计：任务预估与番茄独立累加，不清空或覆�
   moveOnBoard(board.id,'done',null);assert.equal(taskRepo.findById(board.id)!.estimatedMinutes,100);assert.equal(taskRepo.findById(board.id)!.focusSeconds,1800);
 });
 
-test('自定义起止优先、单端回退、番茄叠加及跨午夜裁剪，历史保留起止值',async()=>{
+test('自定义起止优先、单端回退、番茄叠加及跨午夜裁剪，历史保留起止值',async context=>{
+  const clock = new Date(); clock.setHours(12, 0, 0, 0);
+  context.mock.timers.enable({ apis: ['Date'], now: clock });
   const now=new Date(),day=localDay(now),project=listRepo.create({name:'自定义起止时间'});
   const start=new Date(now.getTime()-90*60000).toISOString(),end=new Date(now.getTime()-30*60000).toISOString();
   const item=taskRepo.create({title:'自定义区间',listId:project.id,plannedDate:day,estimatedMinutes:120,workStartedAt:start,workEndedAt:end});
@@ -212,10 +217,48 @@ test('自定义起止优先、单端回退、番茄叠加及跨午夜裁剪，�
   const crossingActivity=crossing.daily.activities.find(a=>a.kind==='task')!;
   assert.equal(crossing.board.completed[0].taskSeconds,7200);
   assert.equal(crossingActivity.start,new Date(dayStart(day,query.timeZone)).toISOString());
-  assert.equal(crossingActivity.end,new Date(Math.min(Date.parse(midnightEnd),now.getTime()+1001)).toISOString());
+  // Recorded task intervals keep their entered end; only focus clips to the observation clock.
+  assert.equal(crossingActivity.end,midnightEnd);
   taskRepo.update(item.id,{workStartedAt:start,workEndedAt:end});
   closeDatabase();await initDatabase(dataPath);
   assert.equal(taskRepo.findById(item.id)?.workStartedAt,start);assert.equal(taskRepo.findById(item.id)?.workEndedAt,end);
+});
+
+test('凌晨统计区分任务累计专注与每日专注，跨午夜按日和观察时刻裁剪',()=>{
+  for (const zone of ['Asia/Shanghai', 'UTC', 'America/New_York']) {
+    const day = '2026-12-18', midnight = dayStart(day, zone);
+    const at = (minutes: number) => new Date(midnight + minutes * 60000).toISOString();
+    const project = listRepo.create({ name: '凌晨专注边界 ' + zone });
+    const task = taskRepo.create({ title: '跨午夜工作', listId: project.id, plannedDate: day,
+      workStartedAt: at(-60), workEndedAt: at(60) });
+    const sessionId = 'midnight-focus-' + zone;
+    focusCommand({ action: 'start', sessionId, taskId: task.id }, at(-60));
+    focusCommand({ action: 'pause', sessionId }, at(-30));
+    focusCommand({ action: 'resume', sessionId }, at(0));
+    taskRepo.update(task.id, { status: 'done', restoreCompletedAt: at(30) });
+    assert.equal(taskRepo.findById(task.id)?.focusSeconds, 3600);
+
+    const query = { mode: 'day' as const, date: day, timeZone: zone, listId: project.id };
+    for (const minute of [0, 15, 30, 12 * 60]) {
+      const result = queryStatistics(query, new Date(at(minute)));
+      const focus = result.daily.activities.filter(activity => activity.kind === 'focus');
+      // cutoff includes the observation millisecond, capped at the recorded end.
+      const expected = Math.min(30 * 60, minute * 60 + .001);
+      assert.equal(result.daily.pomodoroSeconds, expected);
+      assert.equal(result.board.pomodoroSeconds, expected);
+      assert.equal(result.board.completed[0].focusSeconds, 3600);
+      assert.equal(result.board.totalSeconds, 7200 + expected);
+      assert.equal(focus.length, 1);
+      assert.equal(focus[0].start, at(0));
+      assert.equal(Date.parse(focus[0].end), Math.min(Date.parse(at(30)), Date.parse(at(minute)) + 1));
+      const activity = result.daily.activities.find(activity => activity.kind === 'task')!;
+      assert.equal(activity.start, at(0));
+      assert.equal(activity.end, at(60));
+    }
+    const yesterday = queryStatistics({ ...query, date: '2026-12-17' }, new Date(at(30)));
+    assert.equal(yesterday.daily.pomodoroSeconds, 1800);
+    assert.equal(yesterday.daily.activities.filter(activity => activity.kind === 'focus').length, 1);
+  }
 });
 
 test('旧快照升级恢复原始预估，不将旧番茄回填分钟再累计，升级可重复执行',async()=>{

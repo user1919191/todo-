@@ -93,3 +93,32 @@ test('supports 1000-node chains without recursive graph construction or shrinkin
   assert.ok(layout.positions.every(position => position.width === 180));
   assert.ok(layout.positions.every((position, index) => !index || position.y >= layout.positions[index - 1].y + 184));
 });
+
+const { exportFlowchart, flowchartFilename } = load('flowExport.ts');
+
+test('exports every DAG branch and merge once, including escaped titles', () => {
+  const chain = buildFlowGraph([task('a', null, {title:'开始 "quoted" [x] <b> & #'}),
+    task('b','a'), task('c','a'), task('d',null,{predecessorIds:['b','c']})]).chains[0];
+  const before = JSON.stringify(chain);
+  const code = exportFlowchart(chain);
+  assert.ok(code.startsWith('flowchart LR\n'));
+  assert.equal((code.match(/ --> /g) ?? []).length, 4);
+  assert.equal((code.match(/\["/g) ?? []).length, 4);
+  assert.ok(code.includes('#34;quoted#34; #91;x#93; #60;b#62; #38; #35;'));
+  assert.equal(JSON.stringify(chain), before);
+});
+
+test('exports missing predecessors as shared placeholders and retains cycles', () => {
+  const orphan = buildFlowGraph([task('a','missing'), task('b','a',{predecessorIds:['a','missing']})]).chains[0];
+  const code = exportFlowchart(orphan);
+  assert.equal((code.match(/范围外前置任务/g) ?? []).length, 1);
+  assert.equal((code.match(/ --> /g) ?? []).length, 3);
+  const cycle = buildFlowGraph([task('a','b'), task('b','a')]).chains[0];
+  assert.equal((exportFlowchart(cycle).match(/ --> /g) ?? []).length, 2);
+});
+
+test('exports standalone subtask flows and safe filenames', () => {
+  assert.equal(exportFlowchart(buildFlowGraph([task('a')]).chains[0]), 'flowchart LR\n  task1["a"]\n');
+  assert.equal(flowchartFilename('a/b:*?"<>|'), 'a_b_______.mmd');
+  assert.equal(flowchartFilename('... '), 'flowchart.mmd');
+});

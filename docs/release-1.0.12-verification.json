@@ -3,10 +3,10 @@
   "version": "1.0.12",
   "platform": "win32",
   "arch": "x64",
-  "verifiedAt": "2026-12-16T16:03:56.805Z",
+  "verifiedAt": "2026-12-18T09:37:56.824Z",
   "artifact": "release/DoList-1.0.12-win-x64.zip",
-  "bytes": 166607126,
-  "sha256": "0a51196ffe4b93eeac6c777c334a9c36163b508ef4446647ecfbefe9b9cd2448",
+  "bytes": 166609586,
+  "sha256": "ffc45da4a7a2566c0d0135d28e65ca4f7c1a2b956d47698180ad356851861c6f",
   "archive": {
     "entries": 78,
     "crcPassed": true
@@ -29,8 +29,12 @@
     "flowNameRestartPersistence": true,
     "tenMinuteTicksAndShortLabels": true,
     "completedStartPlusEstimateRange": true,
-    "todayReviewCollapsed": true
+    "todayReviewCollapsed": true,
+    "completedPaginationOptions": true,
+    "flowPaginationOptions": true,
+    "flowchartExport": true,
+    "removedLocateTask": true
   },
   "screenshot": ".audit/portable-1-0-12-running.png",
-  "isolatedData": ".audit/portable-1-0-12-0vV8Gs/profile"
+  "isolatedData": ".audit/portable-1-0-12-YGPD5K/profile"
 }

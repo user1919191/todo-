@@ -6,6 +6,7 @@ import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/rea
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTaskStore } from '../store';
 import { TaskRow } from './TaskRow';
+import { Pagination, usePagination } from '@/components/Pagination';
 import { cn } from '@/lib/utils';
 import type { Task } from '../../../../../types/models';
 
@@ -20,9 +21,14 @@ interface TaskSectionProps {
   headerExtra?: ReactNode;
   color?: string | null;
   dateOrdered?: boolean;
+  paginate?: boolean;
+  paginationResetKey?: string;
 }
 
-export function TaskSection({ title, tasks, today, scrollRef, collapsed = false, tone, summary, headerExtra, color, dateOrdered = false }: TaskSectionProps) {
+export function TaskSection({ title, tasks: allTasks, today, scrollRef, collapsed = false, tone, summary, headerExtra, color, dateOrdered = false, paginate = false, paginationResetKey = '' }: TaskSectionProps) {
+  const pagination = usePagination(allTasks.length, 20, paginationResetKey);
+  const tasks = useMemo(() => paginate ? allTasks.slice((pagination.page - 1) * pagination.pageSize, pagination.page * pagination.pageSize) : allTasks,
+    [allTasks, paginate, pagination.page, pagination.pageSize]);
   const density = useAppearanceStore(state => state.appearance.density);
   const rowHeight = densityRowHeights[density] + 6;
   const [open, setOpen] = useState(!collapsed);
@@ -113,7 +119,7 @@ export function TaskSection({ title, tasks, today, scrollRef, collapsed = false,
     <button type="button" className={cn('section-label', tone === 'archive' ? 'is-archive' : tone)} aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
       {tone !== 'archive' && <i className="section-dot" style={{ background: color ?? undefined }} aria-hidden="true" />}
-      {title}<span className="section-count">{tasks.length}</span>
+      {title}<span className="section-count">{allTasks.length}</span>
       {headerExtra}
       {!open && summary && <span className="section-summary">{summary}</span>}
     </button>
@@ -168,5 +174,6 @@ export function TaskSection({ title, tasks, today, scrollRef, collapsed = false,
         </div>
       </SortableContext>
     </DndContext>}
+    {open && paginate && <Pagination label="已完成任务" total={allTasks.length} sizes={[20, 30, 50]} pagination={pagination} />}
   </section>;
 }

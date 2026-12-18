@@ -53,18 +53,11 @@
 
 全量审计第一次执行到便携包时因旧测试脚本查找错误的版本子目录而失败；已修复默认 ZIP 路径与汇总文件版本，独立重跑便携包全部通过。最终汇总保留了这个初次失败及重跑说明，不把它记为首次一次通过。
 
-结果：[完整测试汇总](../.audit/full-test-results.json)。便携包为 `release/DoList-1.0.11-win-x64.zip`，166,598,224 字节；SHA-256 为 `d4117789afb59e7f7ddbd508076f0f42fc4ad856b51f3fb60d04f6286319d2d2`。
+历史测试临时数据与 1.0.11 便携包已清理。当前发布包位于 `release/DoList-1.0.12-win-x64.zip`；可通过 `npm run test:full` 重新生成完整测试汇总。
 
 性能专项在本机 Node 环境测得构图加 ELK 布局：50 节点/120 边约 293ms，200 节点/720 边约 499ms，500 节点/1920 边约 959ms。这不等同于完整界面首屏耗时或缩放帧率。
 
-新增界面验收截图：
-
-- [创建多个前置和子任务](../.audit/dag-create-with-predecessors-subtasks.png)
-- [DAG 浅色](../.audit/dag-branch-merge-light.png)
-- [DAG 深色](../.audit/dag-branch-merge-dark.png)
-- [窄屏依赖列表](../.audit/dag-narrow-dependency-list.png)
-- [详情项目分组](../.audit/dag-detail-project-groups.png)
-- [计划执行统计](../.audit/dag-plan-statistics-light.png)
+界面验收截图可通过 `node scripts/run-ui-tests.cjs dag` 重新生成于 `.audit/`。
 
 全量界面测试同步更新了过时的声音文案、单前置操作、已移除的三日历视图及旧统计选择器；项目看板仍保留既有隐藏已完成列的行为，测试按实际完成结果验证。大数据小结测试通过分页寻找目标任务；成对时间输入测试验证只输入开始时间时不写入数据库。
 
